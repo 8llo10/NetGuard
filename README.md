@@ -1,2 +1,47 @@
-# NetGuard
-Rogue Device Detection System — A web-based network monitoring application for discovering LAN devices, identifying unknown devices, managing trusted devices, and recording security alerts and scan history.
+# NetGuard — Rogue Device Detection System
+
+Graduation project for a Computer Networks / IT diploma. The intended final product is a web application that discovers devices on an authorized LAN, compares them to a trusted inventory, alerts on unknown devices, and saves scan history.
+
+## Approved client requirements
+
+- Python + Flask, HTML/CSS/JavaScript, SQLite
+- Scapy/ARP discovery on a permitted, real local network
+- Seven screens: Login, Dashboard, Connected Devices, Unknown Devices, Trusted Devices, Alerts, Scan History
+- Five diagrams: Network Topology, System Architecture, Flowchart, Use Case, ERD
+- Final source code, database, setup guide, PDF report, PowerPoint presentation and actual test evidence
+
+## Current status: Phase 1 only (ARP proof of concept)
+
+The only implemented feature in this commit is a Scapy ARP scanner with local-network validation. There is **no Flask web app, SQLite database, trust list, alerts, or automatic monitoring yet**. The desktop application is not a commercial security product.
+
+### Run on Windows
+
+1. Install Python 3.11+, Git, and [Npcap](https://npcap.com/) on a Windows laptop.
+2. Clone this repository and open the folder in VS Code.
+3. Run PowerShell **as Administrator**, then:
+
+```powershell
+cd NetGuard
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+ipconfig
+```
+
+Identify the actual active Wi-Fi/Ethernet IPv4 network. For example, if IPv4 = 192.168.1.25 and subnet mask = 255.255.255.0, your network is 192.168.1.0/24. **Replace this example with your own authorized subnet.**
+
+```powershell
+.\.venv\Scripts\python.exe scanner\arp_scan.py --network 192.168.1.0/24 --authorized
+```
+
+The scanner prints real ARP-responding device IP/MAC pairs, if the network and permissions allow it. It does not determine trust, detect malware, or block devices. Device hostnames are not resolved yet.
+
+### Limits and privacy
+
+- Only scan a network you own or are explicitly authorized to test.
+- This first experiment accepts RFC1918 IPv4 networks no larger than /24.
+- Wi-Fi isolation, VLANs, multiple adapters, and Npcap permissions can affect visibility.
+- Never commit real IP/MAC lists, personal device names, credentials or raw network logs.
+- Test screenshots intended for sharing should redact identifying addresses.
+
+Read [Step 01: Network Discovery](docs/STEP-01-NETWORK-DISCOVERY.md) for a beginner-friendly checklist.
