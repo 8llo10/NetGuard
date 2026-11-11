@@ -1,5 +1,6 @@
 """Router switching remains isolated; profiles store no passwords."""
 import tempfile
+from contextlib import closing
 import unittest
 from pathlib import Path
 
@@ -39,13 +40,13 @@ class RouterProfilesTest(unittest.TestCase):
         self.add("Office")
         self.add("Client B", "10.20.30.0/24", "10.20.30.1")
         first = active_profile(self.profiles)
-        with connect(str(Path(self.tmp.name) / f"router_{first['id']}.sqlite3")) as db:
+        with closing(connect(str(Path(self.tmp.name) / f"router_{first['id']}.sqlite3"))) as db:
             ingest_scan(db, "192.168.68.0/24", [{
                 "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
             }])
         select_profile(self.profiles, "Client B")
         second = active_profile(self.profiles)
-        with connect(str(Path(self.tmp.name) / f"router_{second['id']}.sqlite3")) as db:
+        with closing(connect(str(Path(self.tmp.name) / f"router_{second['id']}.sqlite3"))) as db:
             self.assertEqual(inventory(db), [])
         self.assertNotEqual(inventory_db_for_router(first), inventory_db_for_router(second))
 
