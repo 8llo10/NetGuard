@@ -72,3 +72,7 @@ Run `python -m netguard.cli router --help`. Profiles hold vendor, model, gateway
 ```
 
 Open **http://127.0.0.1:5000**. Set up the *authorized* network in Settings and click **Run scan**. The dashboard reports real ARP responses and never claims to show every connected client without authoritative router/AP coverage. Full instructions: [Web MVP Setup](docs/WEB-MVP-SETUP.md).
+
+## Windows quick-start scripts
+
+From the repository root, run `scripts\\setup-netguard.bat` once to create the Python environment, install dependencies, run tests, and set an admin password. Then run `scripts\\start-netguard.bat` to open the local app. Npcap is installed separately and must be correctly licensed. Scripts are convenience tools, **not** enterprise installers/services. See [all five project diagrams](docs/PROJECT-DIAGRAMS.md).

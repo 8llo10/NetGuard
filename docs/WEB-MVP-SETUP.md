@@ -97,3 +97,13 @@ If a lab phone does not respond to ARP, do not fake a result. Check hotspot cove
 - Login attempt throttling is local-process MVP only, not distributed rate-limiting.
 - No public network scanning, no unauthorized device access, no attack detection or blocking.
 - Run tests with \`python -m unittest discover -s tests -v\`; CI runs the same test suite.
+
+## Windows Hotspot adapter selection
+
+When testing with mobile hotspot, open `ipconfig` after enabling the hotspot; note the **actual subnet and adapter name**. In Network Settings use that subnet, gateway, and optionally the adapter name (e.g. `Local Area Connection* 13`). If packets still go to the wrong interface, validate the adapter using the Scapy interface listing below and use its Scapy-recognized name:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -c "from scapy.all import show_interfaces; show_interfaces()"
+```
+
+The hotspot's Wi-Fi is real, but the current NetGuard connector still uses ARP; this does not guarantee detection of all tethering clients. Microsoft-specific WinRT enumeration is a separate integration, not claimed here.
