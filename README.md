@@ -10,9 +10,9 @@ Graduation project for a Computer Networks / IT diploma. The intended final prod
 - Five diagrams: Network Topology, System Architecture, Flowchart, Use Case, ERD
 - Final source code, database, setup guide, PDF report, PowerPoint presentation and actual test evidence
 
-## Current status: Phase 1 only (ARP proof of concept)
+## Current status: Phase 1 — ARP discovery + optional device identification
 
-The only implemented feature in this commit is a Scapy ARP scanner with local-network validation. There is **no Flask web app, SQLite database, trust list, alerts, or automatic monitoring yet**. The desktop application is not a commercial security product.
+Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. There is **no Flask web app, SQLite database, trust list, alerts, or automatic monitoring yet**. This is not a commercial security product.
 
 ### Run on Windows
 
@@ -34,7 +34,7 @@ Identify the actual active Wi-Fi/Ethernet IPv4 network. For example, if IPv4 = 1
 .\.venv\Scripts\python.exe scanner\arp_scan.py --network 192.168.1.0/24 --authorized
 ```
 
-The scanner prints real ARP-responding device IP/MAC pairs, if the network and permissions allow it. It does not determine trust, detect malware, or block devices. Device hostnames are not resolved yet.
+The scanner prints real ARP-responding device IP/MAC pairs, if the network and permissions allow it. It does not determine trust, detect malware, or block devices. Hostnames are attempted but not guaranteed, and device types are only tentative guesses.
 
 ### Limits and privacy
 
@@ -44,4 +44,4 @@ The scanner prints real ARP-responding device IP/MAC pairs, if the network and p
 - Never commit real IP/MAC lists, personal device names, credentials or raw network logs.
 - Test screenshots intended for sharing should redact identifying addresses.
 
-Read [Step 01: Network Discovery](docs/STEP-01-NETWORK-DISCOVERY.md) for a beginner-friendly checklist.
+Read [Step 01: Network Discovery](docs/STEP-01-NETWORK-DISCOVERY.md) and [Step 02: Device Details](docs/STEP-02-DEVICE-ENRICHMENT.md) for beginner-friendly instructions.

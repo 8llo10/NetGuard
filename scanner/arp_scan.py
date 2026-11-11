@@ -8,7 +8,13 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import queue
+import re
+import socket
 import sys
+import threading
+import time
+from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any
 
@@ -63,12 +69,127 @@ def discover(network: ipaddress.IPv4Network, interface: str | None, timeout: flo
     return interpret_answers(answered)
 
 
+
+def resolve_hostnames(devices: list[dict[str, Any]], timeout: float = 4.0) -> list[str | None]:
+    """Try reverse DNS / OS name lookup; never hang indefinitely on slow DNS."""
+    results: list[str | None] = [None] * len(devices)
+    tasks: queue.Queue[tuple[int, str]] = queue.Queue()
+    for i, device in enumerate(devices):
+        tasks.put((i, str(device["ip"])))
+
+    def worker() -> None:
+        while True:
+            try:
+                index, ip = tasks.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                hostname = socket.gethostbyaddr(ip)[0].rstrip(".").strip()
+                if hostname and hostname != ip:
+                    results[index] = hostname[:255]
+            except (OSError, UnicodeError, ValueError):
+                pass
+            finally:
+                tasks.task_done()
+
+    workers = [threading.Thread(target=worker, daemon=True) for _ in range(min(8, len(devices)))]
+    for worker_thread in workers:
+        worker_thread.start()
+    deadline = time.monotonic() + timeout
+    for worker_thread in workers:
+        worker_thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    return list(results)
+
+
+def vendor_for_mac(mac: str) -> str | None:
+    """Look up vendor using Scapy's *offline* OUI database; no vendor guessing."""
+    try:
+        if int(mac.split(":")[0], 16) & 0x02:  # locally administered / randomized
+            return None
+        from scapy.config import conf
+
+        short_name, full_name = conf.manufdb.lookup(mac)
+        for candidate in (full_name, short_name):
+            if candidate and str(candidate).lower() not in {mac.lower(), "unknown", ""}:
+                return str(candidate)
+    except (ValueError, IndexError, AttributeError, ImportError, TypeError):
+        pass
+    return None
+
+
+def guess_device_type(hostname: str | None) -> str | None:
+    """Conservative *guess* based on hostname only; not a verified device type."""
+    if not hostname:
+        return None
+    name = hostname.lower()
+    rules = (
+        (r"printer|laserjet|deskjet|epson|brother", "Printer"),
+        (r"iphone|android|galaxy|pixel|smartphone|ipad|tablet|phone", "Phone / Tablet"),
+        (r"router|gateway|access.point|\\bap[-_.]|switch", "Network Device"),
+        (r"camera|webcam|ipcam", "Camera"),
+        (r"smart.tv|\\btv[-_.]|chromecast|roku", "Smart TV / Media"),
+        (r"desktop|laptop|notebook|macbook|workstation|\\bpc[-_.]", "Computer"),
+    )
+    for pattern, value in rules:
+        if re.search(pattern, name):
+            return value
+    return None
+
+
+def load_labels(path: str | None) -> dict[str, dict[str, str]]:
+    """Optional private JSON labels, matched by MAC (not changing IP)."""
+    if path is None:
+        return {}
+    try:
+        content = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Cannot read device labels file: {exc}") from exc
+    if not isinstance(content, dict) or not isinstance(content.get("devices"), dict):
+        raise ValueError('Labels file must contain a "devices" object keyed by MAC address.')
+    labels: dict[str, dict[str, str]] = {}
+    for mac, details in content["devices"].items():
+        if not isinstance(mac, str) or not re.fullmatch(r"[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}", mac):
+            raise ValueError("Each device label key must be a valid MAC address.")
+        if not isinstance(details, dict):
+            raise ValueError("Each device label must be an object.")
+        labels[mac.lower()] = {}
+        for key in ("name", "device_type", "owner"):
+            value = details.get(key)
+            if value is not None:
+                if not isinstance(value, str) or not 0 < len(value.strip()) <= 100:
+                    raise ValueError(f"Device label {key} must be non-empty text up to 100 characters.")
+                labels[mac.lower()][key] = value.strip()
+    return labels
+
+
+def enrich_devices(devices: list[dict[str, Any]], labels: dict[str, dict[str, str]]) -> list[dict[str, Any]]:
+    """Best-effort DNS and offline OUI enrichment, plus verified manual labels."""
+    hostnames = resolve_hostnames(devices)
+    enriched = []
+    for device, hostname in zip(devices, hostnames):
+        mac = str(device["mac"]).lower()
+        manual = labels.get(mac, {})
+        guessed_type = guess_device_type(hostname)
+        enriched.append({
+            "ip": device["ip"],
+            "mac": mac,
+            "hostname": hostname,
+            "device_name": manual.get("name") or hostname,
+            "manufacturer": vendor_for_mac(mac),
+            "device_type": manual.get("device_type") or guessed_type,
+            "device_type_source": "manual" if manual.get("device_type") else ("hostname_guess" if guessed_type else None),
+            "owner": manual.get("owner"),
+            "name_source": "manual" if manual.get("name") else ("reverse_dns" if hostname else None),
+        })
+    return enriched
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="NetGuard: authorized LAN device discovery using Scapy ARP")
     parser.add_argument("--network", required=True, help="Your authorized LAN CIDR, e.g. 192.168.1.0/24")
     parser.add_argument("--authorized", action="store_true", help="Confirm you have permission to scan this network")
     parser.add_argument("--interface", default=None, help="Optional network interface name if your computer has multiple adapters")
     parser.add_argument("--timeout", type=float, default=3.0, help="Response timeout in seconds (1–10)")
+    parser.add_argument("--labels", default=None, help="Optional private JSON file mapping MAC to verified name, type, owner")
     parser.add_argument("--json", action="store_true", help="Print results as JSON (do not publish real IP/MAC values)")
     args = parser.parse_args()
 
@@ -76,13 +197,15 @@ def main() -> int:
         parser.error("Run only on a network you own or have permission to test. Add --authorized to confirm.")
     try:
         network = validate_network(args.network)
+        labels = load_labels(args.labels)
     except ValueError as exc:
         parser.error(str(exc))
     if not 1 <= args.timeout <= 10:
         parser.error("--timeout must be between 1 and 10 seconds")
 
     try:
-        devices = discover(network, args.interface, args.timeout)
+        discovered = discover(network, args.interface, args.timeout)
+        devices = enrich_devices(discovered, labels)
     except ImportError:
         print("ERROR: Scapy is not installed. Install with: python -m pip install -r requirements.txt", file=sys.stderr)
         return 2
@@ -100,7 +223,7 @@ def main() -> int:
         "scanned_at_utc": datetime.now(timezone.utc).isoformat(),
         "device_count": len(devices),
         "devices": devices,
-        "limitations": "Only ARP-responding hosts on the local broadcast domain are visible; no device trust decisions are made.",
+        "limitations": "Only ARP-responding LAN devices are visible. Names may be unavailable, device type may be guessed. No trust decisions or blocking are performed.",
     }
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -108,10 +231,13 @@ def main() -> int:
         print(f"NetGuard | LIVE ARP discovery | {network}")
         print(f"Found {len(devices)} device(s). Results may be incomplete.")
         for device in devices:
-            print(f"  IP: {device['ip']:<16} MAC: {device['mac']}")
+            print(f"IP: {device['ip']} | MAC: {device['mac']}")
+            print(f"  Name: {device['device_name'] or 'Unknown'} | Type: {device['device_type'] or 'Unknown'} | Manufacturer: {device['manufacturer'] or 'Unknown'} | Owner: {device['owner'] or 'Unknown'}")
+            if device["device_type_source"] == "hostname_guess":
+                print("  Type is a hostname-based guess, not verified.")
         if not devices:
             print("No ARP replies. Check Wi-Fi client isolation, adapter selection, Npcap, permissions and subnet.")
-        print("Note: hostname availability and Trusted/Unknown classification are planned for later phases.")
+        print("Device names/types may remain Unknown. Trust classification and the web app come later.")
     return 0
 
 

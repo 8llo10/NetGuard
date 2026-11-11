@@ -1,0 +1,9 @@
+{
+  "devices": {
+    "02:00:00:00:00:01": {
+      "name": "Example Office Phone",
+      "device_type": "Phone",
+      "owner": "Example Student"
+    }
+  }
+}

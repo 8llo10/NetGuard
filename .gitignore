@@ -17,3 +17,6 @@ evidence/private/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Manual owner labels contain identifying information
+device_labels.json
