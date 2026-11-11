@@ -92,9 +92,13 @@ def discover(
     observed: dict[tuple[str, str], dict[str, Any]] = {}
     for sweep in range(passes):
         batch = _probe_once(network, interface, timeout)
+        seen_this_sweep: set[tuple[str, str]] = set()
         for device in batch:
             ip, mac = str(device["ip"]), str(device["mac"]).lower()
             key = (ip, mac)
+            if key in seen_this_sweep:
+                continue
+            seen_this_sweep.add(key)
             if key not in observed:
                 observed[key] = {
                     "ip": ip, "mac": mac, "hostname": None,
