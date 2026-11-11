@@ -5,6 +5,7 @@ Run from project root with: python -m netguard.cli --help
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import sys
 
 from scanner.arp_scan import discover, enrich_devices, load_labels, validate_network
@@ -12,6 +13,10 @@ from .inventory import (
     approve_device, connect, ingest_scan, inventory, normalize_mac, recent_alerts
 )
 from .router_snapshot import load_router_snapshot
+from .profiles import (
+    active_profile, add_profile, edit_profile, inventory_db_for_router,
+    list_profiles, open_profiles, select_profile,
+)
 
 DEFAULT_DB = "results/netguard.sqlite3"
 
@@ -39,11 +44,12 @@ def print_inventory(con) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="NetGuard evidence-based device inventory")
-    parser.add_argument("--db", default=DEFAULT_DB, help="Local SQLite database (gitignored)")
+    parser.add_argument("--db", default=None, help="Optional SQLite override; default is isolated per router profile")
+    parser.add_argument("--profiles-db", default=None, help="Optional local router profile database")
     sub = parser.add_subparsers(dest="command", required=True)
 
     scan = sub.add_parser("scan", help="Scan authorized LAN, persist inventory and detect new MACs")
-    scan.add_argument("--network", required=True, help="Explicit local CIDR (e.g. 192.168.68.0/24)")
+    scan.add_argument("--network", required=False, help="Local CIDR; optional when a router profile is active")
     scan.add_argument("--authorized", action="store_true", help="Confirm permission to scan")
     scan.add_argument("--passes", type=int, default=3, help="ARP sweeps 1–5")
     scan.add_argument("--timeout", type=float, default=3.0, help="Seconds per ARP sweep (1–10)")
@@ -59,8 +65,71 @@ def main(argv=None) -> int:
     approve.add_argument("mac")
     approve.add_argument("--name", default=None)
     approve.add_argument("--owner", default=None)
+    router_cmd = sub.add_parser("router", help="Configure customer router profiles (not a live router login)")
+    router_sub = router_cmd.add_subparsers(dest="router_action", required=True)
+    router_add = router_sub.add_parser("add", help="Create a router / network profile")
+    router_add.add_argument("--name", required=True)
+    router_add.add_argument("--vendor", required=True)
+    router_add.add_argument("--model", default="")
+    router_add.add_argument("--gateway", required=True)
+    router_add.add_argument("--network", required=True)
+    router_add.add_argument("--mode", choices=["arp", "snapshot"], default="arp")
+    router_add.add_argument("--snapshot-path", default=None)
+    router_sub.add_parser("list", help="List configured router profiles")
+    router_sub.add_parser("show", help="Show active router and source type")
+    router_use = router_sub.add_parser("use", help="Switch active router and inventory")
+    router_use.add_argument("name")
+    router_edit = router_sub.add_parser("edit", help="Update source, vendor, model or gateway")
+    router_edit.add_argument("name")
+    router_edit.add_argument("--vendor", default=None)
+    router_edit.add_argument("--model", default=None)
+    router_edit.add_argument("--gateway", default=None)
+    router_edit.add_argument("--mode", choices=["arp", "snapshot"], default=None)
+    router_edit.add_argument("--snapshot-path", default=None)
     args = parser.parse_args(argv)
 
+    with open_profiles(args.profiles_db or "results/router_profiles.sqlite3") as profile_con:
+        if args.command == "router":
+            try:
+                if args.router_action == "add":
+                    router_id = add_profile(
+                        profile_con, name=args.name, vendor=args.vendor,
+                        model=args.model, gateway=args.gateway, network=args.network,
+                        mode=args.mode, snapshot_path=args.snapshot_path,
+                    )
+                    print(f"Router profile #{router_id} added. List with: router list")
+                elif args.router_action == "use":
+                    selected = select_profile(profile_con, args.name)
+                    print(f"Active router: {selected['name']} (#{selected['id']})")
+                elif args.router_action == "edit":
+                    changed = edit_profile(
+                        profile_con, args.name, vendor=args.vendor, model=args.model,
+                        gateway=args.gateway, mode=args.mode,
+                        snapshot_path=args.snapshot_path,
+                    )
+                    print(f"Updated profile: {changed['name']} (mode: {changed['mode']})")
+                elif args.router_action == "show":
+                    selected = active_profile(profile_con)
+                    if selected:
+                        print(f"Active: {selected['name']} | {selected['vendor']} {selected['model']} | "
+                              f"Gateway: {selected['gateway']} | Network: {selected['network']} | "
+                              f"Source: {selected['mode']} | LIVE ROUTER API: NOT CONFIGURED")
+                    else:
+                        print("No router profile configured.")
+                elif args.router_action == "list":
+                    routers = list_profiles(profile_con)
+                    for r in routers:
+                        print(f"{'*' if r['active'] else ' '} {r['name']} | "
+                              f"{r['vendor']} {r['model']} | {r['gateway']} | "
+                              f"{r['network']} | mode={r['mode']}")
+                    if not routers:
+                        print("No router profiles yet.")
+            except (ValueError, sqlite3.IntegrityError) as exc:
+                parser.error(str(exc))
+            return 0
+        selected_router = active_profile(profile_con)
+
+    inventory_db = inventory_db_for_router(selected_router, args.db)
     if args.command == "scan":
         if not args.authorized:
             parser.error("Only scan networks you own or are authorized to test. Add --authorized.")
@@ -69,12 +138,23 @@ def main(argv=None) -> int:
         if not 1 <= args.timeout <= 10:
             parser.error("--timeout must be 1–10")
         try:
-            network = validate_network(args.network)
+            if selected_router:
+                if args.network is not None and str(validate_network(args.network)) != selected_router["network"]:
+                    raise ValueError("Network differs from active router profile. Use 'router use' or add another profile.")
+                network = validate_network(selected_router["network"])
+            elif args.network is not None:
+                network = validate_network(args.network)
+            else:
+                raise ValueError("Set --network or configure an active profile using 'router add'.")
             labels = load_labels(args.labels)
-            router = load_router_snapshot(args.router_json, str(network)) if args.router_json else []
+            source_path = args.router_json
+            if not source_path and selected_router and selected_router["mode"] == "snapshot":
+                source_path = selected_router["snapshot_path"]
+            router = load_router_snapshot(source_path, str(network)) if source_path else []
         except (OSError, ValueError, KeyError, TypeError) as exc:
             parser.error(str(exc))
-        print(f"NetGuard | Authorized LAN: {network} | {args.passes} ARP sweeps")
+        label = selected_router["name"] if selected_router else "ad hoc network"
+        print(f"NetGuard | Router: {label} | Authorized LAN: {network} | {args.passes} ARP sweeps")
         try:
             arp_devices = enrich_devices(
                 discover(network, args.interface, args.timeout, args.passes), labels
@@ -83,7 +163,7 @@ def main(argv=None) -> int:
             print(f"ERROR: Cannot scan: {exc}", file=sys.stderr)
             return 2
 
-        with connect(args.db) as con:
+        with connect(inventory_db) as con:
             scan_id, observed = ingest_scan(
                 con, str(network), arp_devices, router, passes=args.passes
             )
@@ -99,7 +179,7 @@ def main(argv=None) -> int:
             print_inventory(con)
         return 0
 
-    with connect(args.db) as con:
+    with connect(inventory_db) as con:
         if args.command == "devices":
             print_inventory(con)
         elif args.command == "approve":

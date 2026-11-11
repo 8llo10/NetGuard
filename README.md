@@ -12,7 +12,7 @@ Graduation project for a Computer Networks / IT diploma. The intended final prod
 
 ## Current status: Phase 1 — Multi-pass ARP discovery + optional device identification
 
-Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. There is **no Flask web app, SQLite database, trust list, alerts, or automatic monitoring yet**. This is not a commercial security product.
+Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. There is **no Flask web app or automatic monitoring yet**. SQLite inventory and first-seen alerts are now implemented. This is not a commercial security product.
 
 ### Run on Windows
 
@@ -57,3 +57,7 @@ The scanner merges replies from three ARP sweeps (adjust with `--passes 1..5`). 
 ## Persistent inventory + first-seen alerts (new)
 
 Use `python -m netguard.cli scan --network <authorized-lan-cidr> --authorized` to save devices in local SQLite across runs, list them with `python -m netguard.cli devices`, and show new-device alerts with `python -m netguard.cli alerts`. Names are best-effort unless confirmed by the administrator or a router-reported client list. **ARP is not an exhaustive source of all currently connected clients**; see [Step 05](docs/STEP-05-PERSISTENT-INVENTORY.md) for the source hierarchy and optional imported router snapshot.
+
+## Multiple customer router profiles
+
+Run `python -m netguard.cli router --help`. Profiles hold vendor, model, gateway, network, and source mode; select the active profile with `router use`, then `scan --authorized`. Each profile uses a separate local SQLite inventory. **This is a configurable router profile system, not a universal live router API.** See [Step 06](docs/STEP-06-MULTI-ROUTER.md).

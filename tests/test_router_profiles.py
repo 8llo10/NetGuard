@@ -1,0 +1,86 @@
+"""Router switching remains isolated; profiles store no passwords."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from netguard.inventory import connect, ingest_scan, inventory
+from netguard.profiles import (
+    active_profile, add_profile, checked_router_address,
+    edit_profile, inventory_db_for_router, list_profiles, open_profiles,
+    select_profile,
+)
+
+
+class RouterProfilesTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.profiles = open_profiles(str(Path(self.tmp.name) / "profiles.sqlite3"))
+
+    def tearDown(self):
+        self.profiles.close()
+        self.tmp.cleanup()
+
+    def add(self, name, net="192.168.68.0/24", gateway="192.168.68.1"):
+        return add_profile(self.profiles, name=name, vendor="Example", model="R1",
+                           network=net, gateway=gateway)
+
+    def test_first_profile_is_active(self):
+        self.add("Office")
+        self.assertEqual(active_profile(self.profiles)["name"], "Office")
+
+    def test_switch_active_profile(self):
+        self.add("Office")
+        self.add("Client B", "10.20.30.0/24", "10.20.30.1")
+        select_profile(self.profiles, "Client B")
+        self.assertEqual(active_profile(self.profiles)["name"], "Client B")
+        self.assertEqual(sum(r["active"] for r in list_profiles(self.profiles)), 1)
+
+    def test_routers_use_separate_inventory_databases(self):
+        self.add("Office")
+        self.add("Client B", "10.20.30.0/24", "10.20.30.1")
+        first = active_profile(self.profiles)
+        with connect(str(Path(self.tmp.name) / f"router_{first['id']}.sqlite3")) as db:
+            ingest_scan(db, "192.168.68.0/24", [{
+                "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+            }])
+        select_profile(self.profiles, "Client B")
+        second = active_profile(self.profiles)
+        with connect(str(Path(self.tmp.name) / f"router_{second['id']}.sqlite3")) as db:
+            self.assertEqual(inventory(db), [])
+        self.assertNotEqual(inventory_db_for_router(first), inventory_db_for_router(second))
+
+    def test_snapshot_requires_path(self):
+        with self.assertRaises(ValueError):
+            add_profile(self.profiles, name="Office", vendor="X", model="R1",
+                        gateway="192.168.68.1", network="192.168.68.0/24",
+                        mode="snapshot")
+
+    def test_snapshot_mode_can_be_enabled(self):
+        self.add("Office")
+        edit_profile(self.profiles, "Office", mode="snapshot",
+                     snapshot_path="results/client-list.json")
+        self.assertEqual(active_profile(self.profiles)["mode"], "snapshot")
+
+    def test_reject_gateway_outside_network(self):
+        with self.assertRaises(ValueError):
+            checked_router_address("192.168.68.0/24", "192.168.1.1")
+
+    def test_reject_public_subnet(self):
+        with self.assertRaises(ValueError):
+            checked_router_address("8.8.8.0/24", "8.8.8.1")
+
+    def test_edit_brand_without_changing_identity(self):
+        self.add("Office")
+        before = active_profile(self.profiles)["id"]
+        edit_profile(self.profiles, "Office", vendor="TP-Link", model="Deco")
+        after = active_profile(self.profiles)
+        self.assertEqual(after["id"], before)
+        self.assertEqual(after["vendor"], "TP-Link")
+
+    def test_cannot_select_unknown_router(self):
+        with self.assertRaises(ValueError):
+            select_profile(self.profiles, "does not exist")
+
+
+if __name__ == "__main__":
+    unittest.main()
