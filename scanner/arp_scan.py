@@ -11,6 +11,7 @@ import json
 import queue
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -70,12 +71,54 @@ def discover(network: ipaddress.IPv4Network, interface: str | None, timeout: flo
 
 
 
-def resolve_hostnames(devices: list[dict[str, Any]], timeout: float = 4.0) -> list[str | None]:
-    """Try reverse DNS / OS name lookup; never hang indefinitely on slow DNS."""
+def resolve_windows_netbios(ip: str, timeout: float = 1.5) -> str | None:
+    """Try Windows NetBIOS name-table lookup for a peer (no ports or credentials)."""
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        result = subprocess.run(
+            ["nbtstat", "-A", ip],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout, check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if result.returncode != 0:
+        return None
+    # NetBIOS <00> UNIQUE and <20> UNIQUE are machine names; GROUP is not.
+    entries = re.findall(
+        r"^\s*([A-Za-z0-9_.-]{1,15})\s+<(00|20)>\s+UNIQUE\b",
+        result.stdout, flags=re.IGNORECASE | re.MULTILINE,
+    )
+    if not entries:
+        return None
+    return (next((name for name, kind in entries if kind == "00"), entries[0][0])).strip()
+
+
+def resolve_hostnames(devices: list[dict[str, Any]], timeout: float = 5.0) -> list[str | None]:
+    """Best effort: local PC name, reverse DNS, then Windows NetBIOS.
+
+    All lookups have bounded time and do not scan the Internet.
+    """
     results: list[str | None] = [None] * len(devices)
     tasks: queue.Queue[tuple[int, str]] = queue.Queue()
+
+    # On Windows the local PC often has no reverse-DNS entry at home.
+    try:
+        local_name = socket.gethostname()
+        local_ips = {
+            entry[4][0]
+            for entry in socket.getaddrinfo(local_name, None, family=socket.AF_INET)
+        }
+    except (OSError, UnicodeError, ValueError):
+        local_name, local_ips = None, set()
+
     for i, device in enumerate(devices):
-        tasks.put((i, str(device["ip"])))
+        ip = str(device["ip"])
+        if local_name and ip in local_ips:
+            results[i] = local_name[:255]
+        else:
+            tasks.put((i, ip))
 
     def worker() -> None:
         while True:
@@ -84,20 +127,23 @@ def resolve_hostnames(devices: list[dict[str, Any]], timeout: float = 4.0) -> li
             except queue.Empty:
                 return
             try:
-                hostname = socket.gethostbyaddr(ip)[0].rstrip(".").strip()
+                try:
+                    hostname = socket.gethostbyaddr(ip)[0].rstrip(".").strip()
+                except (OSError, UnicodeError, ValueError):
+                    hostname = None
+                if not hostname or hostname == ip:
+                    hostname = resolve_windows_netbios(ip)
                 if hostname and hostname != ip:
                     results[index] = hostname[:255]
-            except (OSError, UnicodeError, ValueError):
-                pass
             finally:
                 tasks.task_done()
 
-    workers = [threading.Thread(target=worker, daemon=True) for _ in range(min(8, len(devices)))]
-    for worker_thread in workers:
-        worker_thread.start()
+    workers = [threading.Thread(target=worker, daemon=True) for _ in range(min(8, tasks.qsize()))]
+    for thread in workers:
+        thread.start()
     deadline = time.monotonic() + timeout
-    for worker_thread in workers:
-        worker_thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    for thread in workers:
+        thread.join(timeout=max(0.0, deadline - time.monotonic()))
     return list(results)
 
 
@@ -179,7 +225,7 @@ def enrich_devices(devices: list[dict[str, Any]], labels: dict[str, dict[str, st
             "device_type": manual.get("device_type") or guessed_type,
             "device_type_source": "manual" if manual.get("device_type") else ("hostname_guess" if guessed_type else None),
             "owner": manual.get("owner"),
-            "name_source": "manual" if manual.get("name") else ("reverse_dns" if hostname else None),
+            "name_source": "manual" if manual.get("name") else ("network_lookup" if hostname else None),
         })
     return enriched
 

@@ -45,3 +45,7 @@ The scanner prints real ARP-responding device IP/MAC pairs, if the network and p
 - Test screenshots intended for sharing should redact identifying addresses.
 
 Read [Step 01: Network Discovery](docs/STEP-01-NETWORK-DISCOVERY.md) and [Step 02: Device Details](docs/STEP-02-DEVICE-ENRICHMENT.md) for beginner-friendly instructions.
+
+### Identifying devices by name
+
+Phase 1 attempts local hostname, reverse DNS and Windows NetBIOS lookup; if unavailable, the name stays Unknown. A MAC vendor is not necessarily a device type. See [Step 03: Name Lookup](docs/STEP-03-NAME-LOOKUP.md).
