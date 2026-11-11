@@ -1,0 +1,315 @@
+"""Seven working NetGuard screens + router settings and JSON scan status.
+
+All state-changing requests use POST, require login (except login itself), and
+are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
+"""
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+from flask import (
+    abort, flash, g, jsonify, redirect, render_template,
+    request, session, url_for,
+)
+
+from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_alerts
+from netguard.profiles import (
+    active_profile, add_profile, edit_profile, list_profiles,
+    open_profiles, select_profile,
+)
+from .auth import (
+    LoginLimiter, csrf_token, csrf_valid, login_required,
+    lookup_user, verify_user,
+)
+from .services import active_router, device_database
+
+
+def _table_rows(con, sql: str, params=()) -> list[dict]:
+    return [dict(row) for row in con.execute(sql, params)]
+
+
+def _overview(app) -> dict:
+    """Collect actual database facts only. Absence from ARP != Offline."""
+    router = active_router(app)
+    path = device_database(app, router)
+    with connect(str(path)) as con:
+        devices = inventory(con)
+        last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
+        alert_count = con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
+        history = _table_rows(con, "SELECT * FROM scans ORDER BY id DESC LIMIT 60")
+    return {
+        "router": router, "devices": devices,
+        "last_scan": dict(last) if last is not None else None,
+        "alert_count": alert_count, "history": history,
+        "unknown_count": sum(d["trust_status"] == "UNKNOWN" for d in devices),
+        "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
+        "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
+    }
+
+
+def _activity(history: list[dict]) -> list[dict]:
+    counts = {item["scanned_at_utc"][:10]: 0 for item in history}
+    for item in history:
+        counts[item["scanned_at_utc"][:10]] += 1
+    now = datetime.now(timezone.utc).date()
+    days = []
+    max_value = max(counts.values(), default=1)
+    for offset in range(6, -1, -1):
+        day = now - timedelta(days=offset)
+        n = counts.get(day.isoformat(), 0)
+        days.append({
+            "label": day.strftime("%a"),
+            "date": day.isoformat(),
+            "count": n,
+            "max": max(1, max_value),
+        })
+    return days
+
+
+def register_routes(app):
+    limiter = LoginLimiter()
+
+    @app.before_request
+    def prepare_user_and_csrf():
+        g.user = lookup_user(session.get("user_id"))
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            token = request.form.get("_csrf") or request.headers.get("X-CSRF-Token")
+            if not csrf_valid(token):
+                abort(400, "Your form session expired. Refresh the page and try again.")
+
+    @app.context_processor
+    def template_context():
+        return {
+            "csrf_token": csrf_token,
+            "active_router": active_router(app),
+            "scan_state": app.extensions["netguard_scan"].state(),
+        }
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        return render_template("error.html", title="Invalid request", message=str(error.description)), 400
+
+    @app.errorhandler(404)
+    def not_found(_):
+        return render_template("error.html", title="Page not found", message="The requested page does not exist."), 404
+
+    @app.get("/login")
+    def login_page():
+        if g.user:
+            return redirect(url_for("dashboard"))
+        with sqlite3.connect(str(app.config["AUTH_DB"])) as con:
+            setup_needed = con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+        return render_template("login.html", setup_needed=setup_needed)
+
+    @app.post("/login")
+    def login():
+        if g.user:
+            return redirect(url_for("dashboard"))
+        address = request.remote_addr or "local"
+        if limiter.blocked(address):
+            flash("Too many attempts. Try again in five minutes.", "error")
+            return redirect(url_for("login_page"))
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        user = verify_user(username, password)
+        if user is None:
+            limiter.fail(address)
+            flash("Incorrect username or password.", "error")
+            return redirect(url_for("login_page"))
+        limiter.clear(address)
+        session.clear()
+        session["user_id"] = user["id"]
+        session.permanent = True
+        return redirect(url_for("dashboard"))
+
+    @app.post("/logout")
+    @login_required
+    def logout():
+        session.clear()
+        return redirect(url_for("login_page"))
+
+    @app.get("/")
+    @app.get("/dashboard")
+    @login_required
+    def dashboard():
+        state = _overview(app)
+        state["activity"] = _activity(state["history"])
+        state["recent_devices"] = state["devices"][:6]
+        state["recent_history"] = state["history"][:5]
+        return render_template("dashboard.html", **state, active_page="dashboard", title="Overview")
+
+    @app.get("/devices")
+    @login_required
+    def devices_page():
+        state = _overview(app)
+        return render_template(
+            "devices.html", **state, active_page="devices", title="All devices",
+            records=state["devices"], heading="Device inventory",
+            description="Every device previously discovered on this network. Live evidence is shown separately.",
+            view="all",
+        )
+
+    @app.get("/unknown")
+    @login_required
+    def unknown_page():
+        state = _overview(app)
+        return render_template(
+            "devices.html", **state, active_page="unknown", title="Unknown devices",
+            records=[r for r in state["devices"] if r["trust_status"] == "UNKNOWN"],
+            heading="Unknown devices",
+            description="New or unapproved MAC addresses pending an administrator's review.",
+            view="unknown",
+        )
+
+    @app.get("/trusted")
+    @login_required
+    def trusted_page():
+        state = _overview(app)
+        return render_template(
+            "devices.html", **state, active_page="trusted", title="Trusted devices",
+            records=[r for r in state["devices"] if r["trust_status"] == "TRUSTED"],
+            heading="Trusted devices",
+            description="Devices approved by an administrator. Approval is not cryptographic identity proof.",
+            view="trusted",
+        )
+
+    @app.post("/devices/approve")
+    @login_required
+    def approve():
+        mac = request.form.get("mac", "")
+        name = request.form.get("name", "").strip() or None
+        owner = request.form.get("owner", "").strip() or None
+        router = active_router(app)
+        if not router:
+            flash("Configure a network before approving devices.", "error")
+            return redirect(url_for("unknown_page"))
+        with connect(str(device_database(app, router))) as con:
+            try:
+                approve_device(con, mac, name=name, owner=owner)
+            except ValueError as exc:
+                flash(str(exc), "error")
+            else:
+                flash("Device added to Trusted.", "success")
+        return redirect(url_for("unknown_page"))
+
+    @app.post("/devices/untrust")
+    @login_required
+    def untrust():
+        router = active_router(app)
+        if not router:
+            abort(400, "No active router profile.")
+        try:
+            mac = normalize_mac(request.form.get("mac", ""))
+        except ValueError:
+            abort(400, "Invalid MAC address.")
+        with connect(str(device_database(app, router))) as con:
+            with con:
+                cur = con.execute(
+                    "UPDATE devices SET trust_status='UNKNOWN' WHERE mac=?", (mac,)
+                )
+                if cur.rowcount == 1:
+                    scan = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
+                    if scan is not None:
+                        con.execute(
+                            """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details)
+                            VALUES (?,?,'MANUALLY_UNTRUSTED',?,?)""",
+                            (scan, mac, datetime.now(timezone.utc).isoformat(),
+                             "Administrator revoked trust"),
+                        )
+            flash("Device moved to Unknown." if cur.rowcount else "Device not found.",
+                  "success" if cur.rowcount else "error")
+        return redirect(url_for("trusted_page"))
+
+    @app.get("/alerts")
+    @login_required
+    def alerts_page():
+        state = _overview(app)
+        with connect(str(device_database(app, state["router"]))) as con:
+            items = recent_alerts(con, limit=150)
+            labels = {d["mac"]: d["name"] for d in state["devices"]}
+        for item in items:
+            item["name"] = labels.get(item["mac"], "Unknown")
+        return render_template(
+            "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items
+        )
+
+    @app.get("/history")
+    @login_required
+    def history_page():
+        state = _overview(app)
+        return render_template("history.html", **state, active_page="history", title="Scan history")
+
+    @app.get("/settings")
+    @login_required
+    def settings_page():
+        with open_profiles(str(app.config["PROFILES_DB"])) as con:
+            profiles = list_profiles(con)
+        return render_template(
+            "settings.html", active_page="settings", title="Network settings",
+            profiles=profiles,
+        )
+
+    @app.post("/settings/router")
+    @login_required
+    def router_setting():
+        action = request.form.get("action", "")
+        try:
+            with open_profiles(str(app.config["PROFILES_DB"])) as con:
+                if action == "add":
+                    if request.form.get("authorized") != "yes":
+                        raise ValueError("Confirm that you are authorized to scan this network.")
+                    add_profile(
+                        con, name=request.form.get("name", ""),
+                        vendor=request.form.get("vendor", "Unknown"),
+                        model=request.form.get("model", ""),
+                        gateway=request.form.get("gateway", ""),
+                        network=request.form.get("network", ""),
+                        mode=request.form.get("mode", "arp"),
+                        snapshot_path=request.form.get("snapshot_path") or None,
+                    )
+                    flash("Network profile created. NetGuard can now scan this network.", "success")
+                elif action == "select":
+                    select_profile(con, request.form.get("name", ""))
+                    flash("Active network changed. Device inventories stay separate.", "success")
+                elif action == "edit":
+                    edit_profile(
+                        con, request.form.get("name", ""),
+                        vendor=request.form.get("vendor"),
+                        model=request.form.get("model"),
+                        gateway=request.form.get("gateway"),
+                        mode=request.form.get("mode"),
+                        snapshot_path=request.form.get("snapshot_path") or None,
+                    )
+                    flash("Profile updated.", "success")
+                else:
+                    abort(400, "Unsupported settings action.")
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            flash(f"Could not save router: {exc}", "error")
+        return redirect(url_for("settings_page"))
+
+    @app.post("/scan")
+    @login_required
+    def scan_action():
+        if not active_router(app):
+            flash("Configure a router/network in Settings first.", "error")
+            return redirect(url_for("settings_page"))
+        started = app.extensions["netguard_scan"].start_scan()
+        flash("Live scan started." if started else "A scan is already running.",
+              "success" if started else "info")
+        return redirect(url_for("dashboard"))
+
+    @app.get("/api/status")
+    @login_required
+    def api_status():
+        state = _overview(app)
+        return jsonify({
+            "scan": app.extensions["netguard_scan"].state(),
+            "last_scan": state["last_scan"],
+            "observed_count": state["latest_seen_count"],
+            "inventory_count": len(state["devices"]),
+            "unknown_count": state["unknown_count"],
+            "trusted_count": state["trusted_count"],
+            "alert_count": state["alert_count"],
+            "coverage": "PARTIAL_ARP_OR_IMPORTED_SNAPSHOT",
+        })
