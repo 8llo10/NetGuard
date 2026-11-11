@@ -1,0 +1,200 @@
+"""Web integration tests: no live LAN traffic, real Flask templates and SQLite."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from netguard.inventory import connect, inventory, recent_alerts
+from netguard.web import create_app
+from netguard.web.auth import create_admin
+from netguard.web.services import device_database
+
+
+class WebIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.app = create_app({
+            "TESTING": True,
+            "DATA_DIR": Path(self.temp.name),
+            "SECRET_KEY": "only-for-tests-not-a-real-production-secret-12345",
+        })
+        create_admin(self.app.config["AUTH_DB"], "qaadmin", "UniqueLongTestPassword!24")
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def csrf(self):
+        with self.client.session_transaction() as sess:
+            return sess.get("_csrf")
+
+    def login(self):
+        page = self.client.get("/login")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Welcome back", page.data)
+        return self.client.post("/login", data={
+            "username": "qaadmin",
+            "password": "UniqueLongTestPassword!24",
+            "_csrf": self.csrf(),
+        }, follow_redirects=True)
+
+    def make_profile(self, name="Test Network", network="192.168.68.0/24", gateway="192.168.68.1"):
+        response = self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "add", "name": name,
+            "vendor": "Lab", "model": "MVP", "gateway": gateway,
+            "network": network, "mode": "arp", "authorized": "yes",
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_login_requires_real_account(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        self.assertEqual(self.login().status_code, 200)
+
+    def test_authentication_protects_api(self):
+        response = self.client.get("/api/status")
+        self.assertEqual(response.status_code, 302)
+
+    def test_csrf_missing_or_wrong_is_rejected(self):
+        self.client.get("/login")
+        self.assertEqual(self.client.post("/login", data={
+            "username": "qaadmin", "password": "UniqueLongTestPassword!24",
+        }).status_code, 400)
+        self.assertEqual(self.client.post("/login", data={
+            "username": "qaadmin", "password": "UniqueLongTestPassword!24", "_csrf": "fake",
+        }).status_code, 400)
+
+    def test_wrong_password_does_not_authenticate(self):
+        self.client.get("/login")
+        r = self.client.post("/login", data={
+            "username": "qaadmin", "password": "wrong",
+            "_csrf": self.csrf(),
+        }, follow_redirects=True)
+        self.assertIn(b"Incorrect username", r.data)
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_all_seven_pages_render_from_real_db(self):
+        self.login()
+        for path, marker in [
+            ("/dashboard", b"Your network"),
+            ("/devices", b"Device inventory"),
+            ("/unknown", b"Unknown devices"),
+            ("/trusted", b"Trusted devices"),
+            ("/alerts", b"Event timeline"),
+            ("/history", b"Scan history"),
+            ("/settings", b"Network settings"),
+        ]:
+            with self.subTest(path=path):
+                r = self.client.get(path)
+                self.assertEqual(r.status_code, 200)
+                self.assertIn(marker, r.data)
+
+    def test_static_assets_are_available(self):
+        self.login()
+        for path in ("/static/css/app.css", "/static/js/app.js", "/static/img/icons.svg"):
+            self.assertEqual(self.client.get(path).status_code, 200)
+
+    def test_user_can_save_router_profile_and_read_status(self):
+        self.login()
+        self.make_profile()
+        r = self.client.get("/api/status")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json["inventory_count"], 0)
+        self.assertEqual(r.json["coverage"], "PARTIAL_ARP_OR_IMPORTED_SNAPSHOT")
+        self.assertIn(b"Test Network", self.client.get("/settings").data)
+
+    def test_scanning_requires_configured_network(self):
+        self.login()
+        result = self.client.post("/scan", data={"_csrf": self.csrf()}, follow_redirects=True)
+        self.assertEqual(result.status_code, 200)
+        self.assertIn(b"Configure a router", result.data)
+
+    def test_scanner_writes_real_observations_and_alerts(self):
+        self.login()
+        self.make_profile()
+        first = [{"ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc", "arp_passes_seen": 3}]
+        enriched = [{
+            "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+            "device_name": "Test Laptop", "name_source": "network_lookup",
+            "manufacturer": "Example OUI", "device_type": "Computer",
+            "owner": None, "arp_passes_seen": 3,
+        }]
+        with patch("netguard.web.services.discover", return_value=first) as discover, \
+             patch("netguard.web.services.enrich_devices", return_value=enriched):
+            r = self.app.extensions["netguard_scan"].scan_once()
+            self.assertEqual(r["observed_count"], 1)
+            self.assertEqual(r["new_alerts"], 1)
+            discover.assert_called_once()
+            r2 = self.app.extensions["netguard_scan"].scan_once()
+            self.assertEqual(r2["new_alerts"], 0)
+
+        with connect(str(device_database(self.app))) as con:
+            items = inventory(con)
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["name"], "Test Laptop")
+            self.assertEqual(items[0]["trust_status"], "UNKNOWN")
+            self.assertEqual(len(recent_alerts(con)), 1)
+        self.assertIn(b"Test Laptop", self.client.get("/unknown").data)
+        self.assertIn(b"Test Laptop", self.client.get("/alerts").data)
+        self.assertIn(b"#2", self.client.get("/history").data)
+
+    def test_approve_and_untrust_work_from_web(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with connect(str(device_database(self.app))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.22", "mac": "02:00:00:00:00:22",
+            }])
+        r = self.client.post("/devices/approve", data={
+            "_csrf": self.csrf(), "mac": "02:00:00:00:00:22",
+            "name": "Office Computer", "owner": "IT",
+        }, follow_redirects=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b"Device added to Trusted", r.data)
+        self.assertIn(b"Office Computer", self.client.get("/trusted").data)
+        r = self.client.post("/devices/untrust", data={
+            "_csrf": self.csrf(), "mac": "02:00:00:00:00:22",
+        }, follow_redirects=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b"Device moved to Unknown", r.data)
+        with connect(str(device_database(self.app))) as con:
+            self.assertEqual(inventory(con)[0]["trust_status"], "UNKNOWN")
+
+    def test_networks_are_isolated_when_switching(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        from netguard.profiles import active_profile, open_profiles
+        with connect(str(device_database(self.app))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+            }])
+        self.make_profile(name="Second Network", network="10.20.30.0/24", gateway="10.20.30.1")
+        switch = self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "select", "name": "Second Network",
+        }, follow_redirects=True)
+        self.assertEqual(switch.status_code, 200)
+        self.assertEqual(self.client.get("/api/status").json["inventory_count"], 0)
+        with open_profiles(str(self.app.config["PROFILES_DB"])) as con:
+            self.assertEqual(active_profile(con)["name"], "Second Network")
+
+    def test_security_headers_present(self):
+        self.login()
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
+
+    def test_logout_revokes_session(self):
+        self.login()
+        self.assertEqual(self.client.post(
+            "/logout", data={"_csrf": self.csrf()}
+        ).status_code, 302)
+        self.assertEqual(self.client.get("/dashboard").status_code, 302)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,4 @@
-name: Scanner Tests
+name: Scanner and Web Tests
 on:
   push:
     branches: [main]
@@ -13,5 +13,5 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Unit tests (no network scan)
+      - name: Run all tests (mocked LAN, no scanning in CI)
         run: python -m unittest discover -s tests -v

@@ -10,9 +10,9 @@ Graduation project for a Computer Networks / IT diploma. The intended final prod
 - Five diagrams: Network Topology, System Architecture, Flowchart, Use Case, ERD
 - Final source code, database, setup guide, PDF report, PowerPoint presentation and actual test evidence
 
-## Current status: Phase 1 — Multi-pass ARP discovery + optional device identification
+## Current status: Functional local Flask MVP — seven pages, real discovery, SQLite
 
-Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. There is **no Flask web app or automatic monitoring yet**. SQLite inventory and first-seen alerts are now implemented. This is not a commercial security product.
+Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. A Flask web app with seven required pages, login, device approval, alerts, scan history, network settings and background monitoring is now implemented. Only ARP and manually captured router snapshots are supported, not universal live router APIs. This is not a commercial security product.
 
 ### Run on Windows
 
@@ -61,3 +61,14 @@ Use `python -m netguard.cli scan --network <authorized-lan-cidr> --authorized` t
 ## Multiple customer router profiles
 
 Run `python -m netguard.cli router --help`. Profiles hold vendor, model, gateway, network, and source mode; select the active profile with `router use`, then `scan --authorized`. Each profile uses a separate local SQLite inventory. **This is a configurable router profile system, not a universal live router API.** See [Step 06](docs/STEP-06-MULTI-ROUTER.md).
+
+## Launch the web MVP (Windows)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m netguard.web create-admin --username admin
+.\.venv\Scripts\python.exe -m netguard.web run
+```
+
+Open **http://127.0.0.1:5000**. Set up the *authorized* network in Settings and click **Run scan**. The dashboard reports real ARP responses and never claims to show every connected client without authoritative router/AP coverage. Full instructions: [Web MVP Setup](docs/WEB-MVP-SETUP.md).
