@@ -76,3 +76,7 @@ Open **http://127.0.0.1:5000**. Set up the *authorized* network in Settings and 
 ## Windows quick-start scripts
 
 From the repository root, run `scripts\\setup-netguard.bat` once to create the Python environment, install dependencies, run tests, and set an admin password. Then run `scripts\\start-netguard.bat` to open the local app. Npcap is installed separately and must be correctly licensed. Scripts are convenience tools, **not** enterprise installers/services. See [all five project diagrams](docs/PROJECT-DIAGRAMS.md).
+
+## Real phone + router acceptance lab
+
+For an isolated test using real cellular data and phones (no home router setting changes), follow [Real Network Lab Acceptance](docs/REAL-NETWORK-LAB-ACCEPTANCE.md). The read-only preflight tool `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\lab-preflight.ps1` prints active IPv4 networks and Windows adapter names so the Scapy scanner uses the correct authorized subnet. The final demo must be backed by actual device evidence, not simulated clients.
