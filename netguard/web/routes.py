@@ -6,6 +6,7 @@ are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 from flask import (
@@ -33,7 +34,7 @@ def _overview(app) -> dict:
     """Collect actual database facts only. Absence from ARP != Offline."""
     router = active_router(app)
     path = device_database(app, router)
-    with connect(str(path)) as con:
+    with closing(connect(str(path))) as con:
         devices = inventory(con)
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_count = con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
@@ -98,7 +99,7 @@ def register_routes(app):
     def login_page():
         if g.user:
             return redirect(url_for("dashboard"))
-        with sqlite3.connect(str(app.config["AUTH_DB"])) as con:
+        with closing(sqlite3.connect(str(app.config["AUTH_DB"]))) as con:
             setup_needed = con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
         return render_template("login.html", setup_needed=setup_needed)
 
@@ -184,7 +185,7 @@ def register_routes(app):
         if not router:
             flash("Configure a network before approving devices.", "error")
             return redirect(url_for("unknown_page"))
-        with connect(str(device_database(app, router))) as con:
+        with closing(connect(str(device_database(app, router)))) as con:
             try:
                 approve_device(con, mac, name=name, owner=owner)
             except ValueError as exc:
@@ -203,7 +204,7 @@ def register_routes(app):
             mac = normalize_mac(request.form.get("mac", ""))
         except ValueError:
             abort(400, "Invalid MAC address.")
-        with connect(str(device_database(app, router))) as con:
+        with closing(connect(str(device_database(app, router)))) as con:
             with con:
                 cur = con.execute(
                     "UPDATE devices SET trust_status='UNKNOWN' WHERE mac=?", (mac,)
@@ -225,7 +226,7 @@ def register_routes(app):
     @login_required
     def alerts_page():
         state = _overview(app)
-        with connect(str(device_database(app, state["router"]))) as con:
+        with closing(connect(str(device_database(app, state["router"])))) as con:
             items = recent_alerts(con, limit=150)
             labels = {d["mac"]: d["name"] for d in state["devices"]}
         for item in items:
@@ -243,7 +244,7 @@ def register_routes(app):
     @app.get("/settings")
     @login_required
     def settings_page():
-        with open_profiles(str(app.config["PROFILES_DB"])) as con:
+        with closing(open_profiles(str(app.config["PROFILES_DB"]))) as con:
             profiles = list_profiles(con)
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
@@ -255,7 +256,7 @@ def register_routes(app):
     def router_setting():
         action = request.form.get("action", "")
         try:
-            with open_profiles(str(app.config["PROFILES_DB"])) as con:
+            with closing(open_profiles(str(app.config["PROFILES_DB"]))) as con:
                 if action == "add":
                     if request.form.get("authorized") != "yes":
                         raise ValueError("Confirm that you are authorized to scan this network.")

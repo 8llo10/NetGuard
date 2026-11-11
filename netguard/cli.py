@@ -5,6 +5,7 @@ Run from project root with: python -m netguard.cli --help
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import sqlite3
 import sys
 
@@ -90,7 +91,7 @@ def main(argv=None) -> int:
     router_edit.add_argument("--interface", default=None, help="Optional Scapy network adapter name")
     args = parser.parse_args(argv)
 
-    with open_profiles(args.profiles_db or "results/router_profiles.sqlite3") as profile_con:
+    with closing(open_profiles(args.profiles_db or "results/router_profiles.sqlite3")) as profile_con:
         if args.command == "router":
             try:
                 if args.router_action == "add":
@@ -167,7 +168,7 @@ def main(argv=None) -> int:
             print(f"ERROR: Cannot scan: {exc}", file=sys.stderr)
             return 2
 
-        with connect(inventory_db) as con:
+        with closing(connect(inventory_db)) as con:
             scan_id, observed = ingest_scan(
                 con, str(network), arp_devices, router, passes=args.passes
             )
@@ -183,7 +184,7 @@ def main(argv=None) -> int:
             print_inventory(con)
         return 0
 
-    with connect(inventory_db) as con:
+    with closing(connect(inventory_db)) as con:
         if args.command == "devices":
             print_inventory(con)
         elif args.command == "approve":

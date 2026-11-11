@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from netguard.router_snapshot import load_router_snapshot
 
 
 def active_router(app) -> dict | None:
-    with open_profiles(str(Path(app.config["PROFILES_DB"]))) as con:
+    with closing(open_profiles(str(Path(app.config["PROFILES_DB"])))) as con:
         return active_profile(con)
 
 
@@ -74,7 +75,7 @@ class ScanManager:
             int(self.app.config["SCAN_PASSES"]),
         )
         arp_devices = enrich_devices(found, labels={})
-        with connect(str(device_database(self.app, router))) as con:
+        with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
                 passes=int(self.app.config["SCAN_PASSES"]),

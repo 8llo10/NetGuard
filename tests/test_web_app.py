@@ -1,5 +1,6 @@
 """Web integration tests: no live LAN traffic, real Flask templates and SQLite."""
 import tempfile
+from contextlib import closing
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -130,7 +131,7 @@ class WebIntegrationTests(unittest.TestCase):
             r2 = self.app.extensions["netguard_scan"].scan_once()
             self.assertEqual(r2["new_alerts"], 0)
 
-        with connect(str(device_database(self.app))) as con:
+        with closing(connect(str(device_database(self.app)))) as con:
             items = inventory(con)
             self.assertEqual(len(items), 1)
             self.assertEqual(items[0]["name"], "Test Laptop")
@@ -144,7 +145,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.login()
         self.make_profile()
         from netguard.inventory import ingest_scan
-        with connect(str(device_database(self.app))) as con:
+        with closing(connect(str(device_database(self.app)))) as con:
             ingest_scan(con, "192.168.68.0/24", [{
                 "ip": "192.168.68.22", "mac": "02:00:00:00:00:22",
             }])
@@ -160,7 +161,7 @@ class WebIntegrationTests(unittest.TestCase):
         }, follow_redirects=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"Device moved to Unknown", r.data)
-        with connect(str(device_database(self.app))) as con:
+        with closing(connect(str(device_database(self.app)))) as con:
             self.assertEqual(inventory(con)[0]["trust_status"], "UNKNOWN")
 
     def test_networks_are_isolated_when_switching(self):
@@ -168,7 +169,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.make_profile()
         from netguard.inventory import ingest_scan
         from netguard.profiles import active_profile, open_profiles
-        with connect(str(device_database(self.app))) as con:
+        with closing(connect(str(device_database(self.app)))) as con:
             ingest_scan(con, "192.168.68.0/24", [{
                 "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
             }])
@@ -178,7 +179,7 @@ class WebIntegrationTests(unittest.TestCase):
         }, follow_redirects=True)
         self.assertEqual(switch.status_code, 200)
         self.assertEqual(self.client.get("/api/status").json["inventory_count"], 0)
-        with open_profiles(str(self.app.config["PROFILES_DB"])) as con:
+        with closing(open_profiles(str(self.app.config["PROFILES_DB"]))) as con:
             self.assertEqual(active_profile(con)["name"], "Second Network")
 
     def test_security_headers_present(self):

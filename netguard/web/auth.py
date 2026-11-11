@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import secrets
+from contextlib import closing
 import sqlite3
 import threading
 import time
@@ -15,7 +16,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 def initialize_auth(path: str | Path) -> None:
     db = Path(path)
     db.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         con.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,6 +25,7 @@ def initialize_auth(path: str | Path) -> None:
                 created_at_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
             )
         """)
+        con.commit()
 
 
 def auth_connection():
@@ -40,22 +42,23 @@ def create_admin(path: str | Path, username: str, password: str) -> None:
         raise ValueError("Admin password must be at least 12 characters.")
     initialize_auth(path)
     hashed = generate_password_hash(password, method="scrypt")
-    with sqlite3.connect(str(path)) as con:
+    with closing(sqlite3.connect(str(path))) as con:
         if con.execute("SELECT 1 FROM users WHERE username=?", (name,)).fetchone():
             con.execute("UPDATE users SET password_hash=? WHERE username=?", (hashed, name))
         else:
             con.execute("INSERT INTO users(username,password_hash) VALUES (?,?)", (name, hashed))
+        con.commit()
 
 
 def lookup_user(user_id):
     if not isinstance(user_id, int):
         return None
-    with auth_connection() as con:
+    with closing(auth_connection()) as con:
         return con.execute("SELECT id,username FROM users WHERE id=?", (user_id,)).fetchone()
 
 
 def verify_user(username: str, password: str):
-    with auth_connection() as con:
+    with closing(auth_connection()) as con:
         record = con.execute(
             "SELECT id,username,password_hash FROM users WHERE username=?", (username,)
         ).fetchone()
