@@ -10,7 +10,7 @@ Graduation project for a Computer Networks / IT diploma. The intended final prod
 - Five diagrams: Network Topology, System Architecture, Flowchart, Use Case, ERD
 - Final source code, database, setup guide, PDF report, PowerPoint presentation and actual test evidence
 
-## Current status: Phase 1 — ARP discovery + optional device identification
+## Current status: Phase 1 — Multi-pass ARP discovery + optional device identification
 
 Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. There is **no Flask web app, SQLite database, trust list, alerts, or automatic monitoring yet**. This is not a commercial security product.
 
@@ -49,3 +49,7 @@ Read [Step 01: Network Discovery](docs/STEP-01-NETWORK-DISCOVERY.md) and [Step 0
 ### Identifying devices by name
 
 Phase 1 attempts local hostname, reverse DNS and Windows NetBIOS lookup; if unavailable, the name stays Unknown. A MAC vendor is not necessarily a device type. See [Step 03: Name Lookup](docs/STEP-03-NAME-LOOKUP.md).
+
+### Variable scan counts
+
+The scanner merges replies from three ARP sweeps (adjust with `--passes 1..5`). Missing one scan never proves an endpoint disconnected. See [Step 04: Stabilize Scan Results](docs/STEP-04-STABLE-DISCOVERY.md). The web inventory and history will be implemented next.

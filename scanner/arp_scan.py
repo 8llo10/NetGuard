@@ -59,15 +59,54 @@ def interpret_answers(answered: Any) -> list[dict[str, str | None]]:
     return sorted(devices.values(), key=lambda device: ipaddress.IPv4Address(str(device["ip"])))
 
 
-def discover(network: ipaddress.IPv4Network, interface: str | None, timeout: float) -> list[dict[str, str | None]]:
+def _probe_once(
+    network: ipaddress.IPv4Network, interface: str | None, timeout: float
+) -> list[dict[str, str | None]]:
+    """One real ARP sweep. No TCP/port scanning and no device blocking."""
     from scapy.all import ARP, Ether, srp
 
-    request = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=str(network))
-    kwargs: dict[str, Any] = {"timeout": timeout, "retry": 0, "verbose": False}
+    packet = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=str(network))
+    options: dict[str, Any] = {
+        "timeout": timeout,
+        "retry": 0,
+        "verbose": False,
+    }
     if interface:
-        kwargs["iface"] = interface
-    answered, _unanswered = srp(request, **kwargs)
+        options["iface"] = interface
+    answered, _ = srp(packet, **options)
     return interpret_answers(answered)
+
+
+def discover(
+    network: ipaddress.IPv4Network, interface: str | None,
+    timeout: float, passes: int = 3
+) -> list[dict[str, Any]]:
+    """Union real ARP replies from several sweeps, avoiding a single-sweep undercount.
+
+    A missing response is NOT proof the device disconnected. This is not an
+    inventory of all devices connected to a router.
+    """
+    if not 1 <= passes <= 5:
+        raise ValueError("passes must be between 1 and 5")
+
+    observed: dict[tuple[str, str], dict[str, Any]] = {}
+    for sweep in range(passes):
+        batch = _probe_once(network, interface, timeout)
+        for device in batch:
+            ip, mac = str(device["ip"]), str(device["mac"]).lower()
+            key = (ip, mac)
+            if key not in observed:
+                observed[key] = {
+                    "ip": ip, "mac": mac, "hostname": None,
+                    "arp_passes_seen": 0,
+                }
+            observed[key]["arp_passes_seen"] += 1
+        if sweep + 1 < passes:
+            time.sleep(0.4)
+    return sorted(
+        observed.values(),
+        key=lambda device: ipaddress.IPv4Address(str(device["ip"])),
+    )
 
 
 
@@ -219,6 +258,7 @@ def enrich_devices(devices: list[dict[str, Any]], labels: dict[str, dict[str, st
         enriched.append({
             "ip": device["ip"],
             "mac": mac,
+            "arp_passes_seen": device.get("arp_passes_seen", 1),
             "hostname": hostname,
             "device_name": manual.get("name") or hostname,
             "manufacturer": vendor_for_mac(mac),
@@ -235,6 +275,7 @@ def main() -> int:
     parser.add_argument("--authorized", action="store_true", help="Confirm you have permission to scan this network")
     parser.add_argument("--interface", default=None, help="Optional network interface name if your computer has multiple adapters")
     parser.add_argument("--timeout", type=float, default=3.0, help="Response timeout in seconds (1–10)")
+    parser.add_argument("--passes", type=int, default=3, help="ARP sweeps to combine (1–5; default 3)")
     parser.add_argument("--labels", default=None, help="Optional private JSON file mapping MAC to verified name, type, owner")
     parser.add_argument("--json", action="store_true", help="Print results as JSON (do not publish real IP/MAC values)")
     args = parser.parse_args()
@@ -248,9 +289,11 @@ def main() -> int:
         parser.error(str(exc))
     if not 1 <= args.timeout <= 10:
         parser.error("--timeout must be between 1 and 10 seconds")
+    if not 1 <= args.passes <= 5:
+        parser.error("--passes must be between 1 and 5")
 
     try:
-        discovered = discover(network, args.interface, args.timeout)
+        discovered = discover(network, args.interface, args.timeout, passes=args.passes)
         devices = enrich_devices(discovered, labels)
     except ImportError:
         print("ERROR: Scapy is not installed. Install with: python -m pip install -r requirements.txt", file=sys.stderr)
@@ -268,6 +311,7 @@ def main() -> int:
         "network": str(network),
         "scanned_at_utc": datetime.now(timezone.utc).isoformat(),
         "device_count": len(devices),
+        "arp_passes": args.passes,
         "devices": devices,
         "limitations": "Only ARP-responding LAN devices are visible. Names may be unavailable, device type may be guessed. No trust decisions or blocking are performed.",
     }
@@ -275,9 +319,9 @@ def main() -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(f"NetGuard | LIVE ARP discovery | {network}")
-        print(f"Found {len(devices)} device(s). Results may be incomplete.")
+        print(f"Found {len(devices)} unique IP/MAC pairs across {args.passes} ARP sweeps. Results may be incomplete.")
         for device in devices:
-            print(f"IP: {device['ip']} | MAC: {device['mac']}")
+            print(f"IP: {device['ip']} | MAC: {device['mac']} | Responded: {device['arp_passes_seen']}/{args.passes} passes")
             print(f"  Name: {device['device_name'] or 'Unknown'} | Type: {device['device_type'] or 'Unknown'} | Manufacturer: {device['manufacturer'] or 'Unknown'} | Owner: {device['owner'] or 'Unknown'}")
             if device["device_type_source"] == "hostname_guess":
                 print("  Type is a hostname-based guess, not verified.")
