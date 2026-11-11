@@ -1,0 +1,11 @@
+{% macro icon(name, extra='') -%}
+<svg class="icon {{ extra }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='img/icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro trust_badge(status) -%}
+{% if status == "TRUSTED" %}<span class="pill pill--trusted">Trusted</span>{% else %}<span class="pill pill--unknown">Unknown</span>{% endif %}
+{%- endmacro %}
+
+{% macro observation_badge(state) -%}
+{% if state == "OBSERVED_LATEST_SCAN" %}<span class="presence"><span class="presence-dot"></span> Seen in latest scan</span>{% else %}<span class="presence presence--muted"><span class="presence-dot"></span> Not seen in latest scan</span>{% endif %}
+{%- endmacro %}

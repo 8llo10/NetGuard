@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, trust_badge, observation_badge %}
+{% block content %}
+<section class="welcome">
+  <div>
+    <span class="eyebrow">NETWORK OVERVIEW</span>
+    <h1>Your network, <span>in focus.</span></h1>
+    <p>A clear view of discovered devices, trust decisions, and the latest network evidence.</p>
+  </div>
+  <span class="date-chip">{{ icon("calendar") }} <time>{{ last_scan.scanned_at_utc[:10] if last_scan else 'Awaiting first scan' }}</time></span>
+</section>
+
+{% if not router %}
+<section class="setup-banner">
+  <div class="setup-banner__icon">{{ icon("router") }}</div>
+  <div><strong>Connect your first network</strong><p>Create an authorized local network profile to start discovering real devices.</p></div>
+  <a href="{{ url_for('settings_page') }}" class="button button--white">Configure network {{ icon("arrow-right") }}</a>
+</section>
+{% endif %}
+
+<section class="metric-grid" aria-label="Network summary">
+  <article class="metric"><div class="metric-top"><span>Total discovered</span><span class="metric-icon">{{ icon("devices") }}</span></div><strong>{{ devices|length }}</strong><small>Unique MACs saved across scans</small></article>
+  <article class="metric"><div class="metric-top"><span>Latest scan replies</span><span class="metric-icon metric-icon--sage">{{ icon("scan") }}</span></div><strong>{{ latest_seen_count }}</strong><small>Observed in the latest scan, not all online</small></article>
+  <article class="metric"><div class="metric-top"><span>Needs review</span><span class="metric-icon metric-icon--rose">{{ icon("alert") }}</span></div><strong>{{ unknown_count }}</strong><small>Unapproved device identifiers</small></article>
+  <article class="metric"><div class="metric-top"><span>Trusted</span><span class="metric-icon metric-icon--gold">{{ icon("check") }}</span></div><strong>{{ trusted_count }}</strong><small>Devices approved by the administrator</small></article>
+</section>
+
+<section class="overview-grid">
+  <article class="panel panel--hero">
+    <div class="panel-heading"><div><span class="eyebrow eyebrow--light">LIVE MONITORING</span><h2>Discovery status</h2></div>{{ icon("activity", "panel-hero-icon") }}</div>
+    <p class="hero-state">{% if scan_state.running %}A scan is currently running{% elif last_scan %}Last scan completed{% else %}Ready for first scan{% endif %}</p>
+    <div class="hero-facts">
+      <div><span>Network</span><strong>{{ router.network if router else "Not configured" }}</strong></div>
+      <div><span>Last recorded scan</span><strong>{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else "Not yet" }}</strong></div>
+      <div><span>Coverage</span><strong>Partial · ARP / imported snapshot</strong></div>
+    </div>
+    {% if scan_state.last_error %}<div class="hero-error" role="alert">{{ icon("alert") }} {{ scan_state.last_error }}</div>{% endif %}
+    <div class="hero-bottom"><span class="pulse-dot"></span><span id="monitor-state">{% if scan_state.monitor_enabled %}Background monitoring enabled{% else %}Manual scanning mode{% endif %}</span><a href="{{ url_for('settings_page') }}">Network setup {{ icon("arrow-right") }}</a></div>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">SCAN ACTIVITY</span><h2>Last 7 days</h2></div>{{ icon("history", "muted-icon") }}</div>
+    <div class="activity-bars" aria-label="Number of scans per day">
+      {% for day in activity %}
+      <div class="activity-day">
+        <strong>{{ day.count }}</strong>
+        <progress max="{{ day.max }}" value="{{ day.count }}" aria-label="{{ day.count }} scans on {{ day.date }}">{{ day.count }}</progress>
+        <span>{{ day.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="activity-note">Each bar represents saved scan runs, not the number of connected devices.</p>
+  </article>
+</section>
+
+<section class="overview-bottom">
+  <article class="panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">RECENTLY OBSERVED</span><h2>Device inventory</h2></div>
+      <a href="{{ url_for('devices_page') }}" class="text-link">View all {{ icon("arrow-right") }}</a>
+    </div>
+    {% if recent_devices %}
+    <div class="device-list">
+      {% for device in recent_devices %}
+      <div class="device-line">
+        <span class="device-glyph">{{ icon("devices") }}</span>
+        <div class="device-line__primary"><strong>{{ device.name }}</strong><span>{{ device.last_ip }} <span class="dot-separator">·</span> {{ device.mac }}</span></div>
+        {{ trust_badge(device.trust_status) }}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty empty--compact">{{ icon("scan") }}<strong>No devices discovered yet</strong><p>Run a scan to build your inventory from the local network.</p></div>
+    {% endif %}
+  </article>
+  <article class="panel panel--attention">
+    <div class="panel-heading"><div><span class="eyebrow">NEXT ACTION</span><h2>Review queue</h2></div>{{ icon("alert", "muted-icon") }}</div>
+    <div class="attention-number">{{ unknown_count }}</div>
+    <p>{% if unknown_count %}Device identifiers are waiting for your approval. A new MAC is not proof of an attacker.{% else %}No unapproved identifiers are currently saved. New arrivals will appear here.{% endif %}</p>
+    <a href="{{ url_for('unknown_page') }}" class="button button--outline">Review unknown devices {{ icon("arrow-right") }}</a>
+  </article>
+</section>
+{% endblock %}

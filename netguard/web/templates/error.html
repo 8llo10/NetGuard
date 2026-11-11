@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+{% block content %}
+<section class="error-page"><span class="error-page-icon">{{ icon("alert") }}</span><span class="eyebrow">NETGUARD</span><h1>{{ title }}</h1><p>{{ message }}</p><a href="{{ url_for('dashboard') }}" class="button button--primary">Back to overview {{ icon("arrow-right") }}</a></section>
+{% endblock %}
+{% block auth_content %}
+<section class="error-page"><span class="error-page-icon">{{ icon("alert") }}</span><h1>{{ title }}</h1><p>{{ message }}</p><a href="{{ url_for('login_page') }}" class="button button--primary">Back to sign in</a></section>
+{% endblock %}
