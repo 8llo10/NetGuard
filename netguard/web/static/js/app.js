@@ -1,0 +1,89 @@
+/* Progressive enhancement only; core functionality works with JS disabled. */
+(() => {
+  "use strict";
+  const shell = document.getElementById("app-shell");
+  const menu = document.getElementById("menu-toggle");
+  const backdrop = document.getElementById("sidebar-backdrop");
+  const setMenu = (open) => {
+    if (!shell || !menu) return;
+    shell.classList.toggle("nav-open", open);
+    menu.setAttribute("aria-expanded", String(open));
+  };
+  menu?.addEventListener("click", () => setMenu(!shell.classList.contains("nav-open")));
+  backdrop?.addEventListener("click", () => setMenu(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setMenu(false);
+  });
+
+  document.querySelectorAll(".flash-dismiss").forEach((button) => {
+    button.addEventListener("click", () => button.closest(".flash")?.remove());
+  });
+  document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      if (!window.confirm(form.dataset.confirm || "Are you sure?")) event.preventDefault();
+    });
+  });
+
+  const search = document.querySelector("[data-table-search]");
+  const filterTable = document.querySelector("[data-filter-table]");
+  const noMatch = document.querySelector("[data-no-matches]");
+  if (search && filterTable) {
+    const rows = Array.from(filterTable.querySelectorAll("tbody tr"));
+    search.addEventListener("input", () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      rows.forEach((row) => {
+        const matches = row.textContent.toLocaleLowerCase().includes(query);
+        row.hidden = !matches;
+        if (matches) visible++;
+      });
+      if (noMatch) noMatch.hidden = visible !== 0;
+    });
+  }
+
+  // Poll only while logged in. The API never guesses that missed devices are offline.
+  if (shell) {
+    const initialScan = document.body.dataset.scanId || "";
+    let lastSeenScan = initialScan;
+    let wasScanning = false;
+    const scanButtons = document.querySelectorAll("[data-scan-trigger]");
+    const monitor = document.getElementById("monitor-state");
+    const update = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/status", {
+          method: "GET", credentials: "same-origin",
+          headers: { "Accept": "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        const busy = Boolean(data.scan?.running);
+        scanButtons.forEach((button) => {
+          button.disabled = busy;
+          button.setAttribute("aria-busy", String(busy));
+        });
+        if (monitor) {
+          monitor.textContent = busy
+            ? "Scanning your authorized local network…"
+            : data.scan?.monitor_enabled
+              ? "Background monitoring enabled"
+              : "Manual scanning mode";
+        }
+        const currentScan = data.last_scan?.id == null ? "" : String(data.last_scan.id);
+        if (currentScan && currentScan !== lastSeenScan) {
+          lastSeenScan = currentScan;
+          window.location.reload();
+        } else if (wasScanning && !busy && data.scan?.last_error) {
+          const notice = document.querySelector(".hero-error");
+          if (notice) notice.textContent = data.scan.last_error;
+        }
+        wasScanning = busy;
+      } catch (_error) {
+        // The dashboard still works if the local service/network briefly fails.
+      }
+    };
+    window.setInterval(update, 5000);
+    update();
+  }
+})();
