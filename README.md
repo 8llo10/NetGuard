@@ -53,3 +53,7 @@ Phase 1 attempts local hostname, reverse DNS and Windows NetBIOS lookup; if unav
 ### Variable scan counts
 
 The scanner merges replies from three ARP sweeps (adjust with `--passes 1..5`). Missing one scan never proves an endpoint disconnected. See [Step 04: Stabilize Scan Results](docs/STEP-04-STABLE-DISCOVERY.md). The web inventory and history will be implemented next.
+
+## Persistent inventory + first-seen alerts (new)
+
+Use `python -m netguard.cli scan --network <authorized-lan-cidr> --authorized` to save devices in local SQLite across runs, list them with `python -m netguard.cli devices`, and show new-device alerts with `python -m netguard.cli alerts`. Names are best-effort unless confirmed by the administrator or a router-reported client list. **ARP is not an exhaustive source of all currently connected clients**; see [Step 05](docs/STEP-05-PERSISTENT-INVENTORY.md) for the source hierarchy and optional imported router snapshot.
