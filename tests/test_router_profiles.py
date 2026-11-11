@@ -77,6 +77,14 @@ class RouterProfilesTest(unittest.TestCase):
         self.assertEqual(after["id"], before)
         self.assertEqual(after["vendor"], "TP-Link")
 
+    def test_network_adapter_is_saved_and_edited(self):
+        add_profile(self.profiles, name="Hotspot", vendor="Windows", model="Mobile Hotspot",
+                    network="192.168.137.0/24", gateway="192.168.137.1",
+                    interface="Local Area Connection* 13")
+        self.assertEqual(active_profile(self.profiles)["interface"], "Local Area Connection* 13")
+        edit_profile(self.profiles, "Hotspot", interface="Wi-Fi")
+        self.assertEqual(active_profile(self.profiles)["interface"], "Wi-Fi")
+
     def test_cannot_select_unknown_router(self):
         with self.assertRaises(ValueError):
             select_profile(self.profiles, "does not exist")

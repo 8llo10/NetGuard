@@ -75,6 +75,7 @@ def main(argv=None) -> int:
     router_add.add_argument("--network", required=True)
     router_add.add_argument("--mode", choices=["arp", "snapshot"], default="arp")
     router_add.add_argument("--snapshot-path", default=None)
+    router_add.add_argument("--interface", default=None, help="Optional Scapy network adapter name")
     router_sub.add_parser("list", help="List configured router profiles")
     router_sub.add_parser("show", help="Show active router and source type")
     router_use = router_sub.add_parser("use", help="Switch active router and inventory")
@@ -86,6 +87,7 @@ def main(argv=None) -> int:
     router_edit.add_argument("--gateway", default=None)
     router_edit.add_argument("--mode", choices=["arp", "snapshot"], default=None)
     router_edit.add_argument("--snapshot-path", default=None)
+    router_edit.add_argument("--interface", default=None, help="Optional Scapy network adapter name")
     args = parser.parse_args(argv)
 
     with open_profiles(args.profiles_db or "results/router_profiles.sqlite3") as profile_con:
@@ -96,6 +98,7 @@ def main(argv=None) -> int:
                         profile_con, name=args.name, vendor=args.vendor,
                         model=args.model, gateway=args.gateway, network=args.network,
                         mode=args.mode, snapshot_path=args.snapshot_path,
+                        interface=args.interface,
                     )
                     print(f"Router profile #{router_id} added. List with: router list")
                 elif args.router_action == "use":
@@ -106,6 +109,7 @@ def main(argv=None) -> int:
                         profile_con, args.name, vendor=args.vendor, model=args.model,
                         gateway=args.gateway, mode=args.mode,
                         snapshot_path=args.snapshot_path,
+                        interface=args.interface,
                     )
                     print(f"Updated profile: {changed['name']} (mode: {changed['mode']})")
                 elif args.router_action == "show":
@@ -113,7 +117,7 @@ def main(argv=None) -> int:
                     if selected:
                         print(f"Active: {selected['name']} | {selected['vendor']} {selected['model']} | "
                               f"Gateway: {selected['gateway']} | Network: {selected['network']} | "
-                              f"Source: {selected['mode']} | LIVE ROUTER API: NOT CONFIGURED")
+                              f"Source: {selected['mode']} | Adapter: {selected['interface'] or 'auto'} | LIVE ROUTER API: NOT CONFIGURED")
                     else:
                         print("No router profile configured.")
                 elif args.router_action == "list":
@@ -157,7 +161,7 @@ def main(argv=None) -> int:
         print(f"NetGuard | Router: {label} | Authorized LAN: {network} | {args.passes} ARP sweeps")
         try:
             arp_devices = enrich_devices(
-                discover(network, args.interface, args.timeout, args.passes), labels
+                discover(network, args.interface or (selected_router["interface"] if selected_router else None), args.timeout, args.passes), labels
             )
         except Exception as exc:
             print(f"ERROR: Cannot scan: {exc}", file=sys.stderr)

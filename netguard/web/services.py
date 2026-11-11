@@ -70,7 +70,7 @@ class ScanManager:
 
         # Scapy uses the real host's authorized LAN interface.
         found = discover(
-            subnet, None, float(self.app.config["SCAN_TIMEOUT"]),
+            subnet, router.get("interface") or None, float(self.app.config["SCAN_TIMEOUT"]),
             int(self.app.config["SCAN_PASSES"]),
         )
         arp_devices = enrich_devices(found, labels={})

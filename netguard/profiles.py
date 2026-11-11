@@ -30,11 +30,17 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
           network TEXT NOT NULL,
           mode TEXT NOT NULL CHECK (mode IN ('arp','snapshot')),
           snapshot_path TEXT,
+          interface TEXT,
           active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1))
         );
         CREATE UNIQUE INDEX IF NOT EXISTS one_active_router
         ON router_profiles(active) WHERE active=1;
     """)
+    # Existing users keep their profiles when this column is added.
+    fields = {row[1] for row in con.execute("PRAGMA table_info(router_profiles)")}
+    if "interface" not in fields:
+        con.execute("ALTER TABLE router_profiles ADD COLUMN interface TEXT")
+        con.commit()
     return con
 
 
@@ -77,21 +83,23 @@ def add_profile(
     con: sqlite3.Connection, *, name: str, vendor: str,
     model: str, gateway: str, network: str,
     mode: str = "arp", snapshot_path: str | None = None,
+    interface: str | None = None,
 ) -> int:
     name = checked_name(name)
     vendor = checked_text(vendor, "Vendor")
     model = checked_text(model, "Model")
     network, gateway = checked_router_address(network, gateway)
     mode, snapshot_path = checked_mode(mode, snapshot_path)
+    interface = checked_text(interface, "Network adapter") if interface else None
     with con:
         active_exists = con.execute(
             "SELECT 1 FROM router_profiles WHERE active=1"
         ).fetchone() is not None
         cur = con.execute("""
             INSERT INTO router_profiles
-            (name,vendor,model,gateway,network,mode,snapshot_path,active)
-            VALUES (?,?,?,?,?,?,?,?)
-        """, (name, vendor, model, gateway, network, mode, snapshot_path,
+            (name,vendor,model,gateway,network,mode,snapshot_path,interface,active)
+            VALUES (?,?,?,?,?,?,?,?,?)
+        """, (name, vendor, model, gateway, network, mode, snapshot_path,interface,
               0 if active_exists else 1))
     return cur.lastrowid
 
@@ -127,6 +135,7 @@ def edit_profile(
     vendor: str | None = None, model: str | None = None,
     gateway: str | None = None, mode: str | None = None,
     snapshot_path: str | None = None,
+    interface: str | None = None,
 ) -> dict:
     row = con.execute(
         "SELECT * FROM router_profiles WHERE name=?", (checked_name(name),)
@@ -142,11 +151,13 @@ def edit_profile(
     with con:
         con.execute("""
             UPDATE router_profiles SET vendor=?,model=?,gateway=?,
-            mode=?,snapshot_path=? WHERE id=?
+            mode=?,snapshot_path=?,interface=? WHERE id=?
         """, (
             checked_text(vendor, "Vendor") if vendor is not None else profile["vendor"],
             checked_text(model, "Model") if model is not None else profile["model"],
-            next_gateway, next_mode, next_path, profile["id"],
+            next_gateway, next_mode, next_path,
+            checked_text(interface, "Network adapter") if interface is not None else profile["interface"],
+            profile["id"],
         ))
     return dict(con.execute(
         "SELECT * FROM router_profiles WHERE id=?", (profile["id"],)

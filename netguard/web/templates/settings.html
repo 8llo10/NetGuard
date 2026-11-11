@@ -18,6 +18,7 @@
         <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="192.168.68.1" required></div>
         <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="192.168.68.0/24" required></div>
       </div>
+      <div class="field"><label for="profile-interface">Network adapter (optional)</label><input id="profile-interface" name="interface" maxlength="100" placeholder="e.g. Wi-Fi or Local Area Connection* 13"><small>For Windows Mobile Hotspot, select the hotspot's virtual adapter identified with ipconfig. Leave empty for automatic interface selection.</small></div>
       <div class="field"><label for="profile-mode">Discovery source</label>
         <select id="profile-mode" name="mode"><option value="arp">ARP · local network (recommended)</option><option value="snapshot">ARP + manually captured online clients JSON</option></select>
       </div>
@@ -50,6 +51,7 @@
             <div class="field"><label>Router brand<input name="vendor" value="{{ profile.vendor }}" maxlength="100"></label></div>
             <div class="field"><label>Model<input name="model" value="{{ profile.model }}" maxlength="100"></label></div>
             <div class="field"><label>Gateway IP<input name="gateway" value="{{ profile.gateway }}"></label></div>
+            <div class="field"><label>Adapter name<input name="interface" maxlength="100" value="{{ profile.interface or '' }}" placeholder="Optional Scapy adapter name"></label></div>
             <div class="field"><label>Discovery source<select name="mode"><option value="arp" {% if profile.mode == 'arp' %}selected{% endif %}>ARP</option><option value="snapshot" {% if profile.mode == 'snapshot' %}selected{% endif %}>ARP + manual snapshot</option></select></label></div>
             <div class="field"><label>Snapshot path<input name="snapshot_path" value="{{ profile.snapshot_path or '' }}" placeholder="results/clients.json"></label></div>
             <p class="hint">For a different subnet/customer, add a new profile instead.</p>

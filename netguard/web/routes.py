@@ -267,6 +267,7 @@ def register_routes(app):
                         network=request.form.get("network", ""),
                         mode=request.form.get("mode", "arp"),
                         snapshot_path=request.form.get("snapshot_path") or None,
+                        interface=request.form.get("interface") or None,
                     )
                     flash("Network profile created. NetGuard can now scan this network.", "success")
                 elif action == "select":
@@ -280,6 +281,7 @@ def register_routes(app):
                         gateway=request.form.get("gateway"),
                         mode=request.form.get("mode"),
                         snapshot_path=request.form.get("snapshot_path") or None,
+                        interface=request.form.get("interface") or "",
                     )
                     flash("Profile updated.", "success")
                 else:
