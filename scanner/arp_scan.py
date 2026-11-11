@@ -125,10 +125,10 @@ def guess_device_type(hostname: str | None) -> str | None:
     rules = (
         (r"printer|laserjet|deskjet|epson|brother", "Printer"),
         (r"iphone|android|galaxy|pixel|smartphone|ipad|tablet|phone", "Phone / Tablet"),
-        (r"router|gateway|access.point|\\bap[-_.]|switch", "Network Device"),
+        (r"router|gateway|access.point|\bap[-_.]|switch", "Network Device"),
         (r"camera|webcam|ipcam", "Camera"),
-        (r"smart.tv|\\btv[-_.]|chromecast|roku", "Smart TV / Media"),
-        (r"desktop|laptop|notebook|macbook|workstation|\\bpc[-_.]", "Computer"),
+        (r"smart.tv|\btv[-_.]|chromecast|roku", "Smart TV / Media"),
+        (r"desktop|laptop|notebook|macbook|workstation|\bpc[-_.]", "Computer"),
     )
     for pattern, value in rules:
         if re.search(pattern, name):
