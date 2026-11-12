@@ -140,16 +140,6 @@ def old_preview():
     return send_file(path) if path.exists() else ("Not available", 404)
 
 
-@app.get("/downloads/NetGuard-Cloud-Agent.zip")
-def cloud_agent_download():
-    return send_file(
-        HOME / "downloads" / "NetGuard-Cloud-Agent.zip",
-        as_attachment=True,
-        download_name="NetGuard-Cloud-Agent.zip",
-        mimetype="application/zip",
-    )
-
-
 @app.get("/health")
 def health():
     try:
