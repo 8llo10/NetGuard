@@ -320,6 +320,87 @@ def rotate():
     return jsonify(ok=True, agent_key=token, note="Copy this secret now. It will not be displayed again.")
 
 
+@app.post("/api/scan/request")
+def request_cloud_scan():
+    uid, issue = require_account()
+    if issue:
+        return issue
+    with connect() as db:
+        row = db.execute(
+            """SELECT id,last_heartbeat,scan_request_seq,scan_completed_seq,scan_requested_at
+               FROM agents WHERE account_id=%s ORDER BY created_at LIMIT 1 FOR UPDATE""",
+            (uid,),
+        ).fetchone()
+        if not row:
+            return error("يجب ربط جهاز فحص أولًا", 409)
+        last = row["last_heartbeat"]
+        if not last or last < datetime.now(timezone.utc) - timedelta(minutes=3):
+            return error("جهاز الفحص غير متصل؛ شغّلي NetGuard Cloud Agent أولًا", 409)
+        if row["scan_request_seq"] > row["scan_completed_seq"]:
+            return error("يوجد طلب فحص قيد التنفيذ", 409)
+        if row["scan_requested_at"] and row["scan_requested_at"] > datetime.now(timezone.utc) - timedelta(seconds=20):
+            return error("أعيدي المحاولة بعد مرور 20 ثانية", 429)
+        result = db.execute(
+            """UPDATE agents SET scan_request_seq=scan_request_seq+1,scan_requested_at=now()
+               WHERE id=%s RETURNING scan_request_seq""", (row["id"],)
+        ).fetchone()
+        db.commit()
+    return jsonify(ok=True,request_seq=result["scan_request_seq"],message="Scan requested from local agent")
+
+
+@app.get("/api/agent/commands")
+def agent_commands():
+    agent = agent_identity()
+    if not agent:
+        return error("Invalid agent key", 401)
+    with connect() as db:
+        row = db.execute(
+            """SELECT scan_request_seq,scan_completed_seq
+               FROM agents WHERE id=%s""", (agent["id"],)
+        ).fetchone()
+    pending = bool(row and row["scan_request_seq"] > row["scan_completed_seq"])
+    return jsonify(scan_requested=pending, request_seq=row["scan_request_seq"] if pending else None)
+
+
+@app.post("/api/agent/ack")
+def agent_acknowledge():
+    agent = agent_identity()
+    if not agent:
+        return error("Invalid agent key", 401)
+    data = input_json()
+    seq = data.get("request_seq")
+    if not isinstance(seq, int) or isinstance(seq, bool) or seq <= 0:
+        return error("Invalid request sequence")
+    with connect() as db:
+        db.execute(
+            """UPDATE agents SET scan_completed_seq=GREATEST(scan_completed_seq,LEAST(%s,scan_request_seq))
+               WHERE id=%s""", (seq,agent["id"])
+        )
+        db.commit()
+    return jsonify(ok=True)
+
+
+@app.post("/api/account/delete")
+def account_self_delete():
+    """Delete only the caller's own temporary/test workspace with password confirmation."""
+    from werkzeug.security import check_password_hash
+    uid, issue = require_account()
+    if issue:
+        return issue
+    data = input_json()
+    password = data.get("password")
+    if data.get("confirm") != "DELETE" or not isinstance(password, str):
+        return error("كلمة المرور وتأكيد DELETE مطلوبان")
+    with connect() as db:
+        rec = db.execute("SELECT password_hash FROM accounts WHERE id=%s", (uid,)).fetchone()
+        if not rec or not check_password_hash(rec["password_hash"], password):
+            return error("كلمة المرور غير صحيحة", 403)
+        db.execute("DELETE FROM accounts WHERE id=%s", (uid,))
+        db.commit()
+    session.clear()
+    return jsonify(ok=True)
+
+
 def agent_identity():
     raw = request.headers.get("Authorization", "")
     if not raw.startswith("Bearer ng_") or len(raw) > 120:
@@ -375,6 +456,11 @@ def observations():
         if name is not None and (not isinstance(name, str) or len(name)>100):
             return error("Invalid reported name")
         unique[mac] = {"ip":str(ip),"name":name.strip() if name else None}
+    request_seq = data.get("request_seq")
+    if request_seq is not None and (
+        type(request_seq) is not int or request_seq <= 0 or request_seq > 2147483647
+    ):
+        return error("Invalid scan-request sequence")
     with connect() as db:
         with db.transaction():
             scan = db.execute(
@@ -407,6 +493,13 @@ def observations():
                 "UPDATE agents SET last_heartbeat=now(),last_status='connected',last_network=%s,last_error=NULL WHERE id=%s",
                 (str(net),agent["id"]),
             )
+            if request_seq is not None:
+                db.execute(
+                    """UPDATE agents SET
+                    scan_completed_seq=GREATEST(scan_completed_seq,LEAST(%s,scan_request_seq))
+                    WHERE id=%s""",
+                    (request_seq,agent["id"]),
+                )
     return jsonify(ok=True,scan_id=sid,observed=len(unique),new_alerts=newcomers)
 
 
