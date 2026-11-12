@@ -259,6 +259,11 @@ def dashboard():
             """SELECT id,agent_id,network::text AS network,observed_count,scanned_at,source
                FROM scans WHERE account_id=%s ORDER BY id DESC LIMIT 100""", (uid,)
         ).fetchall()
+        profiles = db.execute(
+            """SELECT name,vendor,model,gateway::text AS gateway,network::text AS network,
+                  created_at FROM network_profiles WHERE account_id=%s AND active=true
+               ORDER BY created_at LIMIT 1""", (uid,)
+        ).fetchall()
         alerts = db.execute(
             """SELECT id,agent_id,mac,event_type,created_at,details
                FROM alerts WHERE account_id=%s ORDER BY id DESC LIMIT 100""", (uid,)
@@ -273,11 +278,75 @@ def dashboard():
     return jsonify(
         company=company["company_name"] if company else None,
         agents=[as_json(a) for a in agents],
+        network=as_json(profiles[0]) if profiles else None,
         devices=[as_json(d) for d in devices],
         alerts=[as_json(a) for a in alerts],
         scans=[as_json(s) for s in scans],
         coverage="ARP_PARTIAL",
     )
+
+
+@app.post("/api/network/save")
+def save_network():
+    """Save an authorized local network; router fields are descriptive metadata."""
+    uid, issue = require_account()
+    if issue:
+        return issue
+    data = input_json()
+    if data.get("authorized") is not True:
+        return error("يجب تأكيد صلاحية فحص هذه الشبكة")
+    name = str(data.get("name", "")).strip()
+    vendor = str(data.get("vendor", "Unknown")).strip() or "Unknown"
+    model = str(data.get("model", "")).strip()
+    gateway_input = str(data.get("gateway", "")).strip()
+    if not 2 <= len(name) <= 100 or len(vendor) > 80 or len(model) > 100:
+        return error("تحققي من اسم الشبكة ونوع الراوتر")
+    try:
+        network = safe_net(data.get("network"))
+        gateway = ipaddress.IPv4Address(gateway_input)
+        if gateway not in network or gateway in (network.network_address, network.broadcast_address):
+            raise ValueError()
+    except (ValueError, TypeError):
+        return error("عنوان الراوتر يجب أن يكون داخل نطاق الشبكة الخاصة المصرح بها")
+    with connect() as db:
+        with db.transaction():
+            agent = db.execute(
+                "SELECT id FROM agents WHERE account_id=%s ORDER BY created_at LIMIT 1",
+                (uid,),
+            ).fetchone()
+            if not agent:
+                return error("لم يتم تهيئة مساحة المراقبة", 409)
+            current = db.execute(
+                "SELECT id FROM network_profiles WHERE agent_id=%s AND active=true FOR UPDATE",
+                (agent["id"],),
+            ).fetchone()
+            if current:
+                db.execute(
+                    """UPDATE network_profiles SET name=%s,vendor=%s,model=%s,
+                    gateway=%s,network=%s WHERE id=%s AND account_id=%s""",
+                    (name, vendor, model, str(gateway), str(network), current["id"], uid),
+                )
+            else:
+                db.execute(
+                    """INSERT INTO network_profiles(account_id,agent_id,name,vendor,model,gateway,network,active)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s,true)""",
+                    (uid, agent["id"], name, vendor, model, str(gateway), str(network)),
+                )
+    return jsonify(ok=True)
+
+
+@app.get("/api/agent/config")
+def agent_config():
+    agent = agent_identity()
+    if not agent:
+        return error("Invalid agent key", 401)
+    with connect() as db:
+        row = db.execute(
+            """SELECT name,network::text AS network,gateway::text AS gateway
+               FROM network_profiles WHERE agent_id=%s AND active=true LIMIT 1""",
+            (agent["id"],),
+        ).fetchone()
+    return jsonify(network=row or None)
 
 
 @app.post("/api/device/trust")
@@ -436,6 +505,13 @@ def observations():
         net = safe_net(data.get("network"))
     except ValueError as exc:
         return error(str(exc))
+    with connect() as db:
+        permitted = db.execute(
+            "SELECT network::text AS network FROM network_profiles WHERE agent_id=%s AND active=true LIMIT 1",
+            (agent["id"],),
+        ).fetchone()
+    if permitted and str(net) != permitted["network"]:
+        return error("Scan network differs from configured authorized network", 409)
     devs = data.get("devices")
     if not isinstance(devs, list) or len(devs) > 256:
         return error("A scan must contain at most 256 devices")
