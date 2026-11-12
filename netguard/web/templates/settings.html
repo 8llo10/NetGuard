@@ -70,7 +70,10 @@
             <div class="field"><label>Profile name (you can rename this any time)<input name="new_name" value="{{ profile.name }}" maxlength="80" required></label></div>
             <div class="field"><label>Router brand<input name="vendor" value="{{ profile.vendor }}" maxlength="100"></label></div>
             <div class="field"><label>Model<input name="model" value="{{ profile.model }}" maxlength="100"></label></div>
-            <div class="field"><label>Gateway IP<input name="gateway" value="{{ profile.gateway }}"></label></div>
+            <div class="field"><label>Gateway IP<input name="gateway" value="{{ profile.gateway }}" required></label></div>
+            <div class="field"><label>Network CIDR<input name="network" value="{{ profile.network }}" required></label>
+              <small>Correct typos before your first scan. After scans exist, create a new network profile to preserve evidence.</small>
+            </div>
             <div class="field"><label>Network adapter
                 <select name="interface">
                   <option value="" {% if not profile.interface %}selected{% endif %}>Automatic</option>

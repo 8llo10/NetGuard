@@ -86,6 +86,9 @@ def main(argv=None) -> int:
     router_edit.add_argument("--vendor", default=None)
     router_edit.add_argument("--model", default=None)
     router_edit.add_argument("--gateway", default=None)
+    router_edit.add_argument("--network", default=None,
+                             help="Correct CIDR before the first scan only")
+    router_edit.add_argument("--new-name", default=None)
     router_edit.add_argument("--mode", choices=["arp", "snapshot"], default=None)
     router_edit.add_argument("--snapshot-path", default=None)
     router_edit.add_argument("--interface", default=None, help="Optional Scapy network adapter name")
@@ -108,7 +111,8 @@ def main(argv=None) -> int:
                 elif args.router_action == "edit":
                     changed = edit_profile(
                         profile_con, args.name, vendor=args.vendor, model=args.model,
-                        gateway=args.gateway, mode=args.mode,
+                        gateway=args.gateway, network=args.network,
+                        new_name=args.new_name, mode=args.mode,
                         snapshot_path=args.snapshot_path,
                         interface=args.interface,
                     )

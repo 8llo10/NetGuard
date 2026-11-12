@@ -281,6 +281,7 @@ def register_routes(app):
                         vendor=request.form.get("vendor"),
                         model=request.form.get("model"),
                         new_name=request.form.get("new_name"),
+                        network=request.form.get("network"),
                         gateway=request.form.get("gateway"),
                         mode=request.form.get("mode"),
                         snapshot_path=request.form.get("snapshot_path") or None,

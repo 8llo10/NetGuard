@@ -93,6 +93,25 @@ class RouterProfilesTest(unittest.TestCase):
         self.assertEqual(after["id"], original["id"])
         self.assertEqual(active_profile(self.profiles)["name"], "Home Wi-Fi")
 
+    def test_correct_subnet_before_first_scan(self):
+        self.add("Home", "192.168.68.0/24", "192.168.68.1")
+        edited = edit_profile(self.profiles, "Home", network="192.168.70.0/24",
+                              gateway="192.168.70.1")
+        self.assertEqual(edited["network"], "192.168.70.0/24")
+
+    def test_refuses_to_merge_scan_histories_on_subnet_change(self):
+        self.add("Home")
+        profile = active_profile(self.profiles)
+        db_path = str(Path(self.tmp.name) / f"router_{profile['id']}.sqlite3")
+        with closing(connect(db_path)) as db:
+            ingest_scan(db,"192.168.68.0/24",[{
+                "ip":"192.168.68.22","mac":"02:00:00:00:00:22"
+            }])
+        with self.assertRaisesRegex(ValueError,"already has scan history"):
+            edit_profile(self.profiles, "Home", network="192.168.70.0/24",
+                         gateway="192.168.70.1")
+        self.assertEqual(active_profile(self.profiles)["network"],"192.168.68.0/24")
+
     def test_snapshot_path_cannot_escape_private_data_directory(self):
         self.add("House")
         with self.assertRaises(ValueError):

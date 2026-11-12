@@ -141,6 +141,7 @@ def edit_profile(
     snapshot_path: str | None = None,
     interface: str | None = None,
     new_name: str | None = None,
+    network: str | None = None,
 ) -> dict:
     row = con.execute(
         "SELECT * FROM router_profiles WHERE name=?", (checked_name(name),)
@@ -152,16 +153,36 @@ def edit_profile(
     next_path = snapshot_path if snapshot_path is not None else profile["snapshot_path"]
     next_mode, next_path = checked_mode(next_mode, next_path)
     next_gateway = gateway if gateway is not None else profile["gateway"]
-    _, next_gateway = checked_router_address(profile["network"], next_gateway)
+    next_network, next_gateway = checked_router_address(
+        network if network is not None else profile["network"], next_gateway
+    )
+    if next_network != profile["network"]:
+        # A profile ID owns one network's evidence. It is safe to correct a
+        # typo before its first scan, never to merge two unrelated subnets.
+        db_file = con.execute("PRAGMA database_list").fetchone()[2]
+        if not db_file:
+            raise ValueError("Cannot move a network profile without a database path.")
+        inventory_path = Path(db_file).parent / f"router_{profile['id']}.sqlite3"
+        if inventory_path.exists():
+            with sqlite3.connect(str(inventory_path)) as history_db:
+                try:
+                    has_history = history_db.execute("SELECT 1 FROM scans LIMIT 1").fetchone()
+                except sqlite3.OperationalError:
+                    has_history = None
+            if has_history:
+                raise ValueError(
+                    "This profile already has scan history. Add a new profile "
+                    "for a different subnet so existing device evidence stays separate."
+                )
     with con:
         con.execute("""
-            UPDATE router_profiles SET name=?,vendor=?,model=?,gateway=?,
+            UPDATE router_profiles SET name=?,vendor=?,model=?,gateway=?,network=?,
             mode=?,snapshot_path=?,interface=? WHERE id=?
         """, (
             checked_name(new_name) if new_name is not None else profile["name"],
             checked_text(vendor, "Vendor") if vendor is not None else profile["vendor"],
             checked_text(model, "Model") if model is not None else profile["model"],
-            next_gateway, next_mode, next_path,
+            next_gateway, next_network, next_mode, next_path,
             checked_text(interface, "Network adapter") if interface is not None else profile["interface"],
             profile["id"],
         ))
