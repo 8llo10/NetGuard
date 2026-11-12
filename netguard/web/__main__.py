@@ -16,7 +16,11 @@ def main(argv=None) -> int:
     setup = commands.add_parser("create-admin", help="Add or securely reset a local admin login")
     setup.add_argument("--username", default="admin")
     run = commands.add_parser("run", help="Run the local Flask web app")
-    run.add_argument("--host", default="127.0.0.1", help="Bind address (default localhost only)")
+    run.add_argument(
+        "--host", default="127.0.0.1",
+        choices=("127.0.0.1", "localhost", "::1"),
+        help="Local loopback address only (public interfaces are intentionally forbidden)",
+    )
     run.add_argument("--port", type=int, default=5000)
     run.add_argument("--interval", type=int, default=90, help="Auto scan period in seconds (>=30)")
     run.add_argument("--no-monitor", action="store_true")
@@ -39,15 +43,6 @@ def main(argv=None) -> int:
 
     if args.port < 1 or args.port > 65535 or args.interval < 30:
         parser.error("--port must be 1–65535 and --interval at least 30 seconds")
-    if args.host not in {"127.0.0.1", "localhost", "::1"}:
-        print(
-            "WARNING: Flask's built-in development server is NOT production safe. "
-            "Use a hardened HTTPS reverse proxy and production WSGI server "
-            "for any other host/network deployment.",
-            file=sys.stderr,
-        )
-        if args.host == "0.0.0.0":
-            print("WARNING: This exposes the dev server on reachable interfaces.", file=sys.stderr)
     app = create_app()
     if not args.no_monitor:
         app.extensions["netguard_scan"].start_monitor(args.interval)
