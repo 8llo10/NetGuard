@@ -6,6 +6,7 @@ This does NOT claim a universal router API or an auto-live integration.
 from __future__ import annotations
 
 import ipaddress
+from contextlib import closing
 import sqlite3
 from pathlib import PurePosixPath
 from pathlib import Path
@@ -164,7 +165,7 @@ def edit_profile(
             raise ValueError("Cannot move a network profile without a database path.")
         inventory_path = Path(db_file).parent / f"router_{profile['id']}.sqlite3"
         if inventory_path.exists():
-            with sqlite3.connect(str(inventory_path)) as history_db:
+            with closing(sqlite3.connect(str(inventory_path))) as history_db:
                 try:
                     has_history = history_db.execute("SELECT 1 FROM scans LIMIT 1").fetchone()
                 except sqlite3.OperationalError:
