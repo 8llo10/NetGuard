@@ -191,6 +191,29 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
 
+    def test_network_name_can_be_edited_without_losing_observations(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+            }])
+        update = self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "My Home Wi-Fi", "vendor": "Unknown",
+            "model": "", "gateway": "192.168.68.1", "mode": "arp",
+        }, follow_redirects=True)
+        self.assertEqual(update.status_code, 200)
+        self.assertIn(b"My Home Wi-Fi", update.data)
+        self.assertEqual(self.client.get("/api/status").json["inventory_count"], 1)
+
+    def test_dashboard_has_scan_error_container(self):
+        self.login()
+        self.make_profile()
+        r = self.client.get("/dashboard")
+        self.assertIn(b'id="scan-error"', r.data)
+
     def test_logout_revokes_session(self):
         self.login()
         self.assertEqual(self.client.post(

@@ -34,7 +34,7 @@
       <div><span>Last recorded scan</span><strong>{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else "Not yet" }}</strong></div>
       <div><span>Coverage</span><strong>Partial · ARP / imported snapshot</strong></div>
     </div>
-    {% if scan_state.last_error %}<div class="hero-error" role="alert">{{ icon("alert") }} {{ scan_state.last_error }}</div>{% endif %}
+    <div id="scan-error" class="hero-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{% if scan_state.last_error %}Scan failed: {{ scan_state.last_error }}{% endif %}</div>
     <div class="hero-bottom"><span class="pulse-dot"></span><span id="monitor-state">{% if scan_state.monitor_enabled %}Background monitoring enabled{% else %}Manual scanning mode{% endif %}</span><a href="{{ url_for('settings_page') }}">Network setup {{ icon("arrow-right") }}</a></div>
   </article>
   <article class="panel">

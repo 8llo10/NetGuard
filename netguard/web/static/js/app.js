@@ -45,7 +45,8 @@
   if (shell) {
     const initialScan = document.body.dataset.scanId || "";
     let lastSeenScan = initialScan;
-    let wasScanning = false;
+    const page = document.body.dataset.page || "";
+    let lastReportedError = "";
     const scanButtons = document.querySelectorAll("[data-scan-trigger]");
     const monitor = document.getElementById("monitor-state");
     const update = async () => {
@@ -71,14 +72,29 @@
               : "Manual scanning mode";
         }
         const currentScan = data.last_scan?.id == null ? "" : String(data.last_scan.id);
-        if (currentScan && currentScan !== lastSeenScan) {
-          lastSeenScan = currentScan;
+        // Do not throw away unsaved settings or open device approval forms.
+        const editing = page === "settings" ||
+          Boolean(document.querySelector("details[open], input:focus, textarea:focus, select:focus"));
+        if (currentScan && currentScan !== lastSeenScan && !editing) {
           window.location.reload();
-        } else if (wasScanning && !busy && data.scan?.last_error) {
-          const notice = document.querySelector(".hero-error");
-          if (notice) notice.textContent = data.scan.last_error;
+          return;
         }
-        wasScanning = busy;
+        const error = data.scan?.last_error || "";
+        const alert = document.getElementById("scan-error");
+        if (alert) {
+          alert.hidden = !error;
+          if (error) alert.textContent = "Scan failed: " + error;
+        }
+        if (error && error !== lastReportedError && !alert && !busy) {
+          // Non-dashboard screens can still show the scan error near the top.
+          const notice = document.createElement("div");
+          notice.className = "flash flash--error";
+          notice.setAttribute("role", "alert");
+          notice.textContent = "Network scan failed: " + error;
+          const pageWrap = document.querySelector(".page-wrap");
+          if (pageWrap) pageWrap.prepend(notice);
+        }
+        lastReportedError = error;
       } catch (_error) {
         // The dashboard still works if the local service/network briefly fails.
       }
