@@ -1,4 +1,4 @@
-name: NetGuard Verification
+name: NetGuard Local Verification
 on:
   push:
     branches: [main]
@@ -19,15 +19,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Install Python dependencies
+      - name: Install local requirements
         run: python -m pip install -r requirements.txt
-      - name: Install local customer agent dependencies
-        run: python -m pip install -r client-lab/requirements-agent.txt
-      - name: Validate cloud application and agent syntax
-        run: python -m py_compile cloud-web/app.py client-lab/cloud_agent.py
-      - name: Run unit and Flask integration tests (no LAN traffic)
+      - name: Compile Python modules
+        run: python -m compileall -q netguard scanner
+      - name: Unit and Flask integration tests
         run: python -m unittest discover -s tests -v
-      - name: Verify read-only lab preflight on Windows
+      - name: Windows adapter preflight smoke test
         if: runner.os == 'Windows'
         shell: powershell
         run: .\scripts\lab-preflight.ps1 -SmokeTest
