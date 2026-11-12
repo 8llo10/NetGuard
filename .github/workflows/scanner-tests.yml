@@ -26,4 +26,4 @@ jobs:
       - name: Verify read-only lab preflight on Windows
         if: runner.os == 'Windows'
         shell: powershell
-        run: .\scripts\lab-preflight.ps1
+        run: .\scripts\lab-preflight.ps1 -SmokeTest

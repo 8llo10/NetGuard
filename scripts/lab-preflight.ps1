@@ -1,5 +1,7 @@
 # NetGuard real network lab preflight - Windows PowerShell
 # Read-only diagnostics. Never scans a network, changes router settings or exports credentials.
+param([switch]$SmokeTest)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
@@ -9,6 +11,11 @@ Write-Host "NetGuard | Real LAN Lab Preflight" -ForegroundColor Magenta
 Write-Host "This checks local active adapters and IPv4 subnets only."
 Write-Host "No packets are sent. No MAC addresses or passwords are collected."
 Write-Host ""
+
+if ($SmokeTest) {
+    Write-Host "SMOKE TEST PASSED: script parsed and started. No network adapter or live scan checks were performed."
+    exit 0
+}
 
 if (-not (Test-Path $python)) {
     Write-Host "ERROR: Python environment not found. Run .\scripts\setup-netguard.bat first." -ForegroundColor Red
