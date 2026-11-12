@@ -80,3 +80,7 @@ From the repository root, run `scripts\\setup-netguard.bat` once to create the P
 ## Real phone + router acceptance lab
 
 For an isolated test using real cellular data and phones (no home router setting changes), follow [Real Network Lab Acceptance](docs/REAL-NETWORK-LAB-ACCEPTANCE.md). The read-only preflight tool `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\lab-preflight.ps1` prints active IPv4 networks and Windows adapter names so the Scapy scanner uses the correct authorized subnet. The final demo must be backed by actual device evidence, not simulated clients.
+
+## Customer-facing real network test
+
+The published [NetGuard real LAN evaluation portal](https://netguard-client-preview.vercel.app/) includes a downloadable Windows localhost companion for authorized ARP discovery. Its web URL **does not remotely scan** customer networks by itself: the customer runs the companion on a PC inside their LAN. [Public evaluation instructions](docs/CLIENT-LIVE-LAUNCH.md). The full Flask project remains a separate, private local application.
