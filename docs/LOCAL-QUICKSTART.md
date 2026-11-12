@@ -36,7 +36,7 @@ To use automatic periodic scanning:
 5. Tick the authorization confirmation and save.
 6. On Dashboard click Run scan. Wait for actual Scapy/ARP replies. A new MAC becomes Unknown, creates one alert and appears in History.
 7. Approve a verified test phone to move it into Trusted. Rescan and confirm trust persists.
-8. Renaming the existing profile does NOT remove its inventory. For an entirely different physical subnet, create a new profile to avoid mixing results.
+8. You can rename profiles without losing their inventories. You can correct a CIDR typo before the first recorded scan; after history exists, create a new profile for another physical subnet to avoid mixing observations.
 
 ## If scanning fails
 

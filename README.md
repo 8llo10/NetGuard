@@ -35,7 +35,7 @@ No simulated MAC/IP values are inserted in production. Network data stays in res
 
 Login · Dashboard · Connected Devices · Unknown Devices · Trusted Devices · Alerts · Scan History.
 
-Network Settings is an additional page; it includes separately stored inventories for multiple authorized networks. Existing network profiles can be **renamed without deleting their device history**. Create a new profile for a different subnet to keep its observations separate.
+Network Settings is an additional page; it includes separately stored inventories for multiple authorized networks. Existing network profiles can be **renamed without deleting their device history**. A CIDR typo may be corrected **before the first scan**. After history exists, create a new profile for a different subnet so observations stay separate.
 
 ## Project layout
 
