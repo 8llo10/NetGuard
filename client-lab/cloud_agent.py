@@ -41,6 +41,17 @@ def post(endpoint: str, payload: dict, token: str) -> dict:
         raise RuntimeError(f"Secure cloud connection failed: {exc}") from None
 
 
+def poll_commands(token: str) -> dict:
+    req = urllib.request.Request(
+        CLOUD + "/api/agent/commands",
+        headers={"Authorization": f"Bearer {token}",
+                 "User-Agent": "NetGuard-LocalAgent/1.0"},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=20) as res:
+        return json.loads(res.read(4096).decode("utf-8"))
+
+
 def choose_interface():
     choices = local_networks()
     if not choices:
@@ -93,41 +104,67 @@ def run():
     post("/api/agent/heartbeat", {"status": "connected"}, token)
     print("\nAgent authenticated. Scan starts now, then approximately every 90 seconds.")
     print("Leave this window running. Press Ctrl+C to stop.")
+    next_periodic = 0.0
+    next_poll = 0.0
+    pending_seq = None
     try:
         while True:
+            now_monotonic = time.monotonic()
+            if now_monotonic >= next_poll:
+                try:
+                    commands = poll_commands(token)
+                    pending_seq = commands.get("request_seq") if commands.get("scan_requested") else None
+                except Exception as exc:
+                    print(f"Cloud command poll: {exc}", file=sys.stderr)
+                next_poll = time.monotonic() + 5
+
+            if time.monotonic() < next_periodic and pending_seq is None:
+                time.sleep(2)
+                continue
+
+            # A manual button request triggers a scan within ~5s of polling;
+            # routine monitoring still runs at the configured interval.
+            triggered_seq = pending_seq
+            pending_seq = None
+            next_periodic = time.monotonic() + INTERVAL_SECONDS
             now = time.strftime("%Y-%m-%d %H:%M:%S")
             try:
                 observed = discover(selected["cidr"], selected["ip"], passes=3)
-                # Never invent a device name based on MAC or manufacturer.
+                # Never invent names from MAC vendor information.
                 records = [
-                    {"ip": dev["ip"], "mac": dev["mac"], "name": (
-                        socket.gethostname()
-                        if dev["ip"] == selected["ip"]
-                        else None
-                    )}
+                    {
+                        "ip": dev["ip"],
+                        "mac": dev["mac"],
+                        "name": (
+                            socket.gethostname()
+                            if dev["ip"] == selected["ip"]
+                            else None
+                        ),
+                    }
                     for dev in observed
                 ]
-                result = post(
-                    "/api/agent/observations",
-                    {"network": selected["cidr"], "devices": records},
-                    token,
-                )
+                payload = {"network": selected["cidr"], "devices": records}
+                if triggered_seq is not None:
+                    payload["request_seq"] = int(triggered_seq)
+                result = post("/api/agent/observations", payload, token)
                 print(
                     f"[{now}] Scan #{result['scan_id']}: "
                     f"{result['observed']} responding MAC(s), "
                     f"{result['new_alerts']} new unknown alert(s)."
                 )
             except Exception as exc:
-                print(f"[{now}] Scan or upload ERROR: {exc}", file=sys.stderr)
+                print(f"[{now}] Scan/upload ERROR: {exc}", file=sys.stderr)
                 try:
                     post(
                         "/api/agent/heartbeat",
                         {"status": "error", "error": str(exc)[:300]},
                         token,
                     )
+                    if triggered_seq is not None:
+                        post("/api/agent/ack", {"request_seq": int(triggered_seq)}, token)
                 except Exception:
                     pass
-            time.sleep(INTERVAL_SECONDS)
+            time.sleep(1)
     except KeyboardInterrupt:
         print("\nNetGuard Agent stopped by operator.")
         return 0
