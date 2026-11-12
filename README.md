@@ -1,90 +1,73 @@
 # NetGuard — Rogue Device Detection System
 
-Graduation project for a Computer Networks / IT diploma. The intended final product is a web application that discovers devices on an authorized LAN, compares them to a trusted inventory, alerts on unknown devices, and saves scan history.
+**LOCAL ONLY · Flask + Scapy/ARP + SQLite · Windows 10/11**
 
-## Approved client requirements
+NetGuard is a real local web application for detecting devices that respond on an authorized LAN, reviewing unknown MAC addresses, approving trusted devices, and keeping an auditable scan history. The public Vercel project is **paused**; the branch contains **no cloud web app, cloud agent, remote data storage, or public API**.
 
-- Python + Flask, HTML/CSS/JavaScript, SQLite
-- Scapy/ARP discovery on a permitted, real local network
-- Seven screens: Login, Dashboard, Connected Devices, Unknown Devices, Trusted Devices, Alerts, Scan History
-- Five diagrams: Network Topology, System Architecture, Flowchart, Use Case, ERD
-- Final source code, database, setup guide, PDF report, PowerPoint presentation and actual test evidence
+## Run locally on Windows
 
-## Current status: Functional local Flask MVP — seven pages, real discovery, SQLite
+Install Python 3.11+ (with the py launcher), Git, and [Npcap](https://npcap.com/). Npcap permits packet capture on Windows and has its own licensing terms.
 
-Implemented: Scapy ARP scanner with CIDR validation, best-effort reverse hostname lookup, offline manufacturer lookup, conservative device-type guesses, and optional private manual labels for a device's name/type/owner. A Flask web app with seven required pages, login, device approval, alerts, scan history, network settings and background monitoring is now implemented. Only ARP and manually captured router snapshots are supported, not universal live router APIs. This is not a commercial security product.
+From the NetGuard repository root in VS Code / PowerShell:
 
-### Run on Windows
+    git pull origin main
+    .\scripts\setup-netguard.bat
+    .\scripts\start-netguard.bat
 
-1. Install Python 3.11+, Git, and [Npcap](https://npcap.com/) on a Windows laptop.
-2. Clone this repository and open the folder in VS Code.
-3. Run PowerShell **as Administrator**, then:
+The setup script creates .venv, installs requirements, executes automated tests, and asks you to create or reset your local admin password (12+ characters).
 
-```powershell
-cd NetGuard
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-ipconfig
-```
+Open http://127.0.0.1:5000 on the **same computer**, then sign in with username admin and the password you chose.
 
-Identify the actual active Wi-Fi/Ethernet IPv4 network. For example, if IPv4 = 192.168.1.25 and subnet mask = 255.255.255.0, your network is 192.168.1.0/24. **Replace this example with your own authorized subnet.**
+## Connect the actual home/test router
 
-```powershell
-.\.venv\Scripts\python.exe scanner\arp_scan.py --network 192.168.1.0/24 --authorized
-```
+1. Make sure the laptop is on a Wi-Fi/Ethernet network you **own or have permission to monitor**.
+2. Run ipconfig. Find IPv4 Address, Subnet Mask and **IPv4 Default Gateway** for the active adapter.
+3. Example only: IPv4 192.168.68.116 / Subnet Mask 255.255.255.0 implies the bounded network **192.168.68.0/24**. If Default Gateway is 192.168.68.1, use it as router gateway. Check the values on YOUR PC before setting them.
+4. Sign in → Network Settings → enter a friendly name (any name), brand/model optional, actual gateway and CIDR. Choose ARP and Automatic adapter initially. Confirm authorized scanning.
+5. NetGuard **lists active local IPv4 adapters** and refuses to probe an unconnected or mismatched CIDR. It never infers your network from a public server.
+6. Click Run scan. Scapy performs multiple real ARP sweeps, tries device names/vendors where available, and stores replies in local SQLite.
+7. Review Unknown Devices and Alerts, approve a verified MAC into Trusted Devices, and check Scan History.
+8. Automatic rescans run while Flask is running (90s default); manual-only mode uses: python -m netguard.web run --no-monitor.
 
-The scanner prints real ARP-responding device IP/MAC pairs, if the network and permissions allow it. It does not determine trust, detect malware, or block devices. Hostnames are attempted but not guaranteed, and device types are only tentative guesses.
+No simulated MAC/IP values are inserted in production. Network data stays in results/ on this computer and is ignored by Git. When a device does not respond to ARP, the app DOES NOT claim it is offline.
 
-### Limits and privacy
+## Seven required pages
 
-- Only scan a network you own or are explicitly authorized to test.
-- This first experiment accepts RFC1918 IPv4 networks no larger than /24.
-- Wi-Fi isolation, VLANs, multiple adapters, and Npcap permissions can affect visibility.
-- Never commit real IP/MAC lists, personal device names, credentials or raw network logs.
-- Test screenshots intended for sharing should redact identifying addresses.
+Login · Dashboard · Connected Devices · Unknown Devices · Trusted Devices · Alerts · Scan History.
 
-Read [Step 01: Network Discovery](docs/STEP-01-NETWORK-DISCOVERY.md) and [Step 02: Device Details](docs/STEP-02-DEVICE-ENRICHMENT.md) for beginner-friendly instructions.
+Network Settings is an additional page; it includes separately stored inventories for multiple authorized networks. Existing network profiles can be **renamed without deleting their device history**. Create a new profile for a different subnet to keep its observations separate.
 
-### Identifying devices by name
+## Project layout
 
-Phase 1 attempts local hostname, reverse DNS and Windows NetBIOS lookup; if unavailable, the name stays Unknown. A MAC vendor is not necessarily a device type. See [Step 03: Name Lookup](docs/STEP-03-NAME-LOOKUP.md).
+    scanner/arp_scan.py               ARP probing / best-effort enrichment
+    netguard/network.py               Active local adapter checks
+    netguard/inventory.py             SQLite devices, trust, alerts and scans
+    netguard/profiles.py              Local profile storage and validation
+    netguard/router_snapshot.py       Optional manually imported router JSON
+    netguard/cli.py                   Headless diagnostic commands
+    netguard/web/                     Flask, auth, server templates, CSS and JS
+    tests/                            Unit and Flask integration tests
+    scripts/                          Windows setup, run and preflight
+    docs/                             Local setup, tests and architecture diagrams
+    results/                          Private local data and secrets (gitignored)
 
-### Variable scan counts
+## Verify code
 
-The scanner merges replies from three ARP sweeps (adjust with `--passes 1..5`). Missing one scan never proves an endpoint disconnected. See [Step 04: Stabilize Scan Results](docs/STEP-04-STABLE-DISCOVERY.md). The web inventory and history will be implemented next.
+    .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 
-## Persistent inventory + first-seen alerts (new)
+GitHub Actions tests the local program on Windows Python 3.14 and Linux Python 3.11 without sending any actual network probes. CI does **not** replace a real phone/router test.
 
-Use `python -m netguard.cli scan --network <authorized-lan-cidr> --authorized` to save devices in local SQLite across runs, list them with `python -m netguard.cli devices`, and show new-device alerts with `python -m netguard.cli alerts`. Names are best-effort unless confirmed by the administrator or a router-reported client list. **ARP is not an exhaustive source of all currently connected clients**; see [Step 05](docs/STEP-05-PERSISTENT-INVENTORY.md) for the source hierarchy and optional imported router snapshot.
+- [Local setup and troubleshooting](docs/LOCAL-QUICKSTART.md)
+- [Five required architecture diagrams](docs/PROJECT-DIAGRAMS.md)
+- [Real Wi-Fi/phone acceptance criteria](docs/REAL-NETWORK-LAB-ACCEPTANCE.md)
+- [Detailed local web requirements and behavior](docs/WEB-MVP-SETUP.md)
 
-## Multiple customer router profiles
+## Scope and limitations
 
-Run `python -m netguard.cli router --help`. Profiles hold vendor, model, gateway, network, and source mode; select the active profile with `router use`, then `scan --authorized`. Each profile uses a separate local SQLite inventory. **This is a configurable router profile system, not a universal live router API.** See [Step 06](docs/STEP-06-MULTI-ROUTER.md).
+- Only RFC1918 IPv4 networks no wider than /24, with real local adapter validation.
+- ARP shows only **responding** devices. Wi-Fi client isolation, VLANs, sleeping phones, randomized MACs and Npcap restrictions can cause incomplete inventory. The "Connected Devices" page represents **devices previously observed**, not a guaranteed list of all online devices.
+- Trusted = administrator approved that MAC, not cryptographic device identity.
+- Entering a router vendor/model is descriptive metadata, **not a live authenticated router API**. Optional manually captured JSON snapshots are labeled as such. No device blocking or intrusion prevention.
+- Built-in Flask server binds only to localhost and is not a public commercial web server. Commercial production requires a security audit, installer, router-specific support and license review.
 
-## Launch the web MVP (Windows)
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m netguard.web create-admin --username admin
-.\.venv\Scripts\python.exe -m netguard.web run
-```
-
-Open **http://127.0.0.1:5000**. Set up the *authorized* network in Settings and click **Run scan**. The dashboard reports real ARP responses and never claims to show every connected client without authoritative router/AP coverage. Full instructions: [Web MVP Setup](docs/WEB-MVP-SETUP.md).
-
-## Windows quick-start scripts
-
-From the repository root, run `scripts\\setup-netguard.bat` once to create the Python environment, install dependencies, run tests, and set an admin password. Then run `scripts\\start-netguard.bat` to open the local app. Npcap is installed separately and must be correctly licensed. Scripts are convenience tools, **not** enterprise installers/services. See [all five project diagrams](docs/PROJECT-DIAGRAMS.md).
-
-## Real phone + router acceptance lab
-
-For an isolated test using real cellular data and phones (no home router setting changes), follow [Real Network Lab Acceptance](docs/REAL-NETWORK-LAB-ACCEPTANCE.md). The read-only preflight tool `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\lab-preflight.ps1` prints active IPv4 networks and Windows adapter names so the Scapy scanner uses the correct authorized subnet. The final demo must be backed by actual device evidence, not simulated clients.
-
-## Customer-facing real network test
-
-The published [NetGuard real LAN evaluation portal](https://netguard-client-preview.vercel.app/) includes a downloadable Windows localhost companion for authorized ARP discovery. Its web URL **does not remotely scan** customer networks by itself: the customer runs the companion on a PC inside their LAN. [Public evaluation instructions](docs/CLIENT-LIVE-LAUNCH.md). The full Flask project remains a separate, private local application.
-
-## Cloud operational pilot
-
-The [public NetGuard application](https://netguard-client-preview.vercel.app/) is now backed by a dedicated PostgreSQL database and real authorized local network agent. The public web cannot directly probe private LANs. Follow [Cloud pilot setup](docs/CLOUD-PILOT.md) for instructions, agent key handling, tests and hosting/licensing limits.
+All user credentials, MAC lists, private scan results and the app secret remain local in the gitignored results/ directory. Never upload that folder to GitHub.
