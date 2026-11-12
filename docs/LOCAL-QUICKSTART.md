@@ -1,0 +1,68 @@
+# NetGuard — Local Windows Quickstart & Real-Network Test
+
+## Prerequisites
+
+Windows 10/11 PC, Python 3.11+, Git, Npcap (https://npcap.com/), Wi-Fi / Ethernet and **authorization from the network owner**. The app does not need Internet access to scan.
+
+## One-time setup
+
+From the NetGuard project root in VS Code PowerShell:
+
+    git pull origin main
+    .\scripts\setup-netguard.bat
+
+The setup creates .venv, installs Flask/Scapy/psutil, runs all tests, and asks for an admin password. It may reset the admin password if it already exists; existing devices are not deleted.
+
+## Run
+
+    .\scripts\start-netguard.bat
+
+Open http://127.0.0.1:5000 on the same Windows laptop, username admin. Close the terminal to stop NetGuard.
+
+For a manually triggered scan only:
+
+    .\.venv\Scripts\python.exe -m netguard.web run --no-monitor
+
+To use automatic periodic scanning:
+
+    .\.venv\Scripts\python.exe -m netguard.web run --interval 90
+
+## Configure a real router / hotspot
+
+1. Connect to the authorized Wi-Fi (avoid isolated guest Wi-Fi).
+2. Run ipconfig. Look under the *active* Wireless LAN adapter Wi-Fi for IPv4, Subnet Mask, Default Gateway.
+3. Illustrative values: PC 192.168.68.116, mask 255.255.255.0, gateway 192.168.68.1 imply network 192.168.68.0/24. Replace with the current PC values if different.
+4. Settings lists the available local adapters. Create a network profile using any friendly display name, the actual Gateway IP, correct Network CIDR, source ARP, and Automatic adapter (or the specific Wi-Fi adapter).
+5. Tick the authorization confirmation and save.
+6. On Dashboard click Run scan. Wait for actual Scapy/ARP replies. A new MAC becomes Unknown, creates one alert and appears in History.
+7. Approve a verified test phone to move it into Trusted. Rescan and confirm trust persists.
+8. Renaming the existing profile does NOT remove its inventory. For an entirely different physical subnet, create a new profile to avoid mixing results.
+
+## If scanning fails
+
+- Is the terminal running? Is Npcap installed and allowed to capture packets? Windows may require elevated permissions.
+- Are the target CIDR and the currently connected adapter actually the same LAN? The application rejects mismatched local targets.
+- Run the *read-only* network diagnostic:
+
+      powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\lab-preflight.ps1
+
+- Inspect Scapy's capture adapter names:
+
+      .\.venv\Scripts\python.exe -c "from scapy.all import show_interfaces; show_interfaces()"
+
+- A phone that is hidden by Wi-Fi client isolation, sleeping, or nonresponding to ARP may not be detected. Never fill invented results or classify it "Offline" based on absence.
+
+## Evidence for graduation / customer review
+
+- A real phone physically joins the authorized LAN.
+- NetGuard detects at least one actual device whose MAC/IP matches its own Wi-Fi details (redact those identifiers before sharing).
+- Newly detected unapproved MAC → Unknown + first-seen Alert.
+- Verified device approved → Trusted.
+- Repeated scans produce timestamped Scan History and preserved device inventory.
+- Five diagrams: docs/PROJECT-DIAGRAMS.md.
+
+## Data privacy and backup
+
+All data live under results/ as local SQLite files, a session-signing secret and hashed admin credentials. Stop the application before copying a backup. Results are gitignored; never commit network data or credentials. Deleting results/ erases local records, so back it up securely if important.
+
+GitHub Actions tests code with mocked network responses only. It cannot certify live router visibility; that requires this on-device procedure.
