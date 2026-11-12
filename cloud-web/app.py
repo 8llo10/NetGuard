@@ -291,13 +291,27 @@ def save_network():
     gateway_input = str(data.get("gateway", "")).strip()
     if not 2 <= len(name) <= 100 or len(vendor) > 80 or len(model) > 100:
         return error("تحققي من اسم الشبكة ونوع الراوتر")
+    raw_network = str(data.get("network") or "").strip()
     try:
-        network = safe_net(data.get("network"))
-        gateway = ipaddress.IPv4Address(gateway_input)
-        if gateway not in network or gateway in (network.network_address, network.broadcast_address):
-            raise ValueError()
+        # Normalize an accidentally pasted host address such as
+        # 192.168.68.116/24 into the canonical 192.168.68.0/24.
+        normalized = str(ipaddress.IPv4Network(raw_network, strict=False))
+        network = safe_net(normalized)
     except (ValueError, TypeError):
-        return error("عنوان الراوتر يجب أن يكون داخل نطاق الشبكة الخاصة المصرح بها")
+        return error(
+            "نطاق الشبكة غير صحيح. إذا كان عنوان جهازك 192.168.68.116 "
+            "وقناع الشبكة 255.255.255.0، فاكتبي 192.168.68.0/24."
+        )
+    try:
+        gateway = ipaddress.IPv4Address(gateway_input)
+    except (ValueError, TypeError):
+        return error("عنوان الراوتر غير صحيح. أدخلي عنوان Default Gateway من ipconfig.")
+    if gateway not in network or gateway in (network.network_address, network.broadcast_address):
+        return error(
+            f"عنوان الراوتر {gateway} لا يقع ضمن النطاق {network}. "
+            "تأكدي أن الرقم الثالث متطابق في العنوان والنطاق، "
+            "مثلاً 192.168.68.1 مع 192.168.68.0/24."
+        )
     with connect() as db:
         with db.transaction():
             agent = db.execute(
