@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import secrets
 import socket
 import sqlite3
@@ -80,7 +81,12 @@ def local_networks():
                 interface = ipaddress.IPv4Interface(f"{ip}/{entry.netmask}")
             except ValueError:
                 continue
-            if not ip.is_private or ip.is_loopback or ip.is_link_local:
+            approved_private = (
+                ip in ipaddress.IPv4Network("10.0.0.0/8") or
+                ip in ipaddress.IPv4Network("172.16.0.0/12") or
+                ip in ipaddress.IPv4Network("192.168.0.0/16")
+            )
+            if not approved_private or ip.is_loopback or ip.is_link_local:
                 continue
             if interface.network.prefixlen < 24:
                 scope = ipaddress.IPv4Network(f"{ip}/24", strict=False)
@@ -242,7 +248,7 @@ def scan():
 def trust():
     body = request.get_json(silent=True) or {}
     mac = str(body.get("mac", "")).lower()
-    if len(mac) != 17 or any(c not in "0123456789abcdef:" for c in mac) or len(mac.split(":")) != 6:
+    if not re.fullmatch(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
         return jsonify({"error": "Invalid MAC address."}), 400
     approved = body.get("trusted")
     if type(approved) is not bool:
