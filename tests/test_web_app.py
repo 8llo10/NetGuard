@@ -122,7 +122,9 @@ class WebIntegrationTests(unittest.TestCase):
             "manufacturer": "Example OUI", "device_type": "Computer",
             "owner": None, "arp_passes_seen": 3,
         }]
-        with patch("netguard.web.services.discover", return_value=first) as discover, \
+        with patch("netguard.web.services.scan_adapter", return_value={"name": "Wi-Fi", "ip": "192.168.68.119"}) as adapter, \
+             patch("netguard.web.services.scapy_interface", return_value=None), \
+             patch("netguard.web.services.discover", return_value=first) as discover, \
              patch("netguard.web.services.enrich_devices", return_value=enriched):
             r = self.app.extensions["netguard_scan"].scan_once()
             self.assertEqual(r["observed_count"], 1)

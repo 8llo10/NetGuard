@@ -86,6 +86,19 @@ class RouterProfilesTest(unittest.TestCase):
         edit_profile(self.profiles, "Hotspot", interface="Wi-Fi")
         self.assertEqual(active_profile(self.profiles)["interface"], "Wi-Fi")
 
+    def test_rename_keeps_network_identity_and_inventory(self):
+        self.add("House")
+        original = active_profile(self.profiles)
+        after = edit_profile(self.profiles, "House", new_name="Home Wi-Fi")
+        self.assertEqual(after["id"], original["id"])
+        self.assertEqual(active_profile(self.profiles)["name"], "Home Wi-Fi")
+
+    def test_snapshot_path_cannot_escape_private_data_directory(self):
+        self.add("House")
+        with self.assertRaises(ValueError):
+            edit_profile(self.profiles, "House", mode="snapshot",
+                         snapshot_path="results/../../private-secret.json")
+
     def test_cannot_select_unknown_router(self):
         with self.assertRaises(ValueError):
             select_profile(self.profiles, "does not exist")

@@ -24,6 +24,7 @@ from .auth import (
     lookup_user, verify_user,
 )
 from .services import active_router, device_database
+from netguard.network import active_ipv4_adapters
 
 
 def _table_rows(con, sql: str, params=()) -> list[dict]:
@@ -248,7 +249,7 @@ def register_routes(app):
             profiles = list_profiles(con)
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
-            profiles=profiles,
+            profiles=profiles, local_adapters=active_ipv4_adapters(),
         )
 
     @app.post("/settings/router")
@@ -279,6 +280,7 @@ def register_routes(app):
                         con, request.form.get("name", ""),
                         vendor=request.form.get("vendor"),
                         model=request.form.get("model"),
+                        new_name=request.form.get("new_name"),
                         gateway=request.form.get("gateway"),
                         mode=request.form.get("mode"),
                         snapshot_path=request.form.get("snapshot_path") or None,

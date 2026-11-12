@@ -11,6 +11,7 @@ from scanner.arp_scan import discover, enrich_devices, validate_network
 from netguard.inventory import connect, ingest_scan
 from netguard.profiles import active_profile, open_profiles
 from netguard.router_snapshot import load_router_snapshot
+from netguard.network import scan_adapter, scapy_interface
 
 
 def active_router(app) -> dict | None:
@@ -69,9 +70,11 @@ class ScanManager:
         else:
             router_clients = []
 
-        # Scapy uses the real host's authorized LAN interface.
+        # Require an actual connected local interface; no remote CIDR probes.
+        adapter = scan_adapter(subnet, router.get("interface") or None)
+        selected_iface = scapy_interface(adapter)  # None means Scapy route auto-select
         found = discover(
-            subnet, router.get("interface") or None, float(self.app.config["SCAN_TIMEOUT"]),
+            subnet, selected_iface, float(self.app.config["SCAN_TIMEOUT"]),
             int(self.app.config["SCAN_PASSES"]),
         )
         arp_devices = enrich_devices(found, labels={})

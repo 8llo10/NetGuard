@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ipaddress
 import sqlite3
+from pathlib import PurePosixPath
 from pathlib import Path
 
 from scanner.arp_scan import validate_network
@@ -74,8 +75,11 @@ def checked_mode(mode: str, snapshot_path: str | None) -> tuple[str, str | None]
         raise ValueError("Connector mode must be arp or snapshot.")
     if mode == "snapshot" and not snapshot_path:
         raise ValueError("Snapshot mode requires --snapshot-path.")
-    if snapshot_path and not snapshot_path.startswith("results/") and not snapshot_path.startswith("results\\"):
-        raise ValueError("Snapshot paths must be under the private results/ directory.")
+    if snapshot_path:
+        portable = snapshot_path.replace("\\", "/")
+        parts = PurePosixPath(portable).parts
+        if not parts or parts[0] != "results" or len(parts) < 2 or ".." in parts or "." in parts:
+            raise ValueError("Snapshot paths must stay inside the private results/ directory.")
     return mode, snapshot_path
 
 
@@ -136,6 +140,7 @@ def edit_profile(
     gateway: str | None = None, mode: str | None = None,
     snapshot_path: str | None = None,
     interface: str | None = None,
+    new_name: str | None = None,
 ) -> dict:
     row = con.execute(
         "SELECT * FROM router_profiles WHERE name=?", (checked_name(name),)
@@ -150,9 +155,10 @@ def edit_profile(
     _, next_gateway = checked_router_address(profile["network"], next_gateway)
     with con:
         con.execute("""
-            UPDATE router_profiles SET vendor=?,model=?,gateway=?,
+            UPDATE router_profiles SET name=?,vendor=?,model=?,gateway=?,
             mode=?,snapshot_path=?,interface=? WHERE id=?
         """, (
+            checked_name(new_name) if new_name is not None else profile["name"],
             checked_text(vendor, "Vendor") if vendor is not None else profile["vendor"],
             checked_text(model, "Model") if model is not None else profile["model"],
             next_gateway, next_mode, next_path,
