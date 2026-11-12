@@ -84,3 +84,7 @@ For an isolated test using real cellular data and phones (no home router setting
 ## Customer-facing real network test
 
 The published [NetGuard real LAN evaluation portal](https://netguard-client-preview.vercel.app/) includes a downloadable Windows localhost companion for authorized ARP discovery. Its web URL **does not remotely scan** customer networks by itself: the customer runs the companion on a PC inside their LAN. [Public evaluation instructions](docs/CLIENT-LIVE-LAUNCH.md). The full Flask project remains a separate, private local application.
+
+## Cloud operational pilot
+
+The [public NetGuard application](https://netguard-client-preview.vercel.app/) is now backed by a dedicated PostgreSQL database and real authorized local network agent. The public web cannot directly probe private LANs. Follow [Cloud pilot setup](docs/CLOUD-PILOT.md) for instructions, agent key handling, tests and hosting/licensing limits.
