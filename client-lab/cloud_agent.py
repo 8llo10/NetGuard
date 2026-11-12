@@ -52,13 +52,39 @@ def poll_commands(token: str) -> dict:
         return json.loads(res.read(4096).decode("utf-8"))
 
 
-def choose_interface():
+def configured_network(token: str):
+    request = urllib.request.Request(
+        CLOUD + "/api/agent/config",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "User-Agent": "NetGuard-LocalAgent/1.0",
+        },
+        method="GET",
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        data = json.loads(response.read(4096).decode("utf-8"))
+    return data.get("network")
+
+
+def choose_interface(expected_network=None):
     choices = local_networks()
     if not choices:
         raise RuntimeError(
             "No permitted active private IPv4 networks found. "
             "Connect this Windows computer to the test Wi-Fi/Ethernet first."
         )
+    if expected_network:
+        valid = [row for row in choices if row["cidr"] == expected_network]
+        if len(valid) == 1:
+            print("Using authorized network configured in NetGuard:", expected_network)
+            return valid[0]
+        if not valid:
+            raise RuntimeError(
+                "The configured network is not active on this PC: "
+                + expected_network
+                + ". Check the router CIDR in NetGuard Settings and connect this PC to that LAN."
+            )
+        choices = valid
     print("\nReal local private IPv4 interfaces (maximum scan scope /24):")
     for n, row in enumerate(choices, start=1):
         print(f" {n}. {row['name']}: {row['ip']}  subnet={row['cidr']}")
@@ -91,7 +117,8 @@ def run():
     if not token.startswith("ng_") or len(token) < 35 or len(token) > 100:
         raise RuntimeError("Invalid agent-key format. Generate a new key in NetGuard Settings.")
 
-    selected = choose_interface()
+    profile = configured_network(token)
+    selected = choose_interface(profile["network"] if profile else None)
     print(f"\nSelected: {selected['name']} / {selected['cidr']}")
     consent = input(
         "I own or am authorized to scan this LAN and upload IP/MAC to NetGuard cloud [yes/no]: "
