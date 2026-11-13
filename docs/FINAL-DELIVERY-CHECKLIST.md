@@ -62,3 +62,13 @@ Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab s
 - [x] Copy and share device instructions; no unsupported device-control endpoint
 - [ ] Physical test: privacy mode changed on phone, new MAC matched after reconnect
 - [ ] Actual AP/router event integration for authoritative real-time association (not implemented)
+
+## Newly completed developer capabilities
+
+- [x] Read-only active-adapter/CIDR/gateway preflight check and matching report
+- [x] Windows IPv4 default gateway read from its actual active adapter (when unique)
+- [x] Never guess the gateway from host IP or another adapter; require manual entry when unknown
+- [x] Login-protected CSV export of actual locally stored scan evidence (excluding per-device MAC/IP)
+- [x] Automated Python tests of gateway selection, preflight and CSV export
+- [ ] Capture the new readiness screen and CSV from a **real** router on an authorized laptop
+- [ ] Verify official AP/router association feed if exact joins/leaves are required

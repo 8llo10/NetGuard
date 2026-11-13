@@ -108,3 +108,23 @@ Each stored authorized profile has **Name**, optional **SSID** label, **Gateway/
 **Speed:** the page checks locally every 1 second, and ARP scans approximately every 10 seconds while the service is running. No ARP scan reliably proves the instant a client associated/disassociated with Wi-Fi. For that, use supported AP/controller association event APIs under administrator authorization.
 
 Official OS references: https://support.apple.com/en-us/102509 ; https://support.google.com/android/answer/9654714?hl=en ; https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-wi-fi-network-in-windows
+
+## 2026-11-13: Real-network readiness and evidence export
+
+The **Networks** page includes a read-only **Network readiness** check for the active profile. It validates the configured CIDR, gateway-in-subnet, attached Windows IPv4 adapter and, where Windows exposes an unambiguous default gateway, whether that real gateway matches the saved address. Click **Check again** after switching Wi-Fi networks or adapters. Preflight does not send ARP, verify gateway reachability, test Npcap, or assert that devices are connected.
+
+Selecting a detected Windows adapter now fills **Host IPv4**, **Network CIDR**, **Subnet Mask**, and the **actual Windows default gateway** when Windows provides exactly one valid next hop for that adapter. If the gateway is missing (as on some Windows Hotspot host adapters) or ambiguous, the field stays blank and must be entered from `ipconfig`; never invent a router IP. This feature uses read-only `Get-NetIPConfiguration -All` and does not modify Windows network settings.
+
+**Scan history > Export real scans (CSV)** downloads up to the latest 1,000 completed scans from the local SQLite database. Columns: scan ID, UTC time, subnet, sweeps, ARP responses, imported snapshot records, observed identifiers, first-seen unknown alerts. The CSV deliberately excludes individual MACs, IP addresses and owners. The download is login-protected and remains on the user's machine; it does not upload anything to a server. For screenshots involving physical-device identifiers, redact data before external sharing.
+
+### Physical acceptance order
+
+1. With a physical router, verify its real Wi-Fi SSID, IPv4 gateway, Windows host IP and subnet using `ipconfig` on the authorized laptop.
+2. In Networks, select the adapter and confirm the auto-filled gateway when available. If the readiness panel reports a mismatch, fix the profile or connection before trying a scan.
+3. Connect two consenting physical devices to the same unisolated LAN and verify their IP and **per-network** Wi-Fi MAC on their own settings screens.
+4. Run the first scan, then record a new Unknown identifier plus new alert in the authenticated web UI.
+5. Apply the configured MAC privacy policy, reconnect if necessary, compare the new observed MAC and approve. Log your real results in `docs/REAL-NETWORK-TEST-RECORD.md`.
+6. Disconnect one phone and repeat the scan. The app should show `Not observed` after a missed reply, **not** assume a physical disconnection; the saved inventory retains its history.
+7. Export real scan history CSV and collect actual screenshots for final submission.
+
+**Not yet implemented:** an AP/router-specific association-event connector. Without a documented, authorized API and confirmed router model, NetGuard cannot claim exact Wi-Fi join/leave timestamps. ARP remains the live on-LAN discovery source.

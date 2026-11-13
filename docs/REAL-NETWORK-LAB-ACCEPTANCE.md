@@ -68,3 +68,14 @@ Real phone tethering is a lab network, not proof that NetGuard reads the adminis
 | LAB-12 | Approve re-observed matching MAC, verify reviewer/mode/time persisted, revoke returns Unknown | Inventory and audit screenshots |
 
 Do not mark an OFF/FIXED checkbox until verified **on the actual phone**. A MAC can be spoofed. The app does not remotely alter a phone's Wi-Fi configuration or detect exact join/disconnect events. Do not switch off private addressing on third-party devices without their informed agreement.
+
+## Added acceptance evidence: OS route validation and CSV export
+
+| ID | Physical / local result | Required proof |
+|---|---|---|
+| LAB-13 | Active network readiness checks match the actual Windows Wi-Fi/adapter | Screenshot of Networks readiness; compare with `ipconfig` |
+| LAB-14 | When Windows exposes a unique default gateway, the chosen adapter populates Gateway IP | Device details + screenshot; manually verify gateway is the correct physical router |
+| LAB-15 | Missing or ambiguous Windows gateway is not guessed | Blank gateway input; user supplies correct real IP |
+| LAB-16 | A completed real scan appears in exported Scan History CSV | Authenticated export and matching database timestamp/count (never fabricate rows) |
+
+The readiness panel does **not** independently verify Npcap, ARP capture permissions, router admin access, or Wi-Fi association/disassociation. Check those separately with the physical test devices.
