@@ -31,6 +31,7 @@
     <div class="nav-label nav-label--second">SYSTEM</div>
     <nav class="nav-list" aria-label="System navigation">
       <a href="{{ url_for('settings_page') }}" class="nav-link {% if active_page == 'settings' %}is-current{% endif %}" {% if active_page == 'settings' %}aria-current="page"{% endif %}">{{ icon('settings') }}<span>Networks</span></a>
+      <a href="{{ url_for('lab_page') }}" class="nav-link {% if active_page == 'lab' %}is-current{% endif %}" {% if active_page == 'lab' %}aria-current="page"{% endif %}>{{ icon('check') }}<span>Real network lab</span></a>
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-bottom">

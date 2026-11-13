@@ -29,6 +29,7 @@ from .auth import (
 from .services import active_router, device_database
 from netguard.network import active_ipv4_adapters, adapters_with_gateways
 from netguard.diagnostics import assess_profile
+from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
 
 
 def _table_rows(con, sql: str, params=()) -> list[dict]:
@@ -267,6 +268,57 @@ def register_routes(app):
     def history_page():
         state = _overview(app)
         return render_template("history.html", **state, active_page="history", title="Scan history")
+
+    @app.get("/lab")
+    @login_required
+    def lab_page():
+        state = _overview(app)
+        report = None
+        if state["router"]:
+            with closing(connect(str(device_database(app, state["router"])))) as con:
+                report = acceptance_report(con)
+        return render_template(
+            "lab.html", **state, report=report,
+            active_page="lab", title="Real network lab",
+        )
+
+    @app.post("/lab/check")
+    @login_required
+    def lab_record_check():
+        router = active_router(app)
+        if router is None:
+            flash("Add an authorized network before recording a lab test.", "error")
+            return redirect(url_for("settings_page"))
+        try:
+            with closing(connect(str(device_database(app, router)))) as con:
+                record_check(
+                    con, check_id=request.form.get("check_id", ""),
+                    status=request.form.get("status", ""),
+                    note=request.form.get("note", ""),
+                    scan_id=request.form.get("scan_id", ""),
+                    reviewer=g.user["username"],
+                )
+        except ValueError as exc:
+            flash(str(exc), "error")
+        else:
+            flash("Operator result recorded for this network.", "success")
+        return redirect(url_for("lab_page"))
+
+    @app.get("/lab/export.csv")
+    @login_required
+    def lab_export_csv():
+        router = active_router(app)
+        if router is None:
+            abort(400, "Add a network before exporting lab evidence.")
+        with closing(connect(str(device_database(app, router)))) as con:
+            report = acceptance_report(con)
+        response = app.response_class(
+            acceptance_csv(report), mimetype="text/csv; charset=utf-8"
+        )
+        response.headers["Content-Disposition"] = (
+            "attachment; filename=netguard-lab-operator-checklist.csv"
+        )
+        return response
 
     @app.get("/settings")
     @login_required
