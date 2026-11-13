@@ -50,3 +50,15 @@ Status checked: 2026-11-13. This is an evidence-based checklist, not a promise o
 - [ ] Supervisor/client approval recorded with date
 
 Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab script and signature.
+
+## Identity verification upgrade (not a proof of endpoint ownership)
+
+- [x] Network-specific Off-only (default) or Off/Fixed policy persisted with profiles
+- [x] IP/gateway/CIDR/derived subnet mask and detected Windows host IP displayed per active adapter
+- [x] Locally administered address flagged as **possibly** private; no certain random-MAC claim
+- [x] Server rejects direct approve POST unless user confirms real device MAC, reconnection and permitted mode
+- [x] Review metadata saved (verified mode, reviewing admin, timestamp) per network
+- [x] Legacy trusted MAC without verification is treated as pending re-review in UI
+- [x] Copy and share device instructions; no unsupported device-control endpoint
+- [ ] Physical test: privacy mode changed on phone, new MAC matched after reconnect
+- [ ] Actual AP/router event integration for authoritative real-time association (not implemented)

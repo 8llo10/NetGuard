@@ -71,3 +71,9 @@ GitHub Actions tests the local program on Windows Python 3.14 and Linux Python 3
 - Built-in Flask server binds only to localhost and is not a public commercial web server. Commercial production requires a security audit, installer, router-specific support and license review.
 
 All user credentials, MAC lists, private scan results and the app secret remain local in the gitignored results/ directory. Never upload that folder to GitHub.
+
+## Verified approvals / Private MAC
+
+The local MVP now includes a per-network **MAC stability policy**: Off only (default) or Off/Fixed. Before a device is labeled Trusted, the admin must confirm the device's current Wi-Fi MAC, rejoin/check the network after changing privacy mode, and select the verified mode. Review metadata persists in SQLite. Old approved entries lacking this verification are displayed as requiring re-review.
+
+A locally administered MAC may be an iPhone/Android private address, virtual adapter or managed system; NetGuard labels it *possibly private*, never definitively randomized. Rotating addresses cannot be permanently recognized by a single-MAC inventory. **No phone settings are changed remotely**, and the app can't prove Wi-Fi disconnection down to the second using ARP alone. Use a compatible router/controller association feed for that capability.

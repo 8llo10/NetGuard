@@ -104,6 +104,8 @@ erDiagram
       TEXT mode
       TEXT snapshot_path
       TEXT interface
+      TEXT ssid
+      TEXT trust_policy
       INTEGER active
     }
     DEVICES {
@@ -115,6 +117,9 @@ erDiagram
       TEXT manufacturer
       TEXT estimated_type
       TEXT owner
+      TEXT verified_at_utc
+      TEXT verification_mode
+      TEXT verified_by
       TEXT trust_status
       TEXT first_seen_utc
       TEXT last_seen_utc
@@ -172,3 +177,9 @@ The diagrams alone are not proof that every connected device can be detected.
 ## Visual delivery update
 
 The current UI has a Seen last scan / Saved inventory switch. Treat the default view as latest scan replies, **not** a complete current-Wi-Fi association table. Local launch address is `http://127.0.0.1:8765`. Scan interval defaults to 10 seconds, while status polling refreshes the browser every second. Capture report screenshots **after** updating the installed code; historical screenshots are not proof of the latest release.
+
+## Trust verification policy and address stability
+
+A device is first added as UNKNOWN when a previously unseen MAC replies to ARP. The admin must verify the MAC in the device Wi-Fi settings, confirm a stable address mode **Off** (or **Fixed** if the network permits it), reconnect and compare the observed address before approving. NetGuard stores the manual verification decision and timestamp; it does not remotely enforce the OS setting. Older approvals without verification are presented as requiring review.
+
+**Important:** even a hardware MAC can be spoofed. The system is a rogue-identifier detection and administrative inventory tool, not a hardware-identity proof, wireless authentication server or exact real-time association event engine.

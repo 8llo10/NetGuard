@@ -57,3 +57,14 @@ If any test fails, document the exact device, adapter, version, source and reaso
 ## Documentation and product scope
 
 Real phone tethering is a lab network, not proof that NetGuard reads the administrative online-client list of arbitrary customer routers. The MVP includes a secure local web UI, SQLite persistence, Scapy ARP, first-seen alerts and review workflows; production commercial support needs hardened installation, least-privilege vendor connectors and open-source licensing review.
+
+## Additional mandatory test: random/private MAC safety
+
+| ID | Real network acceptance | Evidence |
+|---|---|---|
+| LAB-09 | Unknown device approval without both checks or mode is rejected | Error text and unchanged Unknown record |
+| LAB-10 | Strict network denies Fixed and Rotating modes | Settings policy and verification error |
+| LAB-11 | Change one consenting phone from Rotating to Off (or Fixed if allowed), reconnect, compare device-reported MAC | Device screenshots, new ARP reply, fresh unknown record if MAC changed |
+| LAB-12 | Approve re-observed matching MAC, verify reviewer/mode/time persisted, revoke returns Unknown | Inventory and audit screenshots |
+
+Do not mark an OFF/FIXED checkbox until verified **on the actual phone**. A MAC can be spoofed. The app does not remotely alter a phone's Wi-Fi configuration or detect exact join/disconnect events. Do not switch off private addressing on third-party devices without their informed agreement.
