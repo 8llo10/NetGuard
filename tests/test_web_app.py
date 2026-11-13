@@ -297,6 +297,8 @@ class WebIntegrationTests(unittest.TestCase):
         r = self.client.post("/devices/approve", data={
             "_csrf": self.csrf(), "mac": "02:00:00:00:00:22",
             "name": "Office Computer", "owner": "IT",
+            "verification_mode": "OFF", "confirmed_mac": "yes",
+            "confirmed_reconnected": "yes",
         }, follow_redirects=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"Device added to Trusted", r.data)
@@ -308,6 +310,51 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Device moved to Unknown", r.data)
         with closing(connect(str(device_database(self.app)))) as con:
             self.assertEqual(inventory(con)[0]["trust_status"], "UNKNOWN")
+
+    def test_web_approval_rejects_unverified_or_rotating_identifiers(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.88", "mac": "8a:6c:fd:f1:fc:84",
+            }])
+        response = self.client.post("/devices/approve", data={
+            "_csrf": self.csrf(), "mac": "8a:6c:fd:f1:fc:84",
+            "name": "Phone",
+        }, follow_redirects=True)
+        self.assertIn(b"Confirm Private/Random MAC", response.data)
+        response = self.client.post("/devices/approve", data={
+            "_csrf": self.csrf(), "mac": "8a:6c:fd:f1:fc:84",
+            "verification_mode": "FIXED",
+            "confirmed_mac": "yes", "confirmed_reconnected": "yes",
+        }, follow_redirects=True)
+        self.assertIn(b"requires Private/Random MAC set to Off", response.data)
+        self.assertIn(b"Possible private MAC", self.client.get("/unknown").data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            self.assertEqual(inventory(con)[0]["trust_status"], "UNKNOWN")
+        policy = self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "Lab", "model": "MVP",
+            "gateway": "192.168.68.1", "network": "192.168.68.0/24",
+            "mode": "arp", "trust_policy": "OFF_OR_FIXED",
+            "ssid": "TestSSID",
+        }, follow_redirects=True)
+        self.assertIn(b"TestSSID", policy.data)
+        response = self.client.post("/devices/approve", data={
+            "_csrf": self.csrf(), "mac": "8a:6c:fd:f1:fc:84",
+            "verification_mode": "FIXED",
+            "confirmed_mac": "yes", "confirmed_reconnected": "yes",
+        }, follow_redirects=True)
+        self.assertIn(b"Device added to Trusted", response.data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            d = inventory(con)[0]
+            self.assertEqual(d["verification_mode"], "FIXED")
+            self.assertEqual(d["trust_status"], "TRUSTED")
+        settings = self.client.get("/settings")
+        self.assertIn(b"Subnet Mask", settings.data)
+        self.assertIn(b"255.255.255.0", settings.data)
+        self.assertIn(b"Host IPv4", settings.data)
 
     def test_networks_are_isolated_when_switching(self):
         self.login()

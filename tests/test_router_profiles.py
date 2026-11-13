@@ -86,6 +86,37 @@ class RouterProfilesTest(unittest.TestCase):
         edit_profile(self.profiles, "Hotspot", interface="Wi-Fi")
         self.assertEqual(active_profile(self.profiles)["interface"], "Wi-Fi")
 
+    def test_network_stores_ssid_and_strict_mac_policy(self):
+        self.add("Office")
+        p = active_profile(self.profiles)
+        self.assertEqual(p["trust_policy"], "OFF_ONLY")
+        self.assertEqual(p["ssid"], "")
+        updated = edit_profile(self.profiles, "Office", ssid="Office-WiFi",
+                               trust_policy="OFF_OR_FIXED")
+        self.assertEqual(updated["ssid"], "Office-WiFi")
+        self.assertEqual(updated["trust_policy"], "OFF_OR_FIXED")
+        with self.assertRaisesRegex(ValueError, "Trust policy"):
+            edit_profile(self.profiles, "Office", trust_policy="ANYTHING")
+        self.assertEqual(active_profile(self.profiles)["trust_policy"], "OFF_OR_FIXED")
+
+    def test_profile_schema_migrates_existing_router_settings(self):
+        from netguard.profiles import open_profiles
+        import sqlite3
+        path = str(Path(self.tmp.name) / "old-profiles.sqlite3")
+        with sqlite3.connect(path) as con:
+            con.execute("""CREATE TABLE router_profiles(
+              id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE,
+              vendor TEXT, model TEXT, gateway TEXT, network TEXT,
+              mode TEXT, snapshot_path TEXT, interface TEXT, active INTEGER
+            )""")
+            con.execute("""INSERT INTO router_profiles(name,vendor,model,gateway,network,mode,active)
+                           VALUES('Old', 'Unknown', '', '192.168.68.1', '192.168.68.0/24', 'arp', 1)""")
+        with closing(open_profiles(path)) as con:
+            profile = active_profile(con)
+            self.assertEqual(profile["ssid"], "")
+            self.assertEqual(profile["trust_policy"], "OFF_ONLY")
+            self.assertEqual(profile["gateway"], "192.168.68.1")
+
     def test_rename_keeps_network_identity_and_inventory(self):
         self.add("House")
         original = active_profile(self.profiles)

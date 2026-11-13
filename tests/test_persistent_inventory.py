@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from netguard.inventory import (
     approve_device, connect, ingest_scan, inventory, merge_observations,
-    normalize_mac, recent_alerts,
+    mac_address_kind, normalize_mac, recent_alerts,
 )
 from netguard.router_snapshot import load_router_snapshot
 
@@ -57,13 +57,55 @@ class InventoryTests(unittest.TestCase):
     def test_approve_persists_despite_future_scans(self):
         mac = "02:00:00:00:00:22"
         ingest_scan(self.con, self.network, [arp("192.168.68.22", mac)])
-        approve_device(self.con, mac, name="Office PC", owner="Team")
+        approve_device(self.con, mac, name="Office PC", owner="Team",
+                       verification_mode="OFF", confirmed_mac=True,
+                       confirmed_reconnected=True, reviewed_by="admin")
         ingest_scan(self.con, self.network, [arp("192.168.68.22", mac, "temporary-name")])
         d = inventory(self.con)[0]
         self.assertEqual(d["trust_status"], "TRUSTED")
         self.assertEqual(d["name"], "Office PC")
         self.assertEqual(d["owner"], "Team")
         self.assertEqual(len(recent_alerts(self.con)), 1)
+
+    def test_approval_requires_manual_mac_checks_and_policy(self):
+        mac = "02:00:00:00:00:39"
+        ingest_scan(self.con, self.network, [arp("192.168.68.39", mac)])
+        with self.assertRaisesRegex(ValueError, "Private/Random MAC"):
+            approve_device(self.con, mac)
+        with self.assertRaisesRegex(ValueError, "requires Private/Random MAC"):
+            approve_device(self.con, mac, verification_mode="FIXED",
+                           confirmed_mac=True, confirmed_reconnected=True)
+        with self.assertRaisesRegex(ValueError, "Verify the MAC"):
+            approve_device(self.con, mac, verification_mode="OFF")
+        self.assertEqual(inventory(self.con)[0]["trust_status"], "UNKNOWN")
+        approve_device(self.con, mac, verification_mode="FIXED",
+                       trust_policy="OFF_OR_FIXED", confirmed_mac=True,
+                       confirmed_reconnected=True, reviewed_by="admin")
+        device = inventory(self.con)[0]
+        self.assertEqual(device["trust_status"], "TRUSTED")
+        self.assertEqual(device["verification_mode"], "FIXED")
+        self.assertEqual(device["verified_by"], "admin")
+        self.assertIsNotNone(device["verified_at_utc"])
+
+    def test_old_trust_is_not_silently_verified_by_upgrade(self):
+        mac = "02:00:00:00:00:39"
+        ingest_scan(self.con, self.network, [arp("192.168.68.39", mac)])
+        with self.con:
+            self.con.execute("UPDATE devices SET trust_status='TRUSTED' WHERE mac=?", (mac,))
+        self.con.close()
+        self.con = connect(self.path)
+        device = inventory(self.con)[0]
+        self.assertEqual(device["trust_status"], "UNKNOWN")
+        self.assertTrue(device["legacy_trust"])
+        self.assertIsNone(device["verified_at_utc"])
+
+    def test_mac_locally_administered_bit_is_only_a_hint(self):
+        self.assertEqual(mac_address_kind("8a:6c:fd:f1:fc:84"),
+                         "LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE")
+        self.assertEqual(mac_address_kind("10:68:38:54:d5:bc"),
+                         "UNIVERSAL_OR_VENDOR_ASSIGNED")
+        self.assertEqual(mac_address_kind("01:00:5e:00:00:01"),
+                         "GROUP_OR_MULTICAST")
 
     def test_router_name_has_provenance(self):
         mac = "02:00:00:00:00:22"
