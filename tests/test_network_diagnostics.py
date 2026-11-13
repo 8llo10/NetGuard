@@ -1,7 +1,10 @@
 """Read-only physical-network preflight: no packets or adapter mutation."""
 import unittest
+import subprocess
+from unittest.mock import patch
 
 from netguard.diagnostics import assess_profile
+from netguard.network import windows_ipv4_gateways, adapters_with_gateways
 
 
 def profile(**changes):
@@ -74,6 +77,53 @@ class ReadOnlyPreflightTests(unittest.TestCase):
         result = assess_profile(profile(network="not-a-cidr"), [adapter()])
         self.assertFalse(result["ready_to_try_scan"])
         self.assertEqual(result["checks"][0]["status"], "failed")
+
+
+class WindowsReadOnlyGatewayTests(unittest.TestCase):
+    def test_windows_gateway_is_read_from_os_and_attached_to_matching_adapter(self):
+        payload = '[{"name":"Wi-Fi","gateway":"192.168.68.1"},' \
+                  '{"name":"Other","gateway":"192.168.137.1"}]'
+        with patch("netguard.network.sys.platform", "win32"), \
+             patch("netguard.network.subprocess.run",
+                   return_value=subprocess.CompletedProcess([], 0, payload, "")) as command:
+            gateways = windows_ipv4_gateways()
+        self.assertEqual(gateways["Wi-Fi"], "192.168.68.1")
+        self.assertIn("-NoProfile", command.call_args.args[0])
+        self.assertIn("-NonInteractive", command.call_args.args[0])
+        self.assertNotIn("Set-Net", command.call_args.args[0][-1])
+        with patch("netguard.network.windows_ipv4_gateways",
+                   return_value={"Wi-Fi": "192.168.68.1", "Other": "192.168.99.1"}):
+            resolved = adapters_with_gateways([adapter(),
+                adapter(name="Other", ip="192.168.137.1",
+                        network="192.168.137.0/24",
+                        actual_network="192.168.137.0/24")])
+        self.assertEqual(resolved[0]["gateway"], "192.168.68.1")
+        self.assertNotIn("gateway", resolved[1])
+
+    def test_gateway_cannot_be_guessed_if_os_has_multiple_next_hops(self):
+        payload = '[{"name":"Wi-Fi","gateway":"192.168.68.1"},' \
+                  '{"name":"Wi-Fi","gateway":"192.168.68.2"}]'
+        with patch("netguard.network.sys.platform", "win32"), \
+             patch("netguard.network.subprocess.run",
+                   return_value=subprocess.CompletedProcess([], 0, payload, "")):
+            self.assertNotIn("Wi-Fi", windows_ipv4_gateways())
+
+    def test_failed_windows_command_leaves_gateway_blank(self):
+        with patch("netguard.network.sys.platform", "win32"), \
+             patch("netguard.network.subprocess.run",
+                   side_effect=subprocess.TimeoutExpired("powershell.exe", 5)):
+            self.assertEqual(windows_ipv4_gateways(), {})
+        with patch("netguard.network.sys.platform", "linux"):
+            self.assertEqual(windows_ipv4_gateways(), {})
+
+    def test_diagnostic_distinguishes_actual_windows_default_gateway(self):
+        good = assess_profile(profile(), [adapter(gateway="192.168.68.1")])
+        bad = assess_profile(profile(), [adapter(gateway="192.168.68.2")])
+        self.assertTrue(good["ready_to_try_scan"])
+        self.assertFalse(bad["ready_to_try_scan"])
+        check = [x for x in bad["checks"] if x["key"] == "os_gateway"][0]
+        self.assertEqual(check["status"], "failed")
+        self.assertIn("192.168.68.2", check["detail"])
 
 
 if __name__ == "__main__":
