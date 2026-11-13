@@ -6,7 +6,10 @@ RFC1918 interface. We never infer private routers from arbitrary cloud data.
 from __future__ import annotations
 
 import ipaddress
+import json
 import socket
+import subprocess
+import sys
 from typing import Any
 
 import psutil
@@ -50,6 +53,78 @@ def active_ipv4_adapters() -> list[dict[str, Any]]:
                 "limited": limited,
             })
     return sorted(found, key=lambda a: (a["name"].lower(), a["ip"]))
+
+
+def windows_ipv4_gateways() -> dict[str, str]:
+    """Read Windows IPv4 gateways from local OS settings, no probing or writes.
+
+    A gateway may be absent on Mobile Hotspot host adapters. Missing data is
+    left blank rather than substituting the PC IP or another adapter's route.
+    """
+    if not sys.platform.startswith("win"):
+        return {}
+    # Constant PowerShell command: never interpolates user input.
+    script = (
+        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+        "Get-NetIPConfiguration -All | ForEach-Object { "
+        "$alias = $_.InterfaceAlias; "
+        "foreach ($gateway in @($_.IPv4DefaultGateway)) { "
+        "if ($gateway -and $gateway.NextHop) { "
+        "[pscustomobject]@{ name = $alias; gateway = $gateway.NextHop } "
+        "} } } | ConvertTo-Json -Compress"
+    )
+    try:
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=5, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    if result.returncode != 0 or not result.stdout.strip():
+        return {}
+    try:
+        records = json.loads(result.stdout.lstrip("\ufeff"))
+    except (ValueError, TypeError):
+        return {}
+    if isinstance(records, dict):
+        records = [records]
+    if not isinstance(records, list):
+        return {}
+    gateways = {}
+    for item in records:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        address = item.get("gateway")
+        if not isinstance(name, str) or not name or not isinstance(address, str):
+            continue
+        try:
+            value = ipaddress.IPv4Address(address)
+        except ipaddress.AddressValueError:
+            continue
+        if value.is_unspecified or value.is_multicast or value.is_loopback:
+            continue
+        gateways.setdefault(name, str(value))
+    return gateways
+
+
+def adapters_with_gateways(adapters: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Attach only gateways that belong to the *same* active local adapter."""
+    gateways = windows_ipv4_gateways() if adapters else {}
+    enriched = []
+    for item in adapters:
+        row = dict(item)
+        address = gateways.get(str(item.get("name", "")))
+        if address:
+            try:
+                actual = ipaddress.IPv4Network(str(item["actual_network"]))
+                if ipaddress.IPv4Address(address) in actual:
+                    row["gateway"] = address
+            except (ValueError, KeyError):
+                pass
+        enriched.append(row)
+    return enriched
 
 
 def scan_adapter(network: ipaddress.IPv4Network, preferred: str | None = None) -> dict:
