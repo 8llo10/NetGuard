@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+{% block content %}
+<div class="ng-page-top">
+  <div><span class="ng-kicker">PHYSICAL ACCEPTANCE</span><h1>Real network lab</h1>
+    <p>Operator test record · {{ router.name if router else 'No network selected' }}</p></div>
+  {% if report %}<span class="ng-count">{{ report.operator_passed }} / {{ report.checks|length }} operator passes</span>{% endif %}
+</div>
+
+<div class="ng-lab-banner">{{ icon('info') }}
+  <div><strong>No simulated evidence.</strong> The numbers below come from local SQLite scans. PASS/FAIL statuses are statements made by a signed-in operator after testing actual consenting devices. They are not automatically verified by NetGuard. Missing ARP replies do not prove disconnection.</div>
+</div>
+
+{% if not report %}
+  <section class="ng-surface"><div class="ng-empty">{{ icon('router') }}
+    <strong>Connect an authorized network first</strong>
+    <p>No physical test can be recorded until a real local network profile exists.</p>
+    <a href="{{ url_for('settings_page') }}" class="button button--primary">Open Networks</a>
+  </div></section>
+{% else %}
+  <section class="ng-lab-evidence" aria-label="Actual local database evidence">
+    <div><strong>{{ report.counts.scans }}</strong><span>Saved scans</span></div>
+    <div><strong>{{ report.counts.observed_identifiers }}</strong><span>Observed MAC identifiers</span></div>
+    <div><strong>{{ report.counts.new_mac_alerts }}</strong><span>First-seen MAC alerts</span></div>
+    <div><strong>{{ report.counts.review_records }}</strong><span>Saved MAC verifications</span></div>
+  </section>
+
+  <section class="ng-surface">
+    <header class="ng-lab-header">
+      <div><h2>Physical acceptance checklist</h2>
+        <p>Enter a real observation note for each pass. Some tests require linking a completed scan.</p></div>
+      <div class="ng-lab-header-actions">
+        <span class="ng-lab-progress">{{ report.operator_passed }} / {{ report.checks|length }}</span>
+        <a href="{{ url_for('lab_export_csv') }}" download class="ng-outline-action">Export record CSV</a>
+      </div>
+    </header>
+
+    <div class="ng-lab-list">
+      {% for item in report.checks %}
+      <article class="ng-lab-row">
+        <span class="ng-lab-number">{{ item.key }}</span>
+        <div class="ng-lab-main">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.instruction }}</p>
+          {% if item.updated_at_utc %}
+          <div class="ng-lab-rec">Recorded by {{ item.reviewer }} · {{ item.updated_at_utc|replace('T',' ') }} UTC{% if item.scan_id %} · Scan #{{ item.scan_id }}{% endif %}</div>
+          {% endif %}
+          {% if item.note %}<div class="ng-lab-rec">Operator note: {{ item.note }}</div>{% endif %}
+          <details class="ng-lab-edit">
+            <summary>{{ 'Update result' if item.updated_at_utc else 'Record result' }}</summary>
+            <form action="{{ url_for('lab_record_check') }}" method="post" class="ng-lab-form">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="check_id" value="{{ item.key }}">
+              <div class="form-row">
+                <label>Operator status
+                  <select name="status" required>
+                    <option value="NOT_RUN" {% if item.status == 'NOT_RUN' %}selected{% endif %}>Not run</option>
+                    <option value="PASS" {% if item.status == 'PASS' %}selected{% endif %}>Pass (physically observed)</option>
+                    <option value="FAIL" {% if item.status == 'FAIL' %}selected{% endif %}>Fail</option>
+                    <option value="BLOCKED" {% if item.status == 'BLOCKED' %}selected{% endif %}>Blocked</option>
+                  </select>
+                </label>
+                <label>Saved scan {% if item.requires_scan %}(required for PASS){% endif %}
+                  <select name="scan_id">
+                    <option value="">None</option>
+                    {% for scan in report.scans %}
+                    <option value="{{ scan.id }}" {% if item.scan_id == scan.id %}selected{% endif %}>#{{ scan.id }} · {{ scan.scanned_at_utc|replace('T',' ') }} · {{ scan.observed_count }} responses</option>
+                    {% endfor %}
+                  </select>
+                </label>
+              </div>
+              <label>Actual evidence notes
+                <textarea name="note" maxlength="320" placeholder="Describe what you observed, or why it failed. Do not include passwords or private identifiers.">{{ item.note }}</textarea>
+              </label>
+              <small>A PASS is operator-attested; keep supporting screenshots privately and redact personal identifiers before sharing.</small>
+              <button type="submit" class="button button--primary button--small">Save result</button>
+            </form>
+          </details>
+        </div>
+        <span class="ng-lab-status ng-lab-status--{{ item.status }}">{{ item.status|replace('_',' ') }}</span>
+      </article>
+      {% endfor %}
+    </div>
+    <footer class="ng-lab-footer">
+      <span>{% if report.all_operator_passed %}All tests marked PASS by the operator; supervisor approval and independent evidence review are still separate.{% else %}No final acceptance is claimed until real tests and independent evidence are reviewed.{% endif %}</span>
+      <a href="{{ url_for('history_page') }}">View real scan history</a>
+    </footer>
+  </section>
+{% endif %}
+{% endblock %}
