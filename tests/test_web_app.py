@@ -80,7 +80,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.login()
         for path, marker in [
             ("/dashboard", b"Network overview"),
-            ("/devices", b"Device inventory"),
+            ("/devices", b"Seen last scan"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
             ("/alerts", b"First-seen devices"),
