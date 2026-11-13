@@ -103,7 +103,7 @@ class RouterProfilesTest(unittest.TestCase):
         from netguard.profiles import open_profiles
         import sqlite3
         path = str(Path(self.tmp.name) / "old-profiles.sqlite3")
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con:
             con.execute("""CREATE TABLE router_profiles(
               id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE,
               vendor TEXT, model TEXT, gateway TEXT, network TEXT,
@@ -111,6 +111,7 @@ class RouterProfilesTest(unittest.TestCase):
             )""")
             con.execute("""INSERT INTO router_profiles(name,vendor,model,gateway,network,mode,active)
                            VALUES('Old', 'Unknown', '', '192.168.68.1', '192.168.68.0/24', 'arp', 1)""")
+            con.commit()
         with closing(open_profiles(path)) as con:
             profile = active_profile(con)
             self.assertEqual(profile["ssid"], "")
