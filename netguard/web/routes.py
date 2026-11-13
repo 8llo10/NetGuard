@@ -29,6 +29,7 @@ from .auth import (
 from .services import active_router, device_database
 from netguard.network import active_ipv4_adapters, adapters_with_gateways
 from netguard.diagnostics import assess_profile
+from netguard.data_reset import clear_current_network, clear_everything
 from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
 
 
@@ -430,6 +431,59 @@ def register_routes(app):
                     abort(400, "Unsupported settings action.")
         except (ValueError, sqlite3.IntegrityError) as exc:
             flash(f"Could not save router: {exc}", "error")
+        else:
+            # The 10-second monitor will keep running even with browser closed.
+            # When a profile is added/selected/edited, begin its first scan now.
+            manager = app.extensions["netguard_scan"]
+            if manager.monitor_enabled and not app.config["TESTING"]:
+                manager.start_scan(rapid=True)
+        return redirect(url_for("settings_page"))
+
+    @app.post("/settings/reset")
+    @login_required
+    def reset_network_data():
+        """Explicit, password-confirmed local reset, synchronized with scanner."""
+        scope = request.form.get("scope", "")
+        expected = "CLEAR NETWORK" if scope == "network" else "DELETE ALL"
+        if scope not in ("network", "all"):
+            abort(400, "Unsupported reset scope.")
+        if request.form.get("confirmation", "") != expected:
+            flash(f"Type {expected} exactly to confirm deletion.", "error")
+            return redirect(url_for("settings_page"))
+        password = request.form.get("password", "")
+        if not password or verify_user(g.user["username"], password) is None:
+            flash("Administrator password is incorrect. Nothing was erased.", "error")
+            return redirect(url_for("settings_page"))
+        manager = app.extensions["netguard_scan"]
+        try:
+            with manager.maintenance():
+                if scope == "network":
+                    router = active_router(app)
+                    if not router:
+                        raise ValueError("No active network to clear.")
+                    result = clear_current_network(app.config["DATA_DIR"], router)
+                else:
+                    result = clear_everything(
+                        app.config["DATA_DIR"], app.config["PROFILES_DB"]
+                    )
+        except (ValueError, OSError, sqlite3.Error, RuntimeError) as exc:
+            app.logger.warning("Network reset was not completed: %s", exc)
+            flash(f"Could not complete the reset: {exc}", "error")
+        else:
+            if scope == "network":
+                flash(
+                    f"Cleared {result['devices']} devices, {result['scans']} scans "
+                    f"and {result['alerts']} alerts from the selected network. "
+                    "Its settings remain saved; automatic scans can discover devices again.",
+                    "success",
+                )
+            else:
+                flash(
+                    f"Removed {result['networks']} network profiles and erased all "
+                    "local device, scan, alert and lab records. "
+                    "Admin login is retained. Monitoring waits for a new network.",
+                    "success",
+                )
         return redirect(url_for("settings_page"))
 
     @app.post("/scan")
@@ -490,8 +544,11 @@ def register_routes(app):
     @login_required
     def api_status():
         state = _overview(app)
+        scan_state = app.extensions["netguard_scan"].state()
         return jsonify({
-            "scan": app.extensions["netguard_scan"].state(),
+            "scan": scan_state,
+            "monitor_configured": state["router"] is not None,
+            "monitor_running": bool(state["router"] and scan_state["monitor_enabled"]),
             "last_scan": state["last_scan"],
             "observed_count": state["latest_seen_count"],
             "inventory_count": len(state["devices"]),
