@@ -475,6 +475,70 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotIn("02:00:00:00:00:33", response.data.decode("utf-8"))
         self.assertNotIn("My private phone", response.data.decode("utf-8"))
 
+    def test_physical_lab_auth_and_empty_record_are_not_fake_passes(self):
+        for path in ("/lab", "/lab/export.csv"):
+            self.assertEqual(self.client.get(path).status_code, 302)
+        self.assertEqual(self.client.post("/lab/check", data={
+            "check_id": "LAB-01", "status": "PASS", "note": "verified",
+        }).status_code, 400)
+        self.login()
+        no_profile = self.client.get("/lab")
+        self.assertIn(b"Connect an authorized network first", no_profile.data)
+        self.assertEqual(self.client.get("/lab/export.csv").status_code, 400)
+        self.make_profile()
+        page = self.client.get("/lab")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"PHYSICAL ACCEPTANCE", page.data)
+        self.assertIn(b"0 / 8 operator passes", page.data)
+        self.assertIn(b"No simulated evidence", page.data)
+        self.assertIn(b"LAB-03", page.data)
+
+    def test_physical_lab_requires_operator_notes_and_valid_scan(self):
+        self.login()
+        self.make_profile()
+        denied = self.client.post("/lab/check", data={
+            "_csrf": self.csrf(), "check_id": "LAB-03",
+            "status": "PASS", "note": "Observed two actual phones.",
+        }, follow_redirects=True)
+        self.assertIn(b"must link to a real saved scan", denied.data)
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            real_scan_id, _ = ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.44", "mac": "02:00:00:00:00:44",
+            }])
+        saved = self.client.post("/lab/check", data={
+            "_csrf": self.csrf(), "check_id": "LAB-03",
+            "status": "PASS", "note": "MAC verified on the phone.",
+            "scan_id": str(real_scan_id),
+        }, follow_redirects=True)
+        self.assertIn(b"Operator result recorded", saved.data)
+        self.assertIn(b"1 / 8 operator passes", saved.data)
+        exported = self.client.get("/lab/export.csv")
+        self.assertEqual(exported.status_code, 200)
+        self.assertIn(b"LAB-03", exported.data)
+        self.assertIn(b"PASS", exported.data)
+        self.assertNotIn(b"02:00:00:00:00:44", exported.data)
+        self.assertNotIn(b"MAC verified on the phone.", exported.data)
+
+    def test_physical_lab_does_not_mix_network_records(self):
+        self.login()
+        self.make_profile()
+        self.client.post("/lab/check", data={
+            "_csrf": self.csrf(), "check_id": "LAB-01",
+            "status": "PASS", "note": "Matched the gateway in Windows.",
+        })
+        self.assertIn(b"1 / 8 operator passes", self.client.get("/lab").data)
+        self.make_profile("Other Network", "10.20.30.0/24", "10.20.30.1")
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "select", "name": "Other Network",
+        })
+        self.assertIn(b"0 / 8 operator passes", self.client.get("/lab").data)
+        self.assertNotIn(b"Matched the gateway in Windows.", self.client.get("/lab/export.csv").data)
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "select", "name": "Test Network",
+        })
+        self.assertIn(b"1 / 8 operator passes", self.client.get("/lab").data)
+
     def test_dashboard_has_scan_error_container(self):
         self.login()
         self.make_profile()
