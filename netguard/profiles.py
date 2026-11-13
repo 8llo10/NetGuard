@@ -31,7 +31,7 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
           model TEXT NOT NULL DEFAULT '',
           gateway TEXT NOT NULL,
           network TEXT NOT NULL,
-          mode TEXT NOT NULL CHECK (mode IN ('arp','snapshot')),
+          mode TEXT NOT NULL CHECK (mode IN ('arp','snapshot','openwrt_ssh')),
           snapshot_path TEXT,
           interface TEXT,
           ssid TEXT NOT NULL DEFAULT '',
@@ -55,6 +55,52 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
         con.execute("ALTER TABLE router_profiles ADD COLUMN ssh_user TEXT NOT NULL DEFAULT 'root'")
     if "ssh_port" not in fields:
         con.execute("ALTER TABLE router_profiles ADD COLUMN ssh_port INTEGER NOT NULL DEFAULT 22")
+    # SQLite cannot ALTER a CHECK constraint. Existing installations still
+    # reject openwrt_ssh until their profile table is rebuilt safely.
+    ddl = con.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='router_profiles'"
+    ).fetchone()[0]
+    if "openwrt_ssh" not in ddl:
+        con.execute("SAVEPOINT upgrade_router_profiles")
+        try:
+            con.execute("ALTER TABLE router_profiles RENAME TO router_profiles_legacy")
+            con.execute("""
+                CREATE TABLE router_profiles(
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  name TEXT NOT NULL UNIQUE,
+                  vendor TEXT NOT NULL,
+                  model TEXT NOT NULL DEFAULT '',
+                  gateway TEXT NOT NULL,
+                  network TEXT NOT NULL,
+                  mode TEXT NOT NULL CHECK (mode IN ('arp','snapshot','openwrt_ssh')),
+                  snapshot_path TEXT,
+                  interface TEXT,
+                  ssid TEXT NOT NULL DEFAULT '',
+                  trust_policy TEXT NOT NULL DEFAULT 'OFF_ONLY',
+                  ssh_user TEXT NOT NULL DEFAULT 'root',
+                  ssh_port INTEGER NOT NULL DEFAULT 22,
+                  active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1))
+                )
+            """)
+            con.execute("""
+                INSERT INTO router_profiles(
+                  id,name,vendor,model,gateway,network,mode,snapshot_path,
+                  interface,ssid,trust_policy,ssh_user,ssh_port,active
+                )
+                SELECT id,name,vendor,model,gateway,network,mode,snapshot_path,
+                  interface,ssid,trust_policy,ssh_user,ssh_port,active
+                FROM router_profiles_legacy
+            """)
+            con.execute("DROP TABLE router_profiles_legacy")
+            con.execute("""
+                CREATE UNIQUE INDEX one_active_router
+                ON router_profiles(active) WHERE active=1
+            """)
+            con.execute("RELEASE SAVEPOINT upgrade_router_profiles")
+        except Exception:
+            con.execute("ROLLBACK TO SAVEPOINT upgrade_router_profiles")
+            con.execute("RELEASE SAVEPOINT upgrade_router_profiles")
+            raise
     con.commit()
     return con
 
