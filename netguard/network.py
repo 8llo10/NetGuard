@@ -91,7 +91,7 @@ def windows_ipv4_gateways() -> dict[str, str]:
         records = [records]
     if not isinstance(records, list):
         return {}
-    gateways = {}
+    candidates: dict[str, set[str]] = {}
     for item in records:
         if not isinstance(item, dict):
             continue
@@ -105,8 +105,11 @@ def windows_ipv4_gateways() -> dict[str, str]:
             continue
         if value.is_unspecified or value.is_multicast or value.is_loopback:
             continue
-        gateways.setdefault(name, str(value))
-    return gateways
+        candidates.setdefault(name, set()).add(str(value))
+    # If Windows lists multiple distinct gateways for one adapter, do not
+    # arbitrarily pick one and silently configure the wrong router.
+    return {name: next(iter(values)) for name, values in candidates.items()
+            if len(values) == 1}
 
 
 def adapters_with_gateways(adapters: list[dict[str, Any]]) -> list[dict[str, Any]]:
