@@ -67,6 +67,20 @@ class OpenWrtConnectorTests(unittest.TestCase):
             with self.assertRaises(ConnectionError):
                 read_associated_clients(profile())
 
+    def test_ip_neighbor_lookup_failure_does_not_hide_router_association(self):
+        def simulated(_profile, command):
+            if command == "ubus list 'hostapd.*'":
+                return "hostapd.wlan0"
+            if command == "ip -4 neigh show":
+                raise ConnectionError("Router neighbor service unavailable")
+            if command == "ubus call hostapd.wlan0 get_clients":
+                return '{"clients":{"8a:6c:fd:f1:fc:84":{"assoc":true}}}'
+            raise AssertionError(command)
+        with patch("netguard.openwrt.router_command", side_effect=simulated):
+            stations = read_associated_clients(profile())
+        self.assertEqual(len(stations), 1)
+        self.assertIsNone(stations[0]["ip"])
+
     def test_complete_ap_response_read_directly_via_router(self):
         commands = []
         def mock(profile, command):
