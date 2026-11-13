@@ -145,11 +145,15 @@ def register_routes(app):
     @login_required
     def devices_page():
         state = _overview(app)
+        scope = request.args.get("scope", "latest")
+        if scope not in {"latest", "all"}:
+            abort(400, "Unsupported device scope.")
+        latest = [d for d in state["devices"] if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
         return render_template(
-            "devices.html", **state, active_page="devices", title="All devices",
-            records=state["devices"], heading="Device inventory",
-            description="Every device previously discovered on this network. Live evidence is shown separately.",
-            view="all",
+            "devices.html", **state, active_page="devices",
+            title="Devices", records=latest if scope == "latest" else state["devices"],
+            heading="Devices", description="Last scan results and saved inventory.",
+            view=scope,
         )
 
     @app.get("/unknown")
@@ -315,11 +319,13 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "unknown", "trusted", "preview"}:
+        if view not in {"all", "latest", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app)
         rows = state["devices"]
-        if view == "unknown":
+        if view == "latest":
+            rows = [d for d in rows if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
+        elif view == "unknown":
             rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
         elif view == "trusted":
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]

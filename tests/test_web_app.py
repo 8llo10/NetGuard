@@ -140,6 +140,8 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(items[0]["trust_status"], "UNKNOWN")
             self.assertEqual(len(recent_alerts(con)), 1)
         self.assertIn(b"Test Laptop", self.client.get("/unknown").data)
+        self.assertIn(b"Test Laptop", self.client.get("/devices").data)
+        self.assertIn(b"Test Laptop", self.client.get("/devices?scope=all").data)
         self.assertIn(b"Test Laptop", self.client.get("/alerts").data)
         self.assertIn(b"#2", self.client.get("/history").data)
 
@@ -196,10 +198,31 @@ class WebIntegrationTests(unittest.TestCase):
         unknown = self.client.get("/api/device-rows?view=unknown")
         trusted = self.client.get("/api/device-rows?view=trusted")
         self.assertIn(b"02:00:00:00:00:44", unknown.data)
+        self.assertIn(b"02:00:00:00:00:44", self.client.get("/api/device-rows?view=latest").data)
         self.assertNotIn(b"02:00:00:00:00:44", trusted.data)
         preview = self.client.get("/api/device-rows?view=preview")
         self.assertIn(b"02:00:00:00:00:44", preview.data)
         self.assertEqual(self.client.get("/api/device-rows?view=invalid").status_code, 400)
+
+    def test_seen_last_scan_scope_keeps_history_separate(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [
+                {"ip": "192.168.68.33", "mac": "02:00:00:00:00:33", "device_name": "OldPhone"},
+            ])
+            ingest_scan(con, "192.168.68.0/24", [
+                {"ip": "192.168.68.44", "mac": "02:00:00:00:00:44", "device_name": "NewPhone"},
+            ])
+        latest = self.client.get("/devices")
+        saved = self.client.get("/devices?scope=all")
+        self.assertIn(b"NewPhone", latest.data)
+        self.assertNotIn(b"OldPhone", latest.data)
+        self.assertIn(b"OldPhone", saved.data)
+        self.assertIn(b"NewPhone", saved.data)
+        self.assertEqual(self.client.get("/devices?scope=wrong").status_code, 400)
+        self.assertNotIn(b"OldPhone", self.client.get("/api/device-rows?view=latest").data)
 
     def test_status_provides_scan_timestamp(self):
         self.login()

@@ -60,6 +60,30 @@
   let fetching = false;
   let fragmentFetching = false;
   let lastReportedError = "";
+  let initialAlertCount = null;
+  let alertNetwork = null;
+  function notifySecurityEvent(delta) {
+    const root = document.querySelector(".page-wrap");
+    if (!root || delta <= 0) return;
+    root.querySelector(".ng-new-alert")?.remove();
+    const box = document.createElement("div");
+    box.className = "ng-new-alert";
+    box.setAttribute("role", "alert");
+    const text = document.createElement("span");
+    text.textContent = delta === 1
+      ? "New network alert detected."
+      : delta + " new network alerts detected.";
+    const link = document.createElement("a");
+    link.href = "/alerts";
+    link.textContent = "Review alerts";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss alert");
+    close.textContent = "×";
+    close.addEventListener("click", () => box.remove());
+    box.append(text, link, close);
+    root.prepend(box);
+  }
 
   function updateAge() {
     document.querySelectorAll("[data-time-utc]").forEach((element) => {
@@ -140,6 +164,15 @@
       if (!response.ok) throw new Error("Status unavailable");
       const data = await response.json();
       const scan = data.scan || {};
+      if (alertNetwork !== data.network) {
+        alertNetwork = data.network;
+        initialAlertCount = null;
+      }
+      const totalAlerts = Number(data.alert_count || 0);
+      if (initialAlertCount !== null && totalAlerts > initialAlertCount) {
+        notifySecurityEvent(totalAlerts - initialAlertCount);
+      }
+      initialAlertCount = totalAlerts;
       const busy = Boolean(scan.running);
       const active = Boolean(scan.monitor_enabled);
       const since = scan.last_finished_utc
@@ -189,7 +222,8 @@
       const total = document.querySelector("[data-view-count]");
       if (total) {
         const view = total.dataset.viewCount;
-        const number = view === "unknown" ? data.unknown_count
+        const number = view === "latest" ? data.observed_count
+          : view === "unknown" ? data.unknown_count
           : view === "trusted" ? data.trusted_count : data.inventory_count;
         total.textContent = number + " devices";
       }

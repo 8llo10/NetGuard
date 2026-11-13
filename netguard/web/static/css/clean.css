@@ -139,3 +139,11 @@
  .ng-settings-list{padding:15px}
  .ng-network-edit{margin-left:0}
 }
+
+/* Clear scan scope and non-intrusive in-app unknown-device alerts. */
+.ng-scope{display:inline-flex;gap:3px;align-items:center;border:1px solid #eee4e9;border-radius:10px;background:#fbf8fa;padding:3px}
+.ng-scope a{padding:8px 11px;font-size:11px;color:#837080;font-weight:700;border-radius:7px;white-space:nowrap}
+.ng-scope .is-active{background:#fff;color:#70374f;box-shadow:0 1px 5px #44203612}
+.ng-new-alert{display:flex;align-items:center;gap:14px;background:#fef5f7;border:1px solid #e8bacb;border-radius:12px;padding:13px 15px;margin-bottom:15px;color:#742d4c;font-size:12px;font-weight:700}
+.ng-new-alert span{flex:1}.ng-new-alert a{color:#70374f;text-decoration:underline;font-weight:750}.ng-new-alert button{background:transparent;border:0;color:#754359;font-size:22px;line-height:1}
+@media(max-width:900px){.ng-toolbar{flex-wrap:wrap}.ng-toolbar-note{display:none}.ng-scope{width:100%;justify-content:center}.ng-scope a{flex:1;text-align:center}}

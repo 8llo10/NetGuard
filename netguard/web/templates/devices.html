@@ -3,14 +3,20 @@
 {% block content %}
 <header class="ng-heading ng-heading--compact">
   <div><span class="eyebrow">DEVICES</span><h1>{{ heading }}</h1>
-  <p>Devices detected on {{ router.name if router else 'this network' }}.</p></div>
+  <p>{{ router.name if router else 'No network configured' }} · ARP observations, not confirmed Wi-Fi connection state.</p></div>
   <span class="count-chip" data-view-count="{{ view }}">{{ records|length }} devices</span>
 </header>
 <section class="ng-card ng-table-panel">
   <div class="ng-toolbar">
+    {% if active_page == "devices" %}
+    <nav class="ng-scope" aria-label="Device list scope">
+      <a href="{{ url_for('devices_page') }}" class="{{ 'is-active' if view == 'latest' }}">Seen last scan</a>
+      <a href="{{ url_for('devices_page', scope='all') }}" class="{{ 'is-active' if view == 'all' }}">Saved inventory</a>
+    </nav>
+    {% endif %}
     <label class="ng-search">{{ icon('search') }}<span class="sr-only">Find a device</span>
       <input type="search" placeholder="Search name, IP or MAC" data-table-search autocomplete="off"></label>
-    <div class="ng-toolbar-note">Presence is based on the latest ARP scan.</div>
+    <div class="ng-toolbar-note">Last scan evidence only</div>
   </div>
   <div class="table-scroll">
     <table class="ng-table" data-filter-table>

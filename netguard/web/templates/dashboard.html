@@ -8,7 +8,7 @@
 </header>
 
 <section class="ng-stats" aria-label="Current network summary">
-  <a href="{{ url_for('devices_page') }}" class="ng-stat"><span>Known devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong><small>Saved in inventory</small></a>
+  <a href="{{ url_for('devices_page', scope='all') }}" class="ng-stat"><span>Known devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong><small>Saved in inventory</small></a>
   <a href="{{ url_for('devices_page') }}" class="ng-stat"><span>Seen last scan</span><strong data-stat="observed_count">{{ latest_seen_count }}</strong><small>ARP responses</small></a>
   <a href="{{ url_for('unknown_page') }}" class="ng-stat ng-stat--attention"><span>Needs review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><small>Unapproved</small></a>
   <a href="{{ url_for('trusted_page') }}" class="ng-stat"><span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong><small>Approved devices</small></a>
