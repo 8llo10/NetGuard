@@ -81,3 +81,23 @@ A locally administered MAC may be an iPhone/Android private address, virtual ada
 ## Real physical acceptance workflow
 
 After launching locally, use **Real network lab** at `/lab` to record up to eight manual real-network checks and link each scan-dependent pass to a valid persisted scan in the active network's SQLite database. No PASS is generated automatically, and stored results are explicitly operator-attested, not a machine verification that a physical phone joined or left Wi-Fi. Export a safe acceptance CSV without device identifiers; keep real screenshots private and separately reviewed.
+
+## Continuous scanning and local data management
+
+**Live means repeated real ARP discovery, not fabricated network events.** When launched with `scripts/start-netguard.bat`, the local server automatically monitors the **selected configured private LAN** approximately every 10 seconds. You do not need to keep the browser tab open or keep pressing Scan now. The top status badge is green only after a recent **successful** real scan, and surfaces scan/adapter/Npcap failures instead of pretending to be live. Closing the local Python server, turning off Windows or sleeping the laptop stops scans.
+
+For an *optional*, explicit Windows sign-in autostart (no remote hosting), run PowerShell after setup:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\manage-autostart.ps1
+```
+Type `ENABLE` in the script to opt in. It registers a per-user scheduled task that starts the local server the **next time you sign in**. To uninstall the task:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\manage-autostart.ps1 -Remove
+```
+Type `REMOVE`. Task creation is subject to local Windows policy and permissions. Do not launch `start-netguard.bat` while the scheduled instance is already using port 8765. The monitor scans only the **active** network profile (not all saved profiles simultaneously). No Wi-Fi association/disassociation API is implied.
+
+Under **Networks → Data management**, an authenticated administrator can:
+- **Clear selected network records:** deletes that network's saved devices, trusted status/verification, scan history, unknown alerts and lab records. Its network configuration stays, so the next automatic sweep may immediately rediscover devices.
+- **Delete all network data:** deletes every saved network profile and clears all local router inventory data, alerts, scan evidence and lab records. Monitoring remains scheduled but has no active network to scan until a new authorized profile is created.
+
+Both actions require an exact typed confirmation and the current administrator password, and are protected by CSRF and a scanner maintenance lock. Neither action erases the administrator login or application secret; separately imported JSON files are not deleted. SQLite schema-only empty database files may remain, but all rows of network evidence are cleared. No data is actually deleted until the administrator invokes and confirms the action.

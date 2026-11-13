@@ -82,3 +82,15 @@ Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab s
 - [x] Export a sanitized acceptance CSV without MAC/IP or free-form notes
 - [ ] Mark LAB-01 through LAB-08 only after completing genuine tests with real phones/router
 - [ ] Attach redacted screenshots of final app and local operator checklist to submission
+
+## Continuous monitoring and reset
+- [x] Actual local background ARP loop starts automatically with the supported Windows launch script
+- [x] Monitoring remains scheduled with closed browser while server is running, at ~10-second intervals
+- [x] Scans, profile changes and resets serialized to prevent re-populated evidence during deletion
+- [x] UI differentiates last successful scan, error, unavailable network and scheduled monitoring
+- [x] Reset selected network's devices, trust decisions, alerts, observations, scans and lab record
+- [x] Reset all configured network profiles and all local network evidence; preserve admin login
+- [x] Password, exact confirmation, CSRF and authenticated endpoints required for both reset scopes
+- [x] Optional Windows autostart task script, never automatically installed
+- [ ] Real physical-router proof that continuous scans succeed unattended and recover from Wi-Fi loss
+- [ ] Real Windows login autostart test (when user explicitly enables it)

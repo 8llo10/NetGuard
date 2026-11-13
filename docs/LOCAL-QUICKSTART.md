@@ -142,3 +142,11 @@ Open **Real network lab** from the left navigation after signing into the local 
 - Capture genuine screens of the local lab, devices, Alerts and Networks after testing; review the evidence with the client/supervisor. Exporting a CSV or manually marking all eight PASS does not constitute independent verification.
 
 Path: `http://127.0.0.1:8765/lab`. First run the actual local server, not a cloud preview.
+
+## Continuous live scanner, honest status and safe erasure
+
+Use `scripts/start-netguard.bat`: the local Python server starts the background monitor automatically, even if the browser is closed. A configured active profile is scanned approximately every 10 seconds while Windows is awake and the server process continues running. Adding or switching a network during monitoring triggers an immediate rapid scan. Scans hold a lock around the entire ARP-to-SQLite transaction; editing network settings or deleting evidence waits for a scan to finish and temporarily blocks new scans. The status badge reports actual last successful scan time, scanning errors or awaiting first success (not merely the existence of a timer).
+
+To start automatically at **Windows user login**, the optional `scripts/manage-autostart.ps1` registers an interactive per-user Scheduled Task *only after typing ENABLE*. It starts the local `pythonw.exe` on localhost port 8765 at **next sign-in**. Task removal requires `-Remove` plus explicit REMOVE confirmation. It does not run while Windows is asleep, shut down, or user logged out, and does not scan all saved network profiles simultaneously. Note that enterprise Wi-Fi associations and disconnections are not guaranteed by ARP.
+
+In Settings > **Data management**, you can clear selected-network evidence while retaining settings (the monitor will rediscover devices), or delete **all network profiles and evidence** (which leaves the monitor without a scan target). Both require an exact phrase and the administrator's current password; the account stays available for setup after a reset. SQL tables for devices, scans, alerts, observations, verified MACs and operator lab records are cleared under the scanner maintenance lock. Empty SQLite schema files may remain. Separate imported JSON snapshots and the admin identity database are intentionally left untouched.
