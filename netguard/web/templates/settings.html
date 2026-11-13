@@ -10,7 +10,7 @@
   <div class="ng-live-monitor-head">
     <span class="ng-monitor-icon">{{ icon('scan') }}</span>
     <div><h2>Continuous network monitoring</h2>
-      <p>Automatic local ARP checks run approximately every {{ scan_state.monitor_interval_seconds or 10 }} seconds while the NetGuard server is running. Closing the browser does not stop scanning; closing the server or sleeping the PC does.</p>
+      <p>Automatic local network checks run approximately every {{ scan_state.monitor_interval_seconds or 10 }} seconds while the NetGuard server is running.{% if profiles and profiles[0].mode == 'openwrt_ssh' %} This network also reads OpenWrt hostapd associations and listens for router events over SSH.{% endif %} Closing the browser does not stop scanning; closing the server or sleeping the PC does.</p>
     </div>
     <span class="ng-monitor-mode" id="monitor-settings-mode">
       {% if not profiles %}No network

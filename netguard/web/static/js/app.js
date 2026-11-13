@@ -375,15 +375,24 @@
         : null;
       const evidenceFresh = successAge !== null && Number.isFinite(successAge)
         && successAge >= 0 && successAge < Math.max(35, Number(scan.monitor_interval_seconds || 10) * 3);
+      const isRouterMode = data.router_mode === "openwrt_ssh";
+      const routerSuccessAge = scan.last_router_success_utc
+        ? (Date.now() - Date.parse(scan.last_router_success_utc)) / 1000 : null;
+      const routerFresh = Number.isFinite(routerSuccessAge)
+        && routerSuccessAge >= 0 && routerSuccessAge < 40
+        && !scan.router_error;
       const monitorHealthy = configured && active && !scan.last_error
-        && (busy || evidenceFresh);
+        && (busy || evidenceFresh) && (!isRouterMode || routerFresh);
       if (badge) badge.classList.toggle("live-badge--stale", !monitorHealthy);
       if (liveLabel) {
         liveLabel.textContent = !configured ? "No network"
           : scan.reset_in_progress ? "Resetting data"
+          : isRouterMode && scan.router_error ? "OpenWrt unavailable"
           : scan.last_error ? "Scan error"
           : busy ? "Scanning..."
+          : isRouterMode && routerFresh ? "Wi-Fi · " + Math.round(routerSuccessAge) + "s ago"
           : monitorHealthy ? "Live · " + Math.max(0,Math.round(successAge)) + "s ago"
+          : isRouterMode ? "Waiting for router" 
           : active ? "Waiting for successful scan" : "Manual mode";
       }
       if (monitor) monitor.textContent = !configured ? "Choose a network"

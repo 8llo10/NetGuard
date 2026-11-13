@@ -594,6 +594,7 @@ def register_routes(app):
             "scan": scan_state,
             "monitor_configured": state["router"] is not None,
             "monitor_running": bool(state["router"] and scan_state["monitor_enabled"]),
+            "router_mode": state["router"]["mode"] if state["router"] else None,
             "last_scan": state["last_scan"],
             "observed_count": state["latest_seen_count"],
             "inventory_count": len(state["devices"]),
@@ -602,5 +603,7 @@ def register_routes(app):
             "alert_count": state["alert_count"],
             "latest_scan_time": state["last_scan"]["scanned_at_utc"] if state["last_scan"] else None,
             "network": state["router"]["network"] if state["router"] else None,
-            "coverage": "PARTIAL_ARP_OR_IMPORTED_SNAPSHOT",
+            "coverage": ("OPENWRT_AP_HOSTAPD_PLUS_PARTIAL_ARP"
+                         if state["router"] and state["router"]["mode"] == "openwrt_ssh"
+                         else "PARTIAL_ARP_OR_IMPORTED_SNAPSHOT"),
         })

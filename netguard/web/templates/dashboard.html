@@ -28,6 +28,15 @@
   </div>
 </section>
 
+{% if router and router.mode == 'openwrt_ssh' %}
+<a class="ng-wifi-quicklink" href="{{ url_for('wifi_page') }}">
+  <span>{{ icon('router') }} OpenWrt direct Wi-Fi</span>
+  <strong>{{ scan_state.router_station_count if scan_state.router_station_count is not none else '—' }} associated stations</strong>
+  <small>{{ 'Last router read: ' ~ scan_state.last_router_success_utc if scan_state.last_router_success_utc else 'Awaiting first successful router connection' }}</small>
+  {{ icon('arrow-right') }}
+</a>
+{% endif %}
+
 <section class="ng-content-grid" aria-label="Network activity">
   <article class="ng-surface ng-surface--devices">
     <header class="ng-surface-head">
