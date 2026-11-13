@@ -4,7 +4,7 @@ These five diagrams document **the implemented local Flask MVP**, not hypothetic
 
 ## 1. Network Topology Diagram
 
-\`\`\`mermaid
+```mermaid
 flowchart TB
     R["Authorized Wi-Fi router / test hotspot"]
     L["NetGuard local PC: Python + Scapy + Flask"]
@@ -16,13 +16,13 @@ flowchart TB
     R --- P2
     R --- P3
     B["Browser: 127.0.0.1:8765"] --> L
-\`\`\`
+```
 
 **Coverage:** Scapy discovers *responding* local broadcast-domain devices. VLANs, guest Wi-Fi isolation or privacy controls may prevent complete discovery. Physical Wi-Fi clients need a real AP, such as a compatible Windows Mobile Hotspot or a dedicated test router.
 
 ## 2. System Architecture Diagram
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A["Web browser"] -->|"HTTP locally / HTTPS behind production proxy"| F["Flask routes + session / CSRF"]
     F --> M["Scan Manager / background monitor"]
@@ -34,13 +34,13 @@ flowchart TD
     F <--> D
     F <--> P["Network/router profiles SQLite"]
     A <-->|"Rendered HTML + JSON status"| F
-\`\`\`
+```
 
 **Note:** A router brand entered in Settings is metadata only; live vendor API connectors are not implemented in this MVP.
 
 ## 3. Flowchart — Discovery and Alert Process
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A([Start monitor / Run scan]) --> B{Authorized network profile?}
     B -- No --> X["Show configuration guidance"]
@@ -55,13 +55,13 @@ flowchart TD
     I --> J
     J --> K["Update Dashboard + Devices + Alerts + History"]
     K --> L([Done])
-\`\`\`
+```
 
 **Warning:** A new MAC can be a rotating private address rather than a truly new physical device.
 
 ## 4. Use Case Diagram
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
     U["Administrator"]
     subgraph "NetGuard Web Application"
@@ -82,11 +82,11 @@ flowchart LR
     U --> T
     U --> A
     U --> H
-\`\`\`
+```
 
 ## 5. ER Diagram — Local SQLite Storage
 
-\`\`\`mermaid
+```mermaid
 erDiagram
     USERS {
       INTEGER id PK
@@ -150,11 +150,11 @@ erDiagram
     DEVICES ||--o{ OBSERVATIONS : appears_in
     SCANS ||--o{ ALERTS : triggers
     DEVICES ||--o{ ALERTS : concerning
-\`\`\`
+```
 
 ### Storage nuance
 
-\`USERS\` is stored in \`results/web_auth.sqlite3\`, profiles in \`results/router_profiles.sqlite3\`, and devices/scans/observations/alerts in a **separate** \`results/router_<id>.sqlite3\` per active network profile. The conceptual ER relationships are scoped *inside the inventory database*, not SQL foreign keys across independent files. There is only a single local administrator scope in the MVP, not real enterprise multi-tenant access control.
+`USERS` is stored in `results/web_auth.sqlite3`, profiles in `results/router_profiles.sqlite3`, and devices/scans/observations/alerts in a **separate** `results/router_<id>.sqlite3` per active network profile. The conceptual ER relationships are scoped *inside the inventory database*, not SQL foreign keys across independent files. There is only a single local administrator scope in the MVP, not real enterprise multi-tenant access control.
 
 ## Evidence needed to complete the project report
 
