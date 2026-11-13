@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import threading
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -35,6 +35,10 @@ class ScanManager:
     def __init__(self, app):
         self.app = app
         self._state_lock = threading.Lock()
+        self._scan_lock = threading.Lock()
+        self._maintenance = False
+        self._last_attempt: str | None = None
+        self._last_success: str | None = None
         self._running = False
         self._last_error: str | None = None
         self._last_finished: str | None = None
@@ -51,6 +55,9 @@ class ScanManager:
                 "last_error": self._last_error,
                 "last_finished_utc": self._last_finished,
                 "last_scan_id": self._last_scan_id,
+                "last_attempt_utc": self._last_attempt,
+                "last_success_utc": self._last_success,
+                "reset_in_progress": self._maintenance,
                 "monitor_enabled": self.monitor_enabled,
                 "monitor_interval_seconds": self.interval_seconds,
             }
@@ -99,17 +106,25 @@ class ScanManager:
 
     def start_scan(self, *, rapid: bool = False) -> bool:
         with self._state_lock:
-            if self._running:
+            if self._running or self._maintenance:
                 return False
             self._running = True
+            self._last_attempt = utc_stamp()
             self._last_error = None
 
         def worker():
             try:
-                result = self.scan_once(rapid=rapid)
-                with self._state_lock:
-                    self._last_scan_id = result["scan_id"]
-                    self._last_finished = result["at_utc"]
+                # Hold an exclusive lock during the entire scan/write. A reset
+                # cannot race with a live database insert.
+                with self._scan_lock:
+                    with self._state_lock:
+                        if self._maintenance:
+                            return
+                    result = self.scan_once(rapid=rapid)
+                    with self._state_lock:
+                        self._last_scan_id = result["scan_id"]
+                        self._last_finished = result["at_utc"]
+                        self._last_success = result["at_utc"]
             except Exception as exc:
                 with self._state_lock:
                     self._last_error = f"{type(exc).__name__}: {exc}"
@@ -121,6 +136,29 @@ class ScanManager:
 
         threading.Thread(target=worker, name="netguard-scan", daemon=True).start()
         return True
+
+    @contextmanager
+    def maintenance(self):
+        """Prevent monitor workers from writing while an administrator resets data.
+
+        A worker already inside scan_once completes before the reset starts.
+        Pending workers skip instead of repopulating deleted records.
+        """
+        with self._state_lock:
+            if self._maintenance:
+                raise RuntimeError("A data reset is already in progress.")
+            self._maintenance = True
+        try:
+            with self._scan_lock:
+                yield
+                with self._state_lock:
+                    self._last_scan_id = None
+                    self._last_finished = None
+                    self._last_success = None
+                    self._last_error = None
+        finally:
+            with self._state_lock:
+                self._maintenance = False
 
     def start_monitor(self, interval_seconds: int = 10) -> None:
         if self._monitor_thread is not None:
