@@ -305,6 +305,26 @@ def register_routes(app):
               "success" if started else "info")
         return redirect(url_for("dashboard"))
 
+    @app.get("/api/device-rows")
+    @login_required
+    def api_device_rows():
+        """Server-rendered row fragment, only on new completed scans.
+
+        Browser requests status each second, but never overwrites an open
+        approval form or active search. This endpoint returns database rows
+        with Jinja escaping and CSRF-protected action forms.
+        """
+        view = request.args.get("view", "all")
+        if view not in {"all", "unknown", "trusted"}:
+            abort(400, "Unsupported device view.")
+        state = _overview(app)
+        rows = state["devices"]
+        if view == "unknown":
+            rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
+        elif view == "trusted":
+            rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
+        return render_template("partials/device_rows.html", records=rows)
+
     @app.get("/api/status")
     @login_required
     def api_status():
@@ -317,5 +337,7 @@ def register_routes(app):
             "unknown_count": state["unknown_count"],
             "trusted_count": state["trusted_count"],
             "alert_count": state["alert_count"],
+            "latest_scan_time": state["last_scan"]["scanned_at_utc"] if state["last_scan"] else None,
+            "network": state["router"]["network"] if state["router"] else None,
             "coverage": "PARTIAL_ARP_OR_IMPORTED_SNAPSHOT",
         })
