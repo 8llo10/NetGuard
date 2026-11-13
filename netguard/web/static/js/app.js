@@ -48,6 +48,33 @@
   };
   search?.addEventListener("input", applyFilter);
 
+  // Alert filters affect real, database-backed rows only.
+  const eventFilterButtons = document.querySelectorAll("[data-event-filter]");
+  let selectedEventFilter = "all";
+  const applyEventFilter = () => {
+    let visible = 0;
+    document.querySelectorAll(".ng-event-row").forEach((row) => {
+      const match = selectedEventFilter === "all"
+        || row.dataset.eventType === selectedEventFilter;
+      row.hidden = !match;
+      if (match) visible++;
+    });
+    const none = document.querySelector("[data-no-events]");
+    if (none) none.hidden = visible !== 0 ||
+      !document.querySelector(".ng-event-row");
+  };
+  eventFilterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedEventFilter = button.dataset.eventFilter || "all";
+      eventFilterButtons.forEach((node) => {
+        const active = node === button;
+        node.classList.toggle("is-active", active);
+        node.setAttribute("aria-pressed", String(active));
+      });
+      applyEventFilter();
+    });
+  });
+
   if (!shell) return;
 
   const page = document.body.dataset.page || "";
@@ -56,6 +83,7 @@
   const monitor = document.getElementById("monitor-state");
   const scanButtons = document.querySelectorAll("[data-scan-trigger]");
   const liveRows = document.getElementById("live-rows");
+  const recentEvents = document.getElementById("dashboard-events");
   let displayedScanId = document.body.dataset.scanId || "";
   let fetching = false;
   let fragmentFetching = false;
@@ -102,7 +130,7 @@
 
   function editing() {
     return page === "settings"
-      || Boolean(document.querySelector(".review-details[open], .review-form:focus-within"))
+      || Boolean(document.querySelector(".review-details[open], .ng-device-details[open], .review-form:focus-within"))
       || Boolean(document.querySelector("form.settings-form:focus-within"));
   }
 
@@ -132,11 +160,25 @@
         liveRows.innerHTML = responseText;
         applyFilter();
         updateAge();
+        if (recentEvents) {
+          const eventsResponse = await fetch("/api/recent-events", {
+            credentials: "same-origin", cache: "no-store",
+            headers: { Accept: "text/html" },
+          });
+          if (eventsResponse.ok) {
+            recentEvents.innerHTML = await eventsResponse.text();
+            updateAge();
+          }
+        }
       } else {
         const doc = new DOMParser().parseFromString(responseText, "text/html");
         const next = doc.querySelector(".ng-dynamic");
         const current = document.querySelector(".ng-dynamic");
-        if (next && current) current.innerHTML = next.innerHTML;
+        if (next && current) {
+          current.innerHTML = next.innerHTML;
+          applyEventFilter();
+          updateAge();
+        }
       }
       displayedScanId = currentScan;
       document.body.dataset.scanId = currentScan;
@@ -164,6 +206,9 @@
       if (!response.ok) throw new Error("Status unavailable");
       const data = await response.json();
       const scan = data.scan || {};
+      const pulse = document.querySelector(".ng-command-pulse");
+      if (pulse) pulse.classList.toggle("ng-command-pulse--idle",
+        !scan.monitor_enabled || Boolean(scan.last_error));
       if (alertNetwork !== data.network) {
         alertNetwork = data.network;
         initialAlertCount = null;

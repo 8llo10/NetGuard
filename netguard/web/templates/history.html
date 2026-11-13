@@ -9,7 +9,7 @@
       <tbody class="ng-dynamic">
       {% for scan in history %}
       <tr><td data-label="Scan"><strong class="mono">#{{ scan.id }}</strong></td>
-        <td data-label="Time"><time data-time-utc="{{ scan.scanned_at_utc }}">{{ scan.scanned_at_utc | replace('T',' ') }}</time></td>
+        <td data-label="Time"><time datetime="{{ scan.scanned_at_utc }}">{{ scan.scanned_at_utc | replace('T',' ') }}</time></td>
         <td data-label="Network" class="mono">{{ scan.network }}</td>
         <td data-label="ARP">{{ scan.arp_count }}</td>
         <td data-label="Observed"><span class="ng-result-count">{{ scan.observed_count }}</span></td>

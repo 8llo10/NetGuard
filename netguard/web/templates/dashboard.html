@@ -12,7 +12,7 @@
 
 <section class="ng-command" aria-label="Network status">
   <div class="ng-command-primary">
-    <span class="ng-command-tag"><span class="ng-command-pulse"></span> NETWORK DISCOVERY</span>
+    <span class="ng-command-tag"><span class="ng-command-pulse {% if not scan_state.monitor_enabled %}ng-command-pulse--idle{% endif %}"></span> NETWORK DISCOVERY</span>
     <div class="ng-command-reading"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>devices responded<br>to the last scan</span></div>
     <div class="ng-command-bottom">
       <span id="monitor-state">{% if scan_state.monitor_enabled %}Automatic scanning{% else %}Manual mode{% endif %}</span>
