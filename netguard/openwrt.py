@@ -191,4 +191,4 @@ def parse_hostapd_event(line: str) -> dict | None:
 def event_stream_command(profile: dict) -> list[str]:
     # Remote command prints only newly received events. No user-supplied shell
     # input. The caller launches with Popen and reads stream while monitored.
-    return ssh_args(profile, "logread -f -n 0")
+    return ssh_args(profile, "logread -f -l 0")

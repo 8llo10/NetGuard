@@ -32,7 +32,7 @@ class OpenWrtConnectorTests(unittest.TestCase):
         self.assertIn("PasswordAuthentication=no", argv)
         self.assertIn("root@192.168.68.1", argv)
         self.assertNotIn("StrictHostKeyChecking=no", argv)
-        self.assertIn("logread -f -n 0", event_stream_command(profile()))
+        self.assertIn("logread -f -l 0", event_stream_command(profile()))
         with self.assertRaises(ValueError):
             validate_openwrt_profile(profile(ssh_user="root; reboot"))
         with self.assertRaises(ValueError):

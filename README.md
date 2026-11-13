@@ -109,7 +109,7 @@ NetGuard now has an **OpenWrt hostapd over SSH** connector, separate from its ge
 - `ubus list 'hostapd.*'` discovers the router's actual AP objects.
 - `ubus call hostapd.<interface> get_clients` reads **currently associated Wi-Fi MACs directly from the AP**, even without DHCP or an ARP reply.
 - `ip -4 neigh show` supplies an IP only when the router actually has an in-subnet neighbor mapping. A station without an IP is displayed with **IP not reported**, not a fake value.
-- A separate, read-only `logread -f -n 0` SSH stream processes actual `AP-STA-CONNECTED` and `AP-STA-DISCONNECTED` events. Event timestamps are when **NetGuard received** the AP log, not a fabricated exact router time.
+- A separate, read-only `logread -f -l 0` SSH stream processes actual `AP-STA-CONNECTED` and `AP-STA-DISCONNECTED` events. Event timestamps are when **NetGuard received** the AP log, not a fabricated exact router time.
 - If the event stream is unavailable, successful complete hostapd snapshots are compared periodically. Such join/leave rows are labelled **change inferred between successful AP snapshots**, never precise real-time events.
 - Failed SSH reads never mark stations disconnected. After an error, Live Wi-Fi visibly marks last known records as stale.
 - Each network keeps separate `wifi_stations` and `wifi_events` SQLite data, and **Data management** clears these alongside existing scan records.
