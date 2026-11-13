@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+import subprocess
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +13,8 @@ from netguard.inventory import connect, ingest_scan
 from netguard.profiles import active_profile, open_profiles
 from netguard.router_snapshot import load_router_snapshot
 from netguard.network import scan_adapter, scapy_interface
+from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
+from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
 
 def active_router(app) -> dict | None:
@@ -39,6 +42,14 @@ class ScanManager:
         self._maintenance = False
         self._last_attempt: str | None = None
         self._last_success: str | None = None
+        self._router_baselines: set[int] = set()
+        self._last_router_success: str | None = None
+        self._router_station_count: int | None = None
+        self._router_error: str | None = None
+        self._event_thread: threading.Thread | None = None
+        self._event_proc: subprocess.Popen | None = None
+        self._event_signature: tuple | None = None
+        self._event_stream_connected = False
         self._running = False
         self._last_error: str | None = None
         self._last_finished: str | None = None
@@ -58,6 +69,10 @@ class ScanManager:
                 "last_attempt_utc": self._last_attempt,
                 "last_success_utc": self._last_success,
                 "reset_in_progress": self._maintenance,
+                "last_router_success_utc": self._last_router_success,
+                "router_station_count": self._router_station_count,
+                "router_error": self._router_error,
+                "router_event_stream_connected": self._event_stream_connected,
                 "monitor_enabled": self.monitor_enabled,
                 "monitor_interval_seconds": self.interval_seconds,
             }
@@ -70,12 +85,21 @@ class ScanManager:
         subnet = validate_network(router["network"])
         if str(subnet) != router["network"]:
             raise ValueError("Invalid configured subnet.")
+        router_stations = None
         if router["mode"] == "snapshot":
             path = router["snapshot_path"]
             if not path:
                 raise ValueError("Router snapshot path is not configured.")
             # A snapshot is imported evidence, never an automatic live API.
             router_clients = load_router_snapshot(path, str(subnet))
+        elif router["mode"] == "openwrt_ssh":
+            # These are actual hostapd associated Wi-Fi stations. A client
+            # may have no IP yet; never invent one to fit the ARP inventory.
+            router_stations = read_associated_clients(router)
+            router_clients = [
+                {"ip": item["ip"], "mac": item["mac"]}
+                for item in router_stations if item["ip"]
+            ]
         else:
             router_clients = []
 
@@ -87,8 +111,18 @@ class ScanManager:
         # independent and happens once per second.
         passes = 1 if rapid else int(self.app.config["SCAN_PASSES"])
         timeout = min(1.5, float(self.app.config["SCAN_TIMEOUT"])) if rapid else float(self.app.config["SCAN_TIMEOUT"])
-        found = discover(subnet, selected_iface, timeout, passes)
-        arp_devices = enrich_devices(found, labels={})
+        if router["mode"] == "openwrt_ssh":
+            # hostapd can list an associated phone even if Npcap/ARP fails.
+            # Do not misreport this as an SSH or router failure.
+            try:
+                found = discover(subnet, selected_iface, timeout, passes)
+                arp_devices = enrich_devices(found, labels={})
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.app.logger.warning("ARP unavailable; keeping real OpenWrt association evidence: %s", exc)
+                arp_devices = []
+        else:
+            found = discover(subnet, selected_iface, timeout, passes)
+            arp_devices = enrich_devices(found, labels={})
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
@@ -97,6 +131,16 @@ class ScanManager:
             new_alerts = con.execute(
                 "SELECT COUNT(*) FROM alerts WHERE scan_id=?", (scan_id,)
             ).fetchone()[0]
+            if router_stations is not None:
+                baseline = int(router["id"]) not in self._router_baselines
+                station_stats = record_snapshot(
+                    con, router_stations, baseline=baseline, subnet=str(subnet)
+                )
+                self._router_baselines.add(int(router["id"]))
+                with self._state_lock:
+                    self._last_router_success = utc_stamp()
+                    self._router_station_count = station_stats["associated_count"]
+                    self._router_error = None
         return {
             "scan_id": scan_id, "arp_count": len(arp_devices),
             "router_snapshot_count": len(router_clients),
@@ -129,6 +173,11 @@ class ScanManager:
                 with self._state_lock:
                     self._last_error = f"{type(exc).__name__}: {exc}"
                     self._last_finished = utc_stamp()
+                    router = active_router(self.app)
+                    if router and router["mode"] == "openwrt_ssh":
+                        self._router_error = "OpenWrt connection or AP snapshot failed"
+                        self._last_router_success = None
+                        self._router_station_count = None
                 self.app.logger.exception("Network scan failed")
             finally:
                 with self._state_lock:
@@ -156,6 +205,10 @@ class ScanManager:
                     self._last_finished = None
                     self._last_success = None
                     self._last_error = None
+                    self._router_baselines.clear()
+                    self._last_router_success = None
+                    self._router_station_count = None
+                    self._router_error = None
         finally:
             with self._state_lock:
                 self._maintenance = False
@@ -171,7 +224,9 @@ class ScanManager:
         def monitor_loop():
             while not self._stop.is_set():
                 try:
-                    if active_router(self.app):
+                    router = active_router(self.app)
+                    self._sync_router_event_listener(router)
+                    if router:
                         self.start_scan(rapid=True)
                 except Exception:
                     self.app.logger.exception("Automatic monitor could not start scan")
@@ -182,6 +237,83 @@ class ScanManager:
         )
         self._monitor_thread.start()
 
+    @staticmethod
+    def _signature(router):
+        if not router or router.get("mode") != "openwrt_ssh":
+            return None
+        return (
+            router["id"], router["gateway"], router.get("ssh_user"),
+            router.get("ssh_port"), router.get("network"), router.get("interface")
+        )
+
+    def _sync_router_event_listener(self, router):
+        signature = self._signature(router)
+        if signature == self._event_signature and self._event_thread and self._event_thread.is_alive():
+            return
+        if self._event_proc and self._event_proc.poll() is None:
+            self._event_proc.terminate()
+        self._event_signature = signature
+        with self._state_lock:
+            self._event_stream_connected = False
+        if signature is None or self._stop.is_set():
+            return
+        self._event_thread = threading.Thread(
+            target=self._listen_hostapd, args=(dict(router), signature),
+            name="netguard-openwrt-events", daemon=True,
+        )
+        self._event_thread.start()
+
+    def _listen_hostapd(self, router, signature):
+        proc = None
+        try:
+            # Never start an unverified SSH connection outside the actual
+            # authorized LAN. Event stream is not a substitute for MAC checks.
+            from netguard.openwrt import validate_openwrt_profile
+            validate_openwrt_profile(router)
+            scan_adapter(validate_network(router["network"]), router.get("interface") or None)
+            proc = subprocess.Popen(
+                event_stream_command(router), stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, encoding="utf-8", errors="replace", bufsize=1,
+            )
+            self._event_proc = proc
+            # A running SSH process is not automatically proof of events:
+            # only parsed hostapd messages are labelled event-sourced.
+            with self._state_lock:
+                self._event_stream_connected = proc.poll() is None
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if self._stop.is_set() or self._event_signature != signature:
+                    break
+                event = parse_hostapd_event(line)
+                if event is None:
+                    continue
+                with self._scan_lock:
+                    with self._state_lock:
+                        if self._maintenance:
+                            continue
+                    active = active_router(self.app)
+                    if self._signature(active) != signature:
+                        break
+                    with closing(connect(str(device_database(self.app, active)))) as con:
+                        record_hostapd_event(con, event)
+        except (OSError, ValueError, ConnectionError):
+            self.app.logger.warning("OpenWrt event stream unavailable; association snapshots remain separate")
+        finally:
+            with self._state_lock:
+                self._event_stream_connected = False
+            if proc:
+                if proc.poll() is None:
+                    proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            if self._event_proc is proc:
+                self._event_proc = None
+
     def stop_monitor(self):
         self._stop.set()
+        if self._event_proc and self._event_proc.poll() is None:
+            self._event_proc.terminate()
         self.monitor_enabled = False
