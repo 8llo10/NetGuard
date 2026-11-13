@@ -72,3 +72,13 @@ Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab s
 - [x] Automated Python tests of gateway selection, preflight and CSV export
 - [ ] Capture the new readiness screen and CSV from a **real** router on an authorized laptop
 - [ ] Verify official AP/router association feed if exact joins/leaves are required
+
+## Operator-managed in-app physical acceptance
+
+- [x] New authenticated Real network lab page with per-network, SQLite-backed status records
+- [x] Eight explicit operator checks; no automatic PASS and no mock-device evidence
+- [x] Link an existing same-network scan ID for a scan-dependent PASS
+- [x] Save who recorded a check and UTC timestamp; allow FAIL / BLOCKED
+- [x] Export a sanitized acceptance CSV without MAC/IP or free-form notes
+- [ ] Mark LAB-01 through LAB-08 only after completing genuine tests with real phones/router
+- [ ] Attach redacted screenshots of final app and local operator checklist to submission

@@ -128,3 +128,17 @@ Selecting a detected Windows adapter now fills **Host IPv4**, **Network CIDR**, 
 7. Export real scan history CSV and collect actual screenshots for final submission.
 
 **Not yet implemented:** an AP/router-specific association-event connector. Without a documented, authorized API and confirmed router model, NetGuard cannot claim exact Wi-Fi join/leave timestamps. ARP remains the live on-LAN discovery source.
+
+## Physical acceptance page (Real network lab)
+
+Open **Real network lab** from the left navigation after signing into the local app. This is an operator-attested acceptance register; no remote live router association API is implied.
+
+- First create/select the real authorized network under Networks and confirm Network readiness. The lab loads data solely from this active network's SQLite file.
+- Four numeric tiles are calculated from actual local data: saved scans, recorded MAC identifiers, first-seen MAC alerts and saved MAC verification records. These counters **do not** imply that every connected phone was detected.
+- For every `LAB-01` through `LAB-08`, open **Record result**, choose NOT RUN / PASS / FAIL / BLOCKED, write a note based on the physical test, and save. A PASS needs at least 8 characters of evidence notes. Device/scan-dependent passes (`LAB-03` to `LAB-07`) also require a valid saved scan **from that network**.
+- A saved scan ID alone cannot prove a real phone matched. The human reviewer must inspect the phone IP/MAC and keep screenshots separately. All records are explicitly marked **operator-recorded**, not automatically passed.
+- Export the CSV from this page to document test ID, test name, operator status, linked scan ID, and recorded UTC time. **Free-form notes and private device identifiers are intentionally omitted from this export.**
+- The lab record is stored per network in its own existing local SQLite inventory file. Switching networks never merges or marks another network's results as passed.
+- Capture genuine screens of the local lab, devices, Alerts and Networks after testing; review the evidence with the client/supervisor. Exporting a CSV or manually marking all eight PASS does not constitute independent verification.
+
+Path: `http://127.0.0.1:8765/lab`. First run the actual local server, not a cloud preview.

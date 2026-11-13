@@ -77,3 +77,7 @@ All user credentials, MAC lists, private scan results and the app secret remain 
 The local MVP now includes a per-network **MAC stability policy**: Off only (default) or Off/Fixed. Before a device is labeled Trusted, the admin must confirm the device's current Wi-Fi MAC, rejoin/check the network after changing privacy mode, and select the verified mode. Review metadata persists in SQLite. Old approved entries lacking this verification are displayed as requiring re-review.
 
 A locally administered MAC may be an iPhone/Android private address, virtual adapter or managed system; NetGuard labels it *possibly private*, never definitively randomized. Rotating addresses cannot be permanently recognized by a single-MAC inventory. **No phone settings are changed remotely**, and the app can't prove Wi-Fi disconnection down to the second using ARP alone. Use a compatible router/controller association feed for that capability.
+
+## Real physical acceptance workflow
+
+After launching locally, use **Real network lab** at `/lab` to record up to eight manual real-network checks and link each scan-dependent pass to a valid persisted scan in the active network's SQLite database. No PASS is generated automatically, and stored results are explicitly operator-attested, not a machine verification that a physical phone joined or left Wi-Fi. Export a safe acceptance CSV without device identifiers; keep real screenshots private and separately reviewed.

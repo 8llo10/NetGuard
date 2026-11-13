@@ -79,3 +79,13 @@ Do not mark an OFF/FIXED checkbox until verified **on the actual phone**. A MAC 
 | LAB-16 | A completed real scan appears in exported Scan History CSV | Authenticated export and matching database timestamp/count (never fabricate rows) |
 
 The readiness panel does **not** independently verify Npcap, ARP capture permissions, router admin access, or Wi-Fi association/disassociation. Check those separately with the physical test devices.
+
+## In-app operator evidence (new)
+
+After completing each stage on the **actual physical network**, open `http://127.0.0.1:8765/lab` and mark the corresponding `LAB-01` through `LAB-08` check with your observed result. Link the relevant stored scan for tests 03–07. The web interface rejects PASS with a missing scan for these stages and refuses IDs from other network profiles. Note that a valid scan is a reference, **not proof of consent, Wi-Fi association or a matched phone MAC**. Keep the screenshots and authorized device-owner notes in a private project folder.
+
+After the test, export both:
+1. Scan History > **Export real scans (CSV)**, reflecting persisted scan counts from SQLite.
+2. Real network lab > **Export record CSV**, reflecting what the signed-in human reviewer stated.
+
+Do not present either CSV as a live device-association table or an independent signed acceptance certificate. If a physical step cannot be demonstrated, mark FAIL or BLOCKED with the reason.
