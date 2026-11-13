@@ -153,7 +153,8 @@ class ResetWebTests(unittest.TestCase):
             "network", "CLEAR NETWORK", "StrongTestPassword#2026").data)
         self.assertEqual(self.client.get("/api/status").json["inventory_count"], 0)
         self.assertTrue(self.client.get("/api/status").json["monitor_configured"])
-        self.assertIsNotNone(verify_user("admin", "StrongTestPassword#2026"))
+        with self.app.app_context():
+            self.assertIsNotNone(verify_user("admin", "StrongTestPassword#2026"))
 
     def test_wipe_all_clears_profiles_and_preserves_admin_account(self):
         self.configure("Home", "192.168.68.0/24", "192.168.68.1")
@@ -166,7 +167,8 @@ class ResetWebTests(unittest.TestCase):
         self.assertIsNone(status["network"])
         self.assertFalse(status["monitor_configured"])
         self.assertEqual(status["inventory_count"], 0)
-        self.assertIsNotNone(verify_user("admin", "StrongTestPassword#2026"))
+        with self.app.app_context():
+            self.assertIsNotNone(verify_user("admin", "StrongTestPassword#2026"))
         self.assertIn(b"Connect your network", self.client.get("/settings").data)
 
     def test_reset_requires_login(self):
