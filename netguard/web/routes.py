@@ -308,10 +308,15 @@ def register_routes(app):
     @app.post("/scan")
     @login_required
     def scan_action():
+        wants_json = request.accept_mimetypes.best == "application/json"
         if not active_router(app):
+            if wants_json:
+                return jsonify({"started": False, "error": "Configure a network first."}), 400
             flash("Configure a router/network in Settings first.", "error")
             return redirect(url_for("settings_page"))
         started = app.extensions["netguard_scan"].start_scan()
+        if wants_json:
+            return jsonify({"started": started, "error": None})
         flash("Live scan started." if started else "A scan is already running.",
               "success" if started else "info")
         return redirect(url_for("dashboard"))

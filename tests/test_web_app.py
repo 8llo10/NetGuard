@@ -134,6 +134,27 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Unrecognized device", events.data)
         self.assertIn(b"Lab device", events.data)
 
+    def test_manual_scan_json_is_csrf_protected_and_stays_on_page(self):
+        self.login()
+        no_network = self.client.post("/scan", data={"_csrf": self.csrf()},
+            headers={"Accept": "application/json"})
+        self.assertEqual(no_network.status_code, 400)
+        self.assertFalse(no_network.json["started"])
+        self.make_profile()
+        with patch.object(self.app.extensions["netguard_scan"], "start_scan", return_value=True) as scan:
+            result = self.client.post("/scan", data={"_csrf": self.csrf()},
+                headers={"Accept": "application/json"})
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json, {"started": True, "error": None})
+            scan.assert_called_once_with()
+        with patch.object(self.app.extensions["netguard_scan"], "start_scan", return_value=False):
+            result = self.client.post("/scan", data={"_csrf": self.csrf()},
+                headers={"Accept": "application/json"})
+            self.assertEqual(result.status_code, 200)
+            self.assertFalse(result.json["started"])
+        self.assertEqual(self.client.post("/scan",
+            headers={"Accept": "application/json"}).status_code, 400)
+
     def test_scanning_requires_configured_network(self):
         self.login()
         result = self.client.post("/scan", data={"_csrf": self.csrf()}, follow_redirects=True)

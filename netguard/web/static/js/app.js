@@ -100,6 +100,52 @@
   const liveLabel = document.getElementById("live-badge-text");
   const monitor = document.getElementById("monitor-state");
   const scanButtons = document.querySelectorAll("[data-scan-trigger]");
+
+  function showScanNotice(message, isError = false) {
+    const container = document.querySelector(".page-wrap");
+    if (!container) return;
+    container.querySelector(".ng-scan-action")?.remove();
+    const notice = document.createElement("div");
+    notice.className = "ng-scan-action" + (isError ? " ng-scan-action--error" : "");
+    notice.setAttribute("role", isError ? "alert" : "status");
+    const copy = document.createElement("span");
+    copy.textContent = message;
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.textContent = "×";
+    dismiss.setAttribute("aria-label", "Dismiss notice");
+    dismiss.addEventListener("click", () => notice.remove());
+    notice.append(copy, dismiss);
+    container.prepend(notice);
+  }
+
+  // Scanning should not redirect the user away from a device review or filter.
+  // Native HTML form POST remains the no-JavaScript fallback.
+  document.querySelectorAll("form.scan-form").forEach((form) => {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("[data-scan-trigger]");
+      if (button?.disabled) return;
+      if (button) button.disabled = true;
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+          body: new FormData(form),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Scan request failed.");
+        showScanNotice(result.started ? "Scan started. Results will update automatically."
+          : "A scan is already running.");
+      } catch (error) {
+        showScanNotice(error.message || "Scan unavailable.", true);
+      } finally {
+        if (button) button.disabled = false;
+        refreshStatus();
+      }
+    });
+  });
   const liveRows = document.getElementById("live-rows");
   const recentEvents = document.getElementById("dashboard-events");
   let displayedScanId = document.body.dataset.scanId || "";
@@ -246,6 +292,9 @@
       scanButtons.forEach((btn) => {
         btn.disabled = busy;
         btn.setAttribute("aria-busy", String(busy));
+        btn.setAttribute("aria-label", busy ? "Network scan in progress" : "Run scan");
+        const label = btn.querySelector("span");
+        if (label) label.textContent = busy ? "Scanning..." : "Scan now";
       });
       if (badge) badge.classList.toggle("live-badge--stale",
         !active || Boolean(scan.last_error) || (age != null && age > 30));
