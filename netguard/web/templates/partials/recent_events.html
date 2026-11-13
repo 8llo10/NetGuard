@@ -1,0 +1,13 @@
+{% from 'macros.html' import icon %}
+{% for event in recent_alerts %}
+  <div class="ng-preview-event">
+    <div class="ng-preview-event-icon">{{ icon('alert') }}</div>
+    <div class="ng-preview-event-copy">
+      <strong>{{ 'Unrecognized device' if event.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}</strong>
+      <span>{{ event.name }}</span>
+      <small data-time-utc="{{ event.created_at_utc }}">{{ event.created_at_utc | replace('T',' ') }}</small>
+    </div>
+  </div>
+{% else %}
+  <div class="ng-empty ng-empty--quiet">{{ icon('check') }}<strong>No alerts yet</strong><p>New device alerts will appear here.</p></div>
+{% endfor %}

@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="NetGuard — Local network device discovery and review">
-  <title>{{ title or "NetGuard" }} · NetGuard</title>
+  <meta name="theme-color" content="#f7f8fb">
+  <meta name="description" content="NetGuard · local network device discovery">
+  <title>{{ title or 'NetGuard' }} · NetGuard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/clean.css') }}">
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
@@ -15,72 +16,67 @@
 {% if g.user %}
 <div class="app-shell" id="app-shell">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="{{ url_for('dashboard') }}" aria-label="NetGuard home">
-      <span class="brand-logo">{{ icon("shield") }}</span>
-      <span class="brand-copy"><strong>NetGuard</strong><small>LOCAL MONITOR</small></span>
+    <a class="brand" href="{{ url_for('dashboard') }}" aria-label="NetGuard overview">
+      <span class="brand-logo">{{ icon('shield') }}</span>
+      <span class="brand-copy"><strong>netguard<span class="brand-period">.</span></strong><small>NETWORK MONITOR</small></span>
     </a>
-    
-    <nav class="nav-list" aria-label="Main navigation">
-      <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}is-current{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}>{{ icon("dashboard") }}<span>Overview</span></a>
-      <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page == 'devices' %}is-current{% endif %}" {% if active_page == 'devices' %}aria-current="page"{% endif %}>{{ icon("devices") }}<span>Devices</span></a>
-      <a href="{{ url_for('unknown_page') }}" class="nav-link {% if active_page == 'unknown' %}is-current{% endif %}" {% if active_page == 'unknown' %}aria-current="page"{% endif %}>{{ icon("alert") }}<span>Unknown devices</span></a>
-      <a href="{{ url_for('trusted_page') }}" class="nav-link {% if active_page == 'trusted' %}is-current{% endif %}" {% if active_page == 'trusted' %}aria-current="page"{% endif %}>{{ icon("check") }}<span>Trusted devices</span></a>
-      <a href="{{ url_for('alerts_page') }}" class="nav-link {% if active_page == 'alerts' %}is-current{% endif %}" {% if active_page == 'alerts' %}aria-current="page"{% endif %}>{{ icon("bell") }}<span>Alerts</span></a>
-      <a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}is-current{% endif %}" {% if active_page == 'history' %}aria-current="page"{% endif %}>{{ icon("history") }}<span>Scan history</span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav-list" aria-label="Primary navigation">
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}is-current{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}">{{ icon('dashboard') }}<span>Overview</span></a>
+      <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page in ('devices','unknown','trusted') %}is-current{% endif %}" {% if active_page in ('devices','unknown','trusted') %}aria-current="page"{% endif %}">{{ icon('devices') }}<span>Devices</span></a>
+      <a href="{{ url_for('alerts_page') }}" class="nav-link {% if active_page == 'alerts' %}is-current{% endif %}" {% if active_page == 'alerts' %}aria-current="page"{% endif %}">{{ icon('bell') }}<span>Alerts</span><span class="nav-count" data-stat="alert_count" {% if not alert_count %}hidden{% endif %}>{{ alert_count or '' }}</span></a>
+      <a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}is-current{% endif %}" {% if active_page == 'history' %}aria-current="page"{% endif %}">{{ icon('history') }}<span>Scan history</span></a>
     </nav>
-    
-    <nav class="nav-list" aria-label="Settings">
-      <a href="{{ url_for('settings_page') }}" class="nav-link {% if active_page == 'settings' %}is-current{% endif %}" {% if active_page == 'settings' %}aria-current="page"{% endif %}>{{ icon("settings") }}<span>Network settings</span></a>
+    <div class="nav-label nav-label--second">SYSTEM</div>
+    <nav class="nav-list" aria-label="System navigation">
+      <a href="{{ url_for('settings_page') }}" class="nav-link {% if active_page == 'settings' %}is-current{% endif %}" {% if active_page == 'settings' %}aria-current="page"{% endif %}">{{ icon('settings') }}<span>Networks</span></a>
     </nav>
     <div class="sidebar-spacer"></div>
-
-    <div class="user-card">
-      <div class="avatar">{{ g.user['username'][0]|upper }}</div>
-      <div class="user-info"><strong>{{ g.user['username'] }}</strong><small>Administrator</small></div>
-      <form action="{{ url_for('logout') }}" method="post">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <button type="submit" class="icon-button" aria-label="Sign out" title="Sign out">{{ icon("logout") }}</button>
-      </form>
+    <div class="sidebar-bottom">
+      <span class="sidebar-local"><i aria-hidden="true"></i> Local installation</span>
+      <div class="user-card">
+        <div class="avatar">{{ g.user['username'][0]|upper }}</div>
+        <div class="user-info"><strong>{{ g.user['username'] }}</strong><small>Administrator</small></div>
+        <form action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="icon-button" aria-label="Sign out" title="Sign out">{{ icon('logout') }}</button>
+        </form>
+      </div>
     </div>
   </aside>
-
   <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
-  <main class="main">
+  <main class="main" id="main-content">
     <header class="topbar">
       <div class="topbar-left">
-        <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{{ icon("menu") }}</button>
-        <span class="breadcrumb"><strong>{{ title or 'Overview' }}</strong></span>
+        <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+        <span class="topbar-product">NetGuard <span>/</span> <strong>{{ title or 'Overview' }}</strong></span>
       </div>
       <div class="topbar-right">
-        <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Dashboard checks for updates every second; LAN ARP scans run separately">
-          <i class="live-badge__dot" aria-hidden="true"></i>
-          <span id="live-badge-text">Connecting...</span>
+        <a class="topbar-network" href="{{ url_for('settings_page') }}" title="Select or edit network">
+          {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>{{ icon('chevron-down') }}
+        </a>
+        <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every second; ARP network sweeps run separately">
+          <i class="live-badge__dot" aria-hidden="true"></i><span id="live-badge-text">Connecting</span>
         </span>
-        <div class="topbar-source" title="This network is monitored locally">
-          <span class="source-status {% if active_router %}source-status--ready{% endif %}"></span>
-          <span class="source-name">{{ active_router.name if active_router else "No network configured" }}</span>
-        </div>
         {% if active_router %}
         <form action="{{ url_for('scan_action') }}" method="post" class="scan-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button type="submit" class="button button--primary button--small" data-scan-trigger>{{ icon("scan") }} <span>Run scan</span></button>
+          <button type="submit" class="button button--primary button--small" data-scan-trigger title="Run a new full ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
         </form>
         {% endif %}
       </div>
     </header>
-
     <div class="page-wrap">
       {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
       <div class="flash-area" role="status" aria-live="polite">
         {% for category, message in messages %}
-          <div class="flash flash--{{ category|e }}">{{ icon("info") }}<span>{{ message }}</span><button type="button" class="flash-dismiss" aria-label="Dismiss notification">&times;</button></div>
+          <div class="flash flash--{{ category|e }}">{{ icon('info') }}<span>{{ message }}</span><button type="button" class="flash-dismiss" aria-label="Dismiss notification">&times;</button></div>
         {% endfor %}
       </div>
       {% endif %}
       {% endwith %}
       {% block content %}{% endblock %}
-
     </div>
   </main>
 </div>

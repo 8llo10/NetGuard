@@ -1,14 +1,24 @@
 {% extends 'base.html' %}
+{% from 'macros.html' import icon %}
 {% block content %}
-<header class="ng-heading ng-heading--compact"><div><span class="eyebrow">ACTIVITY</span><h1>Scan history</h1>
-  <p>Recent scans saved locally.</p></div><span class="count-chip">{{ history|length }} recent</span></header>
-<section class="ng-card ng-table-panel">
-  <div class="table-scroll">
-    <table class="ng-table"><thead><tr><th>Scan</th><th>Time (UTC)</th><th>Network</th><th>ARP replies</th><th>Observed</th></tr></thead>
-    <tbody class="ng-dynamic">{% for scan in history %}
-      <tr><td class="mono">#{{ scan.id }}</td><td class="mono">{{ scan.scanned_at_utc | replace("T"," ") }}</td>
-      <td class="mono">{{ scan.network }}</td><td>{{ scan.arp_count }}</td><td>{{ scan.observed_count }}</td></tr>
-    {% else %}<tr><td colspan="5" class="ng-empty">No scans yet.</td></tr>{% endfor %}</tbody></table>
+<div class="ng-page-top"><div><span class="ng-kicker">AUDIT TRAIL</span><h1>Scan history</h1><p>Past scans recorded on this computer.</p></div><span class="ng-count">{{ history|length }} recent scans</span></div>
+<section class="ng-surface ng-surface--table">
+  <div class="ng-table-wrap">
+    <table class="ng-table ng-table--history">
+      <thead><tr><th>Scan</th><th>Time</th><th>Network</th><th>ARP responses</th><th>Observed</th></tr></thead>
+      <tbody class="ng-dynamic">
+      {% for scan in history %}
+      <tr><td data-label="Scan"><strong class="mono">#{{ scan.id }}</strong></td>
+        <td data-label="Time"><time data-time-utc="{{ scan.scanned_at_utc }}">{{ scan.scanned_at_utc | replace('T',' ') }}</time></td>
+        <td data-label="Network" class="mono">{{ scan.network }}</td>
+        <td data-label="ARP">{{ scan.arp_count }}</td>
+        <td data-label="Observed"><span class="ng-result-count">{{ scan.observed_count }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5"><div class="ng-empty">{{ icon('history') }}<strong>No scans yet</strong><p>Your completed scans will appear here.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
   </div>
 </section>
 {% endblock %}

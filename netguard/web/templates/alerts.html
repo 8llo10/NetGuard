@@ -1,18 +1,29 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<header class="ng-heading ng-heading--compact"><div><span class="eyebrow">SECURITY</span><h1>Alerts</h1>
-  <p>First-seen devices and trust changes.</p></div><span class="count-chip">{{ alerts|length }} events</span></header>
-<section class="ng-card ng-event-list ng-dynamic">
-  {% for alert in alerts %}
-  <div class="ng-event">
-    <span class="ng-event-icon">{{ icon("alert") }}</span>
-    <div><strong>{{ "New unknown device" if alert.event_type == "NEW_UNKNOWN_DEVICE" else "Trust removed" }}</strong>
-      <small class="mono">{{ alert.name }} · {{ alert.mac }}</small></div>
-    <time class="ng-event-time">{{ alert.created_at_utc | replace("T"," ") }}</time>
+<div class="ng-page-top"><div><span class="ng-kicker">SECURITY ACTIVITY</span><h1>Alerts</h1><p>New identifiers and changes to device trust.</p></div><span class="ng-count">{{ alerts|length }} recent events</span></div>
+<section class="ng-surface ng-surface--events">
+  <div class="ng-event-filters" data-event-filters>
+    <button type="button" data-event-filter="all" class="is-active" aria-pressed="true">All events</button>
+    <button type="button" data-event-filter="NEW_UNKNOWN_DEVICE" aria-pressed="false">New devices</button>
+    <button type="button" data-event-filter="MANUALLY_UNTRUSTED" aria-pressed="false">Trust revoked</button>
   </div>
-  {% else %}
-  <div class="ng-empty">No alerts yet.</div>
-  {% endfor %}
+  <div class="ng-event-rows ng-dynamic">
+    {% for alert in alerts %}
+    <article class="ng-event-row" data-event-type="{{ alert.event_type }}">
+      <span class="ng-event-icon">{{ icon('alert') }}</span>
+      <div class="ng-event-info">
+        <strong>{{ 'New unknown device' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}</strong>
+        <span>{{ alert.name }}</span>
+        <small class="mono">{{ alert.mac }}</small>
+      </div>
+      <div class="ng-event-meta"><time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>
+        <a href="{{ url_for('unknown_page') }}" class="ng-event-link">Review {{ icon('arrow-right') }}</a></div>
+    </article>
+    {% else %}
+    <div class="ng-empty">{{ icon('check') }}<strong>No alerts yet</strong><p>New MAC addresses will be recorded here.</p></div>
+    {% endfor %}
+  </div>
+  <p class="ng-no-results" data-no-events hidden>No events match this filter.</p>
 </section>
 {% endblock %}

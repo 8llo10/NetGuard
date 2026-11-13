@@ -1,39 +1,52 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<header class="ng-heading">
-  <div><span class="eyebrow">OVERVIEW</span><h1>Network overview</h1>
-  <p>{{ router.name if router else 'No network configured' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %}</p></div>
-  {% if not router %}<a class="button button--primary" href="{{ url_for('settings_page') }}">Add network</a>{% endif %}
-</header>
+<div class="ng-page-top">
+  <div>
+    <span class="ng-kicker">COMMAND CENTER</span>
+    <h1>Network overview</h1>
+    <p>{{ router.name if router else 'No network configured' }}{% if router %}<span class="ng-separator">·</span><span class="mono">{{ router.network }}</span>{% endif %}</p>
+  </div>
+  {% if not router %}<a class="button button--primary" href="{{ url_for('settings_page') }}">Connect network {{ icon('arrow-right') }}</a>{% endif %}
+</div>
 
-<section class="ng-stats" aria-label="Current network summary">
-  <a href="{{ url_for('devices_page', scope='all') }}" class="ng-stat"><span>Known devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong><small>Saved in inventory</small></a>
-  <a href="{{ url_for('devices_page') }}" class="ng-stat"><span>Seen last scan</span><strong data-stat="observed_count">{{ latest_seen_count }}</strong><small>ARP responses</small></a>
-  <a href="{{ url_for('unknown_page') }}" class="ng-stat ng-stat--attention"><span>Needs review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><small>Unapproved</small></a>
-  <a href="{{ url_for('trusted_page') }}" class="ng-stat"><span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong><small>Approved devices</small></a>
+<section class="ng-command" aria-label="Network status">
+  <div class="ng-command-primary">
+    <span class="ng-command-tag"><span class="ng-command-pulse"></span> NETWORK DISCOVERY</span>
+    <div class="ng-command-reading"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>devices responded<br>to the last scan</span></div>
+    <div class="ng-command-bottom">
+      <span id="monitor-state">{% if scan_state.monitor_enabled %}Automatic scanning{% else %}Manual mode{% endif %}</span>
+      <span class="ng-command-divider"></span>
+      <span>Last scan: <strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace("T", " ") if last_scan else 'Not yet' }}</strong></span>
+    </div>
+    <div id="scan-error" class="ng-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
+  </div>
+  <div class="ng-command-facts">
+    <a href="{{ url_for('devices_page', scope='all') }}" class="ng-command-fact"><span>Saved devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong>{{ icon('arrow-right') }}</a>
+    <a href="{{ url_for('unknown_page') }}" class="ng-command-fact ng-command-fact--priority"><span>Needs review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong>{{ icon('arrow-right') }}</a>
+    <a href="{{ url_for('trusted_page') }}" class="ng-command-fact"><span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
+  </div>
 </section>
 
-<section class="ng-main-grid">
-  <div class="ng-card ng-device-panel">
-    <div class="ng-panel-title">
-      <div><h2>Devices</h2><span>Results from latest scans</span></div>
-      <a href="{{ url_for('devices_page') }}" class="ng-simple-link">View all {{ icon("arrow-right") }}</a>
-    </div>
+<section class="ng-content-grid" aria-label="Network activity">
+  <article class="ng-surface ng-surface--devices">
+    <header class="ng-surface-head">
+      <div><h2>Recent devices</h2><p>Last known ARP observations</p></div>
+      <a class="ng-subtle-link" href="{{ url_for('devices_page', scope='all') }}">All devices {{ icon('arrow-right') }}</a>
+    </header>
     <div id="live-rows" data-live-view="preview" class="ng-mini-list">
       {% with records=recent_devices, preview=true %}{% include 'partials/device_rows.html' %}{% endwith %}
     </div>
-  </div>
-  <aside class="ng-card ng-monitor-card">
-    <div class="ng-panel-title"><div><h2>Monitoring</h2><span>Local network</span></div><span class="ng-monitor-icon">{{ icon("activity") }}</span></div>
-    <span class="ng-monitor-status" id="monitor-state">{% if scan_state.monitor_enabled %}Automatic{% else %}Manual{% endif %}</span>
-    <div class="ng-monitor-detail">
-      <span>Last scan</span>
-      <strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace("T", " ") if last_scan else "Not yet" }}</strong>
+  </article>
+  <article class="ng-surface ng-surface--activity">
+    <header class="ng-surface-head">
+      <div><h2>Recent alerts</h2><p>New identifiers and trust changes</p></div>
+      <a class="ng-subtle-link" href="{{ url_for('alerts_page') }}">View all {{ icon('arrow-right') }}</a>
+    </header>
+    <div id="dashboard-events" class="ng-event-preview">
+      {% include 'partials/recent_events.html' %}
     </div>
-    <div class="ng-monitor-detail"><span>Scan interval</span><strong>{{ scan_state.monitor_interval_seconds ~ ' seconds' if scan_state.monitor_interval_seconds else 'Manual' }}</strong></div>
-    <div id="scan-error" class="ng-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
-    <p class="ng-small-note">An ARP response confirms observation, not continuous connection. Missing replies do not confirm disconnection.</p>
-  </aside>
+    <div class="ng-quiet-note">{{ icon('info') }} Missing an ARP reply does not prove a device disconnected.</div>
+  </article>
 </section>
 {% endblock %}

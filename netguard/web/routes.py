@@ -137,7 +137,14 @@ def register_routes(app):
     def dashboard():
         state = _overview(app)
         state["activity"] = _activity(state["history"])
-        state["recent_devices"] = state["devices"][:6]
+        state["recent_devices"] = sorted(
+            state["devices"], key=lambda d: d["last_seen_utc"], reverse=True
+        )[:7]
+        with closing(connect(str(device_database(app, state["router"])))) as con:
+            state["recent_alerts"] = recent_alerts(con, limit=4)
+        device_names = {d["mac"]: d["name"] for d in state["devices"]}
+        for event in state["recent_alerts"]:
+            event["name"] = device_names.get(event["mac"], "Unknown device")
         state["recent_history"] = state["history"][:5]
         return render_template("dashboard.html", **state, active_page="dashboard", title="Overview")
 
@@ -308,6 +315,17 @@ def register_routes(app):
         flash("Live scan started." if started else "A scan is already running.",
               "success" if started else "info")
         return redirect(url_for("dashboard"))
+
+    @app.get("/api/recent-events")
+    @login_required
+    def api_recent_events():
+        state = _overview(app)
+        with closing(connect(str(device_database(app, state["router"])))) as con:
+            items = recent_alerts(con, limit=4)
+        names = {d["mac"]: d["name"] for d in state["devices"]}
+        for item in items:
+            item["name"] = names.get(item["mac"], "Unknown device")
+        return render_template("partials/recent_events.html", recent_alerts=items)
 
     @app.get("/api/device-rows")
     @login_required

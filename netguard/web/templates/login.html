@@ -1,46 +1,38 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block auth_content %}
-<main class="auth-screen">
-  <section class="auth-brand-panel" aria-label="NetGuard introduction">
-    <div class="auth-brand">{{ icon("shield") }} <span>NetGuard</span></div>
+<main class="auth-screen ng-login">
+  <section class="auth-brand-panel" aria-label="NetGuard">
+    <div class="auth-brand">{{ icon('shield') }} <span>netguard.</span></div>
     <div class="auth-brand-content">
-      <span class="eyebrow eyebrow--light">YOUR NETWORK. YOUR RULES.</span>
-      <h1>Know every device.<br><em>Question the unknown.</em></h1>
-      <p>One calm space to see your network inventory, review unfamiliar devices, and respond with clarity.</p>
-      <div class="auth-features">
-        <span>{{ icon("devices") }} Live ARP discovery</span>
-        <span>{{ icon("check") }} Trusted device review</span>
-        <span>{{ icon("bell") }} First-seen alerts</span>
-      </div>
+      <span class="eyebrow eyebrow--light">LOCAL NETWORK VISIBILITY</span>
+      <h1>Know your network.<br><em>Review the unknown.</em></h1>
+      <p>A clear view of devices, observations and trust decisions.</p>
+      <div class="auth-features"><span>{{ icon('devices') }} Device discovery</span><span>{{ icon('check') }} Trust review</span><span>{{ icon('bell') }} Alerts</span></div>
     </div>
-    <div class="auth-brand-footer">LOCAL NETWORK SECURITY · NETGUARD</div>
+    <div class="auth-brand-footer">NETGUARD · ROGUE DEVICE DETECTION SYSTEM</div>
   </section>
   <section class="auth-form-panel">
     <div class="auth-form-wrap">
       <div class="auth-form-head">
-        <span class="auth-welcome-icon">{{ icon("lock") }}</span>
-        <span class="eyebrow">SECURE ACCESS</span>
-        <h2>Welcome back.</h2>
-        <p>Sign in to manage your monitored network.</p>
+        <span class="auth-welcome-icon">{{ icon('lock') }}</span>
+        <span class="eyebrow">ADMIN ACCESS</span>
+        <h2>Welcome back</h2>
+        <p>Sign in to your local workspace.</p>
       </div>
       {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-          <div class="flash flash--{{ category|e }}" role="alert">{{ icon("info") }} {{ message }}</div>
-        {% endfor %}
+      {% for category, message in messages %}<div class="flash flash--{{ category|e }}" role="alert">{{ icon('info') }} {{ message }}</div>{% endfor %}
       {% endwith %}
-      {% if setup_needed %}
-        <div class="notice notice--warning">No administrator account exists yet. In VS Code run <code>python -m netguard.web create-admin</code> first, then reload this page.</div>
-      {% endif %}
+      {% if setup_needed %}<div class="notice notice--warning">Create an admin account first: <code>python -m netguard.web create-admin</code>.</div>{% endif %}
       <form action="{{ url_for('login') }}" method="post" class="auth-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label for="username">Username</label>
-        <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter username" maxlength="64" required autofocus>
+        <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" maxlength="64" required autofocus>
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
-        <button type="submit" class="button button--primary button--wide">Sign in {{ icon("arrow-right") }}</button>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <button type="submit" class="button button--primary button--wide">Sign in {{ icon('arrow-right') }}</button>
       </form>
-      <p class="auth-note">{{ icon("lock") }} Your account and network data stay on the configured local installation.</p>
+      <p class="auth-note">{{ icon('lock') }} Local installation · private device data</p>
     </div>
   </section>
 </main>
