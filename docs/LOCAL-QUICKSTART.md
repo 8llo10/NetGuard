@@ -70,3 +70,17 @@ GitHub Actions tests code with mocked network responses only. It cannot certify 
 ## Fast local monitoring (not a claim of instant Wi-Fi association detection)
 
 Use `python -m netguard.web run --port 8765 --interval 10` if port 5000 is occupied. The webpage checks Flask status every **1 second**, while one **bounded ARP sweep** runs about every **10 seconds**. The scan still requires multiple seconds to complete and may miss devices behind client isolation. A nonresponse never proves that a phone disconnected. A manual Run scan uses the full three-pass scan for confirmation. To turn off automatic monitoring entirely, add `--no-monitor` (then device lists only change when you explicitly press Run scan).
+
+## NetGuard UI v2 — focused workflow
+
+The latest local interface groups the seven required pages into four prominent sidebar links: Overview, Devices, Alerts and Scan History. The **Devices** page provides four tabs: **Latest scan**, **All saved**, **Unknown** and **Trusted**. The /unknown and /trusted pages continue to exist and work normally. Network configuration remains under Networks.
+
+- **Latest scan** shows only replies to the most recently completed ARP scan; **All saved** retains past records even if the phone stops replying.
+- Device rows show MAC, IP, last response, trust status, and expandable metadata. Review and approve a verified device directly within its row.
+- Alerts can be filtered by first-seen devices or revoked trust, and recent alerts appear on Overview.
+- The UI fetches status every 1 second without replacing an expanded device review form. Automatic ARP runs approximately every 10 seconds **while the local process is open**.
+- **Scan now** starts a manual scan without redirecting away from the user's current view (with a native form fallback if JavaScript is off).
+- Network setup lists detected local adapters; selecting one fills adapter and CIDR but does not guess gateway IP.
+- Keyboard navigation has visible focus states and a skip link. Mobile device tables become stacked cards. No third-party CDN or simulated production data is required.
+
+**Limit:** these interface upgrades do not turn ARP observations into exact Wi-Fi connection/disconnection events.

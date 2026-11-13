@@ -14,6 +14,7 @@
 <body data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}">
 {% from 'macros.html' import icon %}
 {% if g.user %}
+<a class="ng-skip-link" href="#main-content">Skip to content</a>
 <div class="app-shell" id="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="{{ url_for('dashboard') }}" aria-label="NetGuard overview">

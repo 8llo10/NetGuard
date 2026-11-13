@@ -446,3 +446,22 @@ body{background:var(--paper);color:var(--ink);font-family:"Segoe UI Variable","S
 .ng-scan-action span{flex:1}
 .ng-scan-action button{background:none;border:0;font-size:20px;color:inherit;line-height:1}
 .ng-scan-action--error{background:#fff2f5;color:#963a58;border-color:#f0d5de}
+
+/* Accessibility refinements: keyboard navigation and readable supporting labels. */
+.ng-skip-link{position:absolute;left:14px;top:-60px;z-index:100;
+ background:#fff;color:#672e4b;padding:10px 16px;border-radius:8px;
+ font-size:13px;font-weight:800;box-shadow:0 2px 20px #39233225}
+.ng-skip-link:focus{top:10px}
+.ng-page-top p,.ng-surface-head p,.ng-device-list-main small,.ng-table th,
+.ng-time,.ng-quiet-note,.ng-table-foot,.ng-event-meta time,
+.ng-preview-event-copy small,.ng-network-info small,.ng-detected>p{
+ color:#756d79
+}
+.ng-observation--seen{color:#226c47}
+.ng-observation--missed{color:#706873}
+.ng-device-list-main small{font-size:11px}
+.ng-surface-head p,.ng-quiet-note{font-size:11px}
+.ng-table th{font-size:11px}
+.ng-table-foot{font-size:11px}
+.ng-detected>p,.ng-device-details>summary{font-size:11px}
+@media(max-width:440px){.ng-observation{font-size:10.5px}.ng-device-list-main small{font-size:10.5px}}
