@@ -1,7 +1,11 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<div class="ng-page-top"><div><span class="ng-kicker">AUDIT TRAIL</span><h1>Scan history</h1><p>Past scans recorded on this computer.</p></div><span class="ng-count">{{ history|length }} recent scans</span></div>
+<div class="ng-page-top"><div><span class="ng-kicker">AUDIT TRAIL</span><h1>Scan history</h1><p>Past scans recorded on this computer.</p></div>
+  <div class="ng-export-tools"><span class="ng-count">{{ history|length }} recent scans</span>
+    <a class="ng-outline-action ng-export-link" href="{{ url_for('export_scan_history') }}" download>Export real scans (CSV)</a>
+  </div>
+</div>
 <section class="ng-surface ng-surface--table">
   <div class="ng-table-wrap">
     <table class="ng-table ng-table--history">

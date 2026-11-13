@@ -94,6 +94,48 @@
     }
   });
 
+  // Read-only, user-triggered local diagnostics. This does not probe the LAN.
+  document.getElementById("preflight-refresh")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const result = document.getElementById("preflight-result");
+    const checks = document.getElementById("preflight-checks");
+    if (!result || !checks) return;
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/network-preflight", {
+        credentials: "same-origin", cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error("Could not check local adapter status.");
+      const data = await response.json();
+      result.textContent = data.message;
+      result.dataset.ready = data.ready_to_try_scan ? "yes" : "no";
+      checks.replaceChildren();
+      for (const item of data.checks) {
+        const row = document.createElement("div");
+        row.className = "ng-preflight-check ng-preflight-check--" + item.status;
+        const symbol = document.createElement("span");
+        symbol.className = "ng-preflight-mark";
+        symbol.setAttribute("aria-hidden", "true");
+        symbol.textContent = item.status === "passed" ? "✓"
+          : item.status === "failed" ? "!" : "·";
+        const container = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = item.title;
+        const description = document.createElement("p");
+        description.textContent = item.detail;
+        container.append(name, description);
+        row.append(symbol, container);
+        checks.append(row);
+      }
+    } catch (error) {
+      result.textContent = error.message || "Network check unavailable.";
+      result.dataset.ready = "no";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   // Alert filters affect real, database-backed rows only.
   const eventFilterButtons = document.querySelectorAll("[data-event-filter]");
   let selectedEventFilter = "all";

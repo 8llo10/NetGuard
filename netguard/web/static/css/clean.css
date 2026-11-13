@@ -485,3 +485,21 @@ body{background:var(--paper);color:var(--ink);font-family:"Segoe UI Variable","S
 .ng-approval-form{min-width:265px;max-width:300px}
 @media(max-width:740px){.ng-network-metrics{margin-left:0;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.ng-network-metrics{grid-template-columns:1fr}.ng-approval-form{min-width:0}}
+
+/* Local network readiness, true scan evidence export. */
+.ng-preflight{margin-bottom:18px;padding:20px 24px}
+.ng-preflight-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ng-preflight-head h2{font-size:15px;font-weight:800;margin:0 0 5px}
+.ng-preflight-head p{color:#827783;font-size:11px;margin:0}
+.ng-preflight-result{margin:14px 0;font-size:11px;color:#31724d;font-weight:740}
+.ng-preflight-result[data-ready="no"]{color:#99506b}
+.ng-preflight-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ng-preflight-check{border:1px solid #ede7ec;border-radius:11px;padding:11px 12px;display:flex;align-items:flex-start;gap:9px;min-width:0;background:#fcfbfc}
+.ng-preflight-mark{display:grid;place-items:center;flex:0 0 19px;height:19px;width:19px;font-size:12px;border-radius:50%;color:#8a7180;background:#f1eaf0;font-weight:850}
+.ng-preflight-check--passed .ng-preflight-mark{color:#27744b;background:#e7f4eb}
+.ng-preflight-check--failed .ng-preflight-mark{color:#a45163;background:#ffedf2}
+.ng-preflight-check strong{font-size:11px;color:#4f4350;display:block;margin:0}
+.ng-preflight-check p{font-size:10.5px;line-height:1.5;color:#837984;margin:4px 0 0}
+.ng-export-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ng-export-link{background:white;text-decoration:none;font-size:11px}
+@media(max-width:670px){.ng-preflight{padding:16px}.ng-preflight-checks{grid-template-columns:1fr}.ng-preflight-head{align-items:flex-start;flex-wrap:wrap}}

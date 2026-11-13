@@ -6,6 +6,8 @@ are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
 from __future__ import annotations
 
 import sqlite3
+import csv
+import io
 import ipaddress
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -26,6 +28,7 @@ from .auth import (
 )
 from .services import active_router, device_database
 from netguard.network import active_ipv4_adapters
+from netguard.diagnostics import assess_profile
 
 
 def _table_rows(con, sql: str, params=()) -> list[dict]:
@@ -281,10 +284,50 @@ def register_routes(app):
             ]
             profile["host_ip"] = matches[0]["ip"] if len(matches) == 1 else None
             profile["host_adapter"] = matches[0]["name"] if len(matches) == 1 else None
+        active = next((item for item in profiles if item["active"]), None)
+        readiness = assess_profile(active, adapters)
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
-            profiles=profiles, local_adapters=adapters,
+            profiles=profiles, local_adapters=adapters, preflight=readiness,
         )
+
+    @app.get("/api/network-preflight")
+    @login_required
+    def api_network_preflight():
+        """Only local adapter facts; sends no packets to the gateway or clients."""
+        return jsonify(assess_profile(active_router(app), active_ipv4_adapters()))
+
+    @app.get("/export/scan-history.csv")
+    @login_required
+    def export_scan_history():
+        """CSV of real persisted scans, no per-device identifiers.
+
+        Authenticated, no external upload and no sample or fabricated results.
+        """
+        router = active_router(app)
+        with closing(connect(str(device_database(app, router)))) as con:
+            rows = con.execute("""
+                SELECT s.id, s.scanned_at_utc, s.network, s.arp_sweeps,
+                       s.arp_count, s.router_snapshot_count, s.observed_count,
+                       (SELECT COUNT(*) FROM alerts a
+                        WHERE a.scan_id=s.id AND a.event_type='NEW_UNKNOWN_DEVICE')
+                       AS new_unknown_alerts
+                FROM scans s ORDER BY s.id DESC LIMIT 1000
+            """).fetchall()
+        stream = io.StringIO(newline="")
+        writer = csv.writer(stream)
+        writer.writerow([
+            "scan_id", "scanned_at_utc", "network_cidr", "arp_sweeps",
+            "arp_responses", "imported_snapshot_records", "observed_identifiers",
+            "new_unknown_alerts",
+        ])
+        for item in rows:
+            writer.writerow(tuple(item))
+        response = app.response_class(stream.getvalue(), mimetype="text/csv")
+        response.headers["Content-Disposition"] = (
+            "attachment; filename=netguard-real-scan-history.csv"
+        )
+        return response
 
     @app.post("/settings/router")
     @login_required

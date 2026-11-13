@@ -5,6 +5,28 @@
   <div><span class="ng-kicker">CONFIGURATION</span><h1>Networks</h1><p>Choose which authorized local network NetGuard should scan.</p></div>
 </div>
 
+{% if preflight.configured %}
+<section class="ng-surface ng-preflight" aria-label="Real network readiness">
+  <header class="ng-preflight-head">
+    <div>
+      <h2>Network readiness</h2>
+      <p>Read-only checks for <strong>{{ preflight.network_name }}</strong>. No packets are sent.</p>
+    </div>
+    <button type="button" class="ng-outline-action" id="preflight-refresh">Check again</button>
+  </header>
+  <div class="ng-preflight-result" id="preflight-result"
+       data-ready="{{ 'yes' if preflight.ready_to_try_scan else 'no' }}">{{ preflight.message }}</div>
+  <div class="ng-preflight-checks" id="preflight-checks">
+    {% for check in preflight.checks %}
+    <div class="ng-preflight-check ng-preflight-check--{{ check.status }}">
+      <span class="ng-preflight-mark" aria-hidden="true">{{ '✓' if check.status == 'passed' else '!' if check.status == 'failed' else '·' }}</span>
+      <div><strong>{{ check.title }}</strong><p>{{ check.detail }}</p></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if profiles %}
 <section class="ng-surface ng-network-surface">
   <header class="ng-surface-head"><div><h2>Saved networks</h2><p>Select or manage an existing connection</p></div><span class="ng-count">{{ profiles|length }} networks</span></header>
