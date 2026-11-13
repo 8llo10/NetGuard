@@ -429,6 +429,52 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"My Home Wi-Fi", update.data)
         self.assertEqual(self.client.get("/api/status").json["inventory_count"], 1)
 
+    def test_preflight_endpoint_requires_login_and_reports_actual_adapter_only(self):
+        self.assertEqual(self.client.get("/api/network-preflight").status_code, 302)
+        self.login()
+        self.make_profile()
+        from unittest.mock import patch
+        with patch("netguard.web.routes.active_ipv4_adapters", return_value=[{
+            "name": "Wi-Fi", "ip": "192.168.68.124",
+            "network": "192.168.68.0/24",
+            "actual_network": "192.168.68.0/24",
+            "subnet_mask": "255.255.255.0",
+        }]):
+            response = self.client.get("/api/network-preflight")
+            settings = self.client.get("/settings")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json["ready_to_try_scan"])
+        checks = {item["key"]: item for item in response.json["checks"]}
+        self.assertEqual(checks["capture"]["status"], "not_tested")
+        self.assertIn(b"Network readiness", settings.data)
+        self.assertIn(b"Read-only checks", settings.data)
+
+    def test_scan_export_is_real_authenticated_and_omits_device_identifiers(self):
+        self.assertEqual(self.client.get("/export/scan-history.csv").status_code, 302)
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        empty = self.client.get("/export/scan-history.csv")
+        self.assertEqual(empty.status_code, 200)
+        self.assertIn(b"scan_id,scanned_at_utc", empty.data)
+        self.assertNotIn(b"192.168.68.33", empty.data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.33",
+                "mac": "02:00:00:00:00:33",
+                "device_name": "My private phone",
+            }])
+            ingest_scan(con, "192.168.68.0/24", [])
+        response = self.client.get("/export/scan-history.csv")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment;", response.headers["Content-Disposition"])
+        rows = response.data.decode("utf-8").splitlines()
+        self.assertEqual(len(rows), 3)
+        self.assertIn("192.168.68.0/24", rows[1])
+        self.assertIn(",1", rows[2])
+        self.assertNotIn("02:00:00:00:00:33", response.data.decode("utf-8"))
+        self.assertNotIn("My private phone", response.data.decode("utf-8"))
+
     def test_dashboard_has_scan_error_container(self):
         self.login()
         self.make_profile()
