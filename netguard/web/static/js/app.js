@@ -1,9 +1,11 @@
-/* Progressive enhancement only; core functionality works with JS disabled. */
+/* NetGuard local UI. One-second status polling; ARP scanning is independent.
+   Trust comes from admin actions, presence only from actual recent ARP evidence. */
 (() => {
   "use strict";
   const shell = document.getElementById("app-shell");
   const menu = document.getElementById("menu-toggle");
   const backdrop = document.getElementById("sidebar-backdrop");
+
   const setMenu = (open) => {
     if (!shell || !menu) return;
     shell.classList.toggle("nav-open", open);
@@ -14,122 +16,197 @@
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") setMenu(false);
   });
-
-  document.querySelectorAll(".flash-dismiss").forEach((button) => {
-    button.addEventListener("click", () => button.closest(".flash")?.remove());
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".flash-dismiss");
+    if (button) button.closest(".flash")?.remove();
   });
-  document.querySelectorAll("form[data-confirm]").forEach((form) => {
-    form.addEventListener("submit", (event) => {
-      if (!window.confirm(form.dataset.confirm || "Are you sure?")) event.preventDefault();
-    });
+  document.addEventListener("submit", (event) => {
+    const form = event.target.closest("form[data-confirm]");
+    if (form && !window.confirm(form.dataset.confirm || "Are you sure?")) {
+      event.preventDefault();
+    }
   });
 
   const search = document.querySelector("[data-table-search]");
   const filterTable = document.querySelector("[data-filter-table]");
   const noMatch = document.querySelector("[data-no-matches]");
-  if (search && filterTable) {
-    const rows = Array.from(filterTable.querySelectorAll("tbody tr"));
-    search.addEventListener("input", () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      let visible = 0;
-      rows.forEach((row) => {
-        const matches = row.textContent.toLocaleLowerCase().includes(query);
-        row.hidden = !matches;
-        if (matches) visible++;
-      });
-      if (noMatch) noMatch.hidden = visible !== 0;
+  const applyFilter = () => {
+    if (!search || !filterTable) return;
+    const term = search.value.trim().toLocaleLowerCase();
+    let found = 0;
+    const rows = filterTable.querySelectorAll("tbody tr");
+    rows.forEach((row) => {
+      if (!row.querySelector(".ng-table-device")) {
+        row.hidden = Boolean(term);
+        return;
+      }
+      const match = row.textContent.toLocaleLowerCase().includes(term);
+      row.hidden = !match;
+      if (match) found++;
+    });
+    if (noMatch) noMatch.hidden = found !== 0 || !term;
+  };
+  search?.addEventListener("input", applyFilter);
+
+  if (!shell) return;
+
+  const page = document.body.dataset.page || "";
+  const badge = document.getElementById("live-badge");
+  const liveLabel = document.getElementById("live-badge-text");
+  const monitor = document.getElementById("monitor-state");
+  const scanButtons = document.querySelectorAll("[data-scan-trigger]");
+  const liveRows = document.getElementById("live-rows");
+  let displayedScanId = document.body.dataset.scanId || "";
+  let fetching = false;
+  let fragmentFetching = false;
+  let lastReportedError = "";
+
+  function updateAge() {
+    document.querySelectorAll("[data-time-utc]").forEach((element) => {
+      const age = (Date.now() - Date.parse(element.dataset.timeUtc)) / 1000;
+      if (!Number.isFinite(age)) return;
+      const seconds = Math.max(0, Math.floor(age));
+      element.textContent = seconds < 60
+        ? seconds + "s ago"
+        : seconds < 3600
+          ? Math.floor(seconds / 60) + "m ago"
+          : seconds < 86400
+            ? Math.floor(seconds / 3600) + "h ago"
+            : Math.floor(seconds / 86400) + "d ago";
     });
   }
 
-  // Poll only while logged in. The API never guesses that missed devices are offline.
-  if (shell) {
-    const initialScan = document.body.dataset.scanId || "";
-    let lastSeenScan = initialScan;
-    const page = document.body.dataset.page || "";
-    let lastReportedError = "";
-    const scanButtons = document.querySelectorAll("[data-scan-trigger]");
-    const monitor = document.getElementById("monitor-state");
-    const update = async () => {
-      if (document.hidden) return;
-      try {
-        const response = await fetch("/api/status", {
-          method: "GET", credentials: "same-origin",
-          headers: { "Accept": "application/json" },
-          cache: "no-store",
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        const busy = Boolean(data.scan?.running);
-        const lastFinished = data.scan?.last_finished_utc;
-        const age = lastFinished ? Math.max(0, Math.floor(
-          (Date.now() - Date.parse(lastFinished)) / 1000
-        )) : null;
-        const active = data.scan?.monitor_enabled;
-        if (liveLabel) {
-          liveLabel.textContent = busy
-            ? "Scanning LAN..."
-            : data.scan?.last_error
-              ? "Scan error"
-              : active
-                ? (age == null ? "Watching · awaiting scan" : "Updated " + age + "s ago")
-                : "Manual mode";
-        }
-        if (badge) badge.classList.toggle("live-badge--stale",
-          !active || Boolean(data.scan?.last_error) || (age != null && age > 30));
-        scanButtons.forEach((button) => {
-          button.disabled = busy;
-          button.setAttribute("aria-busy", String(busy));
-        });
-        if (monitor) {
-          monitor.textContent = busy
-            ? "Scanning your authorized local network…"
-            : data.scan?.monitor_enabled
-              ? "Background monitoring enabled"
-              : "Manual scanning mode";
-        }
-        const currentScan = data.last_scan?.id == null ? "" : String(data.last_scan.id);
-        // Do not throw away unsaved settings or open device approval forms.
-        const editing = page === "settings" ||
-          Boolean(document.querySelector("details[open], input:focus, textarea:focus, select:focus"));
-        if (currentScan && currentScan !== lastSeenScan && !editing) {
-          window.location.reload();
-          return;
-        }
-        const error = data.scan?.last_error || "";
-        const alert = document.getElementById("scan-error");
-        if (alert) {
-          alert.hidden = !error;
-          if (error) alert.textContent = "Scan failed: " + error;
-        }
-        if (error && error !== lastReportedError && !alert && !busy) {
-          // Non-dashboard screens can still show the scan error near the top.
-          const notice = document.createElement("div");
-          notice.className = "flash flash--error";
-          notice.setAttribute("role", "alert");
-          notice.textContent = "Network scan failed: " + error;
-          const pageWrap = document.querySelector(".page-wrap");
-          if (pageWrap) pageWrap.prepend(notice);
-        }
-        lastReportedError = error;
-      } catch (_error) {
-        // The dashboard still works if the local service/network briefly fails.
-      }
-    };
-    let inFlight = false;
-    const liveLabel = document.getElementById("live-badge-text");
-    const badge = document.getElementById("live-badge");
-    const originalUpdate = update;
-    const tick = async () => {
-      // No overlapping fetches, including on slow Windows machines.
-      if (inFlight || document.hidden) return;
-      inFlight = true;
-      try {
-        await originalUpdate();
-      } finally {
-        inFlight = false;
-      }
-    };
-    window.setInterval(tick, 1000);
-    tick();
+  function editing() {
+    return page === "settings"
+      || Boolean(document.querySelector(".review-details[open], .review-form:focus-within"))
+      || Boolean(document.querySelector("form.settings-form:focus-within"));
   }
+
+  async function refreshFragment(currentScan) {
+    if (fragmentFetching || editing()) return;
+    fragmentFetching = true;
+    try {
+      let url;
+      if (liveRows) {
+        const view = liveRows.dataset.liveView || "all";
+        url = "/api/device-rows?view=" + encodeURIComponent(view);
+      } else if (page === "alerts" || page === "history") {
+        url = window.location.pathname;
+      } else {
+        displayedScanId = currentScan;
+        return;
+      }
+      const res = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "text/html" },
+      });
+      if (!res.ok) return;
+      const responseText = await res.text();
+      if (liveRows) {
+        // This HTML has already been escaped by our server-side Jinja templates.
+        liveRows.innerHTML = responseText;
+        applyFilter();
+        updateAge();
+      } else {
+        const doc = new DOMParser().parseFromString(responseText, "text/html");
+        const next = doc.querySelector(".ng-dynamic");
+        const current = document.querySelector(".ng-dynamic");
+        if (next && current) current.innerHTML = next.innerHTML;
+      }
+      displayedScanId = currentScan;
+      document.body.dataset.scanId = currentScan;
+    } catch (_err) {
+      // Retry on the next status poll; do not replace evidence with dummy rows.
+    } finally {
+      fragmentFetching = false;
+    }
+  }
+
+  function textForTime(value) {
+    if (!value) return "Not yet";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  }
+
+  async function refreshStatus() {
+    if (fetching || document.hidden) return;
+    fetching = true;
+    try {
+      const response = await fetch("/api/status", {
+        credentials: "same-origin", cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error("Status unavailable");
+      const data = await response.json();
+      const scan = data.scan || {};
+      const busy = Boolean(scan.running);
+      const active = Boolean(scan.monitor_enabled);
+      const since = scan.last_finished_utc
+        ? (Date.now() - Date.parse(scan.last_finished_utc)) / 1000
+        : null;
+      const age = since != null && Number.isFinite(since) ? Math.max(0, Math.floor(since)) : null;
+
+      scanButtons.forEach((btn) => {
+        btn.disabled = busy;
+        btn.setAttribute("aria-busy", String(busy));
+      });
+      if (badge) badge.classList.toggle("live-badge--stale",
+        !active || Boolean(scan.last_error) || (age != null && age > 30));
+      if (liveLabel) {
+        liveLabel.textContent = busy
+          ? "Scanning..."
+          : scan.last_error
+            ? "Scan error"
+            : active
+              ? age == null ? "Monitoring" : "Checked " + age + "s ago"
+              : "Manual";
+      }
+      if (monitor) monitor.textContent = busy ? "Scanning local network..."
+        : active ? "Automatic monitoring" : "Manual scanning";
+      const error = document.getElementById("scan-error");
+      if (error) {
+        error.hidden = !scan.last_error;
+        error.textContent = scan.last_error || "";
+      }
+      if (scan.last_error && scan.last_error !== lastReportedError && !error) {
+        const notice = document.createElement("div");
+        notice.setAttribute("role", "alert");
+        notice.className = "flash flash--error ng-scan-flash";
+        notice.textContent = "Scan error: " + scan.last_error;
+        document.querySelector(".page-wrap")?.prepend(notice);
+      } else if (!scan.last_error) {
+        document.querySelectorAll(".ng-scan-flash").forEach((el) => el.remove());
+      }
+      lastReportedError = scan.last_error || "";
+
+      const keys = ["inventory_count", "observed_count", "unknown_count", "trusted_count"];
+      keys.forEach((key) => {
+        document.querySelectorAll('[data-stat="' + key + '"]').forEach((node) => {
+          node.textContent = String(data[key] ?? 0);
+        });
+      });
+      const total = document.querySelector("[data-view-count]");
+      if (total) {
+        const view = total.dataset.viewCount;
+        const number = view === "unknown" ? data.unknown_count
+          : view === "trusted" ? data.trusted_count : data.inventory_count;
+        total.textContent = number + " devices";
+      }
+      const scanLabel = document.getElementById("last-scan-label");
+      if (scanLabel) scanLabel.textContent = textForTime(data.latest_scan_time);
+
+      const current = data.last_scan?.id == null ? "" : String(data.last_scan.id);
+      if (current && current !== displayedScanId) await refreshFragment(current);
+      updateAge();
+    } catch (_err) {
+      if (badge) badge.classList.add("live-badge--stale");
+      if (liveLabel) liveLabel.textContent = "Disconnected from local server";
+    } finally {
+      fetching = false;
+    }
+  }
+
+  window.setInterval(refreshStatus, 1000);
+  refreshStatus();
 })();
