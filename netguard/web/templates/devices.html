@@ -1,58 +1,23 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import icon, trust_badge, observation_badge %}
+{% from 'macros.html' import icon %}
 {% block content %}
-<header class="page-heading">
-  <div><span class="eyebrow">DEVICE MANAGEMENT</span><h1>{{ heading }}</h1><p>{{ description }}</p></div>
-  <span class="count-chip">{{ records|length }} records</span>
+<header class="ng-heading ng-heading--compact">
+  <div><span class="eyebrow">DEVICES</span><h1>{{ heading }}</h1>
+  <p>Devices detected on {{ router.name if router else 'this network' }}.</p></div>
+  <span class="count-chip" data-view-count="{{ view }}">{{ records|length }} devices</span>
 </header>
-<div class="notice">{{ icon("info") }} <span><strong>Presence vs. trust:</strong> A saved device may not respond to every ARP scan. “Not seen in latest scan” does not mean Offline. Manufacturer names are not guaranteed device identities.</span></div>
-<section class="panel panel--table">
-  <div class="table-tools">
-    <div><h2>Network inventory</h2><p>Devices are keyed by their observed MAC address. Randomized MACs can change.</p></div>
-    <label class="search-field">{{ icon("search") }}<span class="sr-only">Search devices</span><input type="search" placeholder="Search by name, IP, MAC, vendor…" data-table-search autocomplete="off"></label>
+<section class="ng-card ng-table-panel">
+  <div class="ng-toolbar">
+    <label class="ng-search">{{ icon('search') }}<span class="sr-only">Find a device</span>
+      <input type="search" placeholder="Search name, IP or MAC" data-table-search autocomplete="off"></label>
+    <div class="ng-toolbar-note">Presence is based on the latest ARP scan.</div>
   </div>
-  {% if records %}
   <div class="table-scroll">
-    <table class="data-table" data-filter-table>
-      <thead><tr>
-        <th>Device</th><th>IP address</th><th>MAC address</th><th>Trust</th><th>Last observation</th><th>Action</th>
-      </tr></thead>
-      <tbody>
-      {% for device in records %}
-      <tr>
-        <td><div class="cell-device"><span class="device-glyph">{{ icon("devices") }}</span><span><strong>{{ device.name }}</strong><small>{{ device.manufacturer or "Manufacturer unknown" }}</small><small>{{ "Name source: " ~ device.name_source }}</small></span></div></td>
-        <td class="mono">{{ device.last_ip }}</td>
-        <td class="mono mono--muted">{{ device.mac }}</td>
-        <td>{{ trust_badge(device.trust_status) }}</td>
-        <td><div class="cell-observation">{{ observation_badge(device.observation_state) }}<small>{{ device.last_seen_utc | replace("T", " ") }}</small></div></td>
-        <td>
-          {% if device.trust_status == "UNKNOWN" %}
-            <details class="review-details"><summary class="button button--tiny button--outline">Review {{ icon("chevron-down") }}</summary>
-              <form action="{{ url_for('approve') }}" method="post" class="review-form">
-                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-                <input type="hidden" name="mac" value="{{ device.mac }}">
-                <strong>Approve this device</strong>
-                <label>Verified device name<input name="name" maxlength="100" placeholder="e.g. Office laptop" value="{{ device.name if device.name != 'Unknown' else '' }}"></label>
-                <label>Owner (optional)<input name="owner" maxlength="100" placeholder="e.g. IT Department"></label>
-                <button type="submit" class="button button--primary button--small">Mark as trusted</button>
-              </form>
-            </details>
-          {% else %}
-            <form action="{{ url_for('untrust') }}" method="post" data-confirm="Move this device back to Unknown?">
-              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-              <input type="hidden" name="mac" value="{{ device.mac }}">
-              <button type="submit" class="button button--tiny button--text">Revoke trust</button>
-            </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-      </tbody>
+    <table class="ng-table" data-filter-table>
+      <thead><tr><th>Device</th><th>IP</th><th>Observation</th><th>Trust</th><th></th></tr></thead>
+      <tbody id="live-rows" data-live-view="{{ view }}">{% include 'partials/device_rows.html' %}</tbody>
     </table>
   </div>
-  <p class="table-no-match" data-no-matches hidden>No devices match your search.</p>
-  {% else %}
-  <div class="empty">{{ icon("devices") }}<strong>No devices in this view</strong><p>{% if view == 'trusted' %}Approve a device from the Unknown page to build your trusted list.{% elif view == 'unknown' %}No unapproved devices are saved yet.{% else %}Configure a network and run your first scan.{% endif %}</p></div>
-  {% endif %}
+  <p class="table-no-match" data-no-matches hidden>No matching devices.</p>
 </section>
 {% endblock %}

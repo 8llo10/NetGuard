@@ -1,21 +1,18 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<header class="page-heading"><div><span class="eyebrow">SECURITY EVENTS</span><h1>Alerts</h1><p>Every newly observed unapproved MAC creates a first-seen event. It does not automatically indicate an attack.</p></div><span class="count-chip">{{ alerts|length }} recent events</span></header>
-<section class="panel panel--table">
-  <div class="panel-heading"><div><h2>Event timeline</h2><p>Latest 150 saved alerts for this network.</p></div>{{ icon("bell", "muted-icon") }}</div>
-  {% if alerts %}
-    <div class="timeline">
-      {% for alert in alerts %}
-      <div class="event">
-        <span class="event-mark">{{ icon("alert") }}</span>
-        <div class="event-main"><strong>{{ "New unknown device" if alert.event_type == "NEW_UNKNOWN_DEVICE" else "Trust removed" }}</strong><p>{{ alert.name }} <span class="mono">{{ alert.mac }}</span></p><small>{{ alert.details }}</small></div>
-        <div class="event-time"><time>{{ alert.created_at_utc | replace("T"," ") }}</time><span class="pill pill--unknown">{{ alert.event_type | replace("_"," ") | lower }}</span></div>
-      </div>
-      {% endfor %}
-    </div>
+<header class="ng-heading ng-heading--compact"><div><span class="eyebrow">SECURITY</span><h1>Alerts</h1>
+  <p>First-seen devices and trust changes.</p></div><span class="count-chip">{{ alerts|length }} events</span></header>
+<section class="ng-card ng-event-list ng-dynamic">
+  {% for alert in alerts %}
+  <div class="ng-event">
+    <span class="ng-event-icon">{{ icon("alert") }}</span>
+    <div><strong>{{ "New unknown device" if alert.event_type == "NEW_UNKNOWN_DEVICE" else "Trust removed" }}</strong>
+      <small class="mono">{{ alert.name }} · {{ alert.mac }}</small></div>
+    <time class="ng-event-time">{{ alert.created_at_utc | replace("T"," ") }}</time>
+  </div>
   {% else %}
-  <div class="empty">{{ icon("check") }}<strong>No alerts recorded</strong><p>When an unapproved MAC appears for the first time, a notice will be saved here.</p></div>
-  {% endif %}
+  <div class="ng-empty">No alerts yet.</div>
+  {% endfor %}
 </section>
 {% endblock %}

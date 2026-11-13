@@ -1,0 +1,50 @@
+{% from 'macros.html' import trust_badge %}
+{% if preview %}
+  {% for device in records %}
+  <div class="ng-mini-row">
+    <span class="ng-device-avatar">{{ '✓' if device.trust_status == 'TRUSTED' else '?' }}</span>
+    <div class="ng-mini-main"><strong>{{ device.name }}</strong><small class="mono">{{ device.last_ip }} · {{ device.mac }}</small></div>
+    <span class="ng-presence {{ 'ng-presence--seen' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'ng-presence--missed' }}">
+      <i aria-hidden="true"></i>{{ 'Seen on scan' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'Not seen' }}
+    </span>
+  </div>
+  {% else %}
+  <div class="ng-empty">No devices yet. Start a scan.</div>
+  {% endfor %}
+{% else %}
+  {% for device in records %}
+  <tr>
+    <td>
+      <div class="ng-table-device"><span class="ng-device-avatar">{{ '✓' if device.trust_status == 'TRUSTED' else '?' }}</span>
+      <span><strong>{{ device.name }}</strong><small class="mono">{{ device.mac }}</small></span></div>
+    </td>
+    <td class="mono">{{ device.last_ip }}</td>
+    <td><span class="ng-presence {{ 'ng-presence--seen' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'ng-presence--missed' }}">
+        <i aria-hidden="true"></i>{{ 'Seen on last scan' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'Not seen' }}</span>
+        <small class="ng-time" data-time-utc="{{ device.last_seen_utc }}" title="{{ device.last_seen_utc }}">{{ device.last_seen_utc | replace("T"," ") }}</small>
+    </td>
+    <td>{{ trust_badge(device.trust_status) }}</td>
+    <td>
+      {% if device.trust_status == 'UNKNOWN' %}
+        <details class="review-details ng-review"><summary class="button button--tiny button--outline">Review</summary>
+          <form action="{{ url_for('approve') }}" method="post" class="review-form">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="mac" value="{{ device.mac }}">
+            <label>Verified name<input name="name" maxlength="100" value="{{ device.name if device.name != 'Unknown' else '' }}" placeholder="Device name"></label>
+            <label>Owner (optional)<input name="owner" maxlength="100"></label>
+            <button type="submit" class="button button--primary button--small">Approve</button>
+          </form>
+        </details>
+      {% else %}
+        <form action="{{ url_for('untrust') }}" method="post" data-confirm="Move device to Unknown?">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="mac" value="{{ device.mac }}">
+          <button type="submit" class="button button--tiny button--text">Untrust</button>
+        </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5"><div class="ng-empty">No devices in this view.</div></td></tr>
+  {% endfor %}
+{% endif %}

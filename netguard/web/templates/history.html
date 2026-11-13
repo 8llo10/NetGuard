@@ -1,22 +1,14 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import icon %}
 {% block content %}
-<header class="page-heading"><div><span class="eyebrow">DISCOVERY AUDIT</span><h1>Scan history</h1><p>Every completed local scan is recorded with its timestamp and observation counts.</p></div><span class="count-chip">{{ history|length }} recent scans</span></header>
-<section class="panel panel--table">
-  <div class="table-tools"><div><h2>Saved scans</h2><p>Results are saved in SQLite. Scans are not a complete proof of online membership.</p></div>{{ icon("history", "muted-icon") }}</div>
-  {% if history %}
+<header class="ng-heading ng-heading--compact"><div><span class="eyebrow">ACTIVITY</span><h1>Scan history</h1>
+  <p>Recent scans saved locally.</p></div><span class="count-chip">{{ history|length }} recent</span></header>
+<section class="ng-card ng-table-panel">
   <div class="table-scroll">
-    <table class="data-table">
-      <thead><tr><th>Scan</th><th>Time (UTC)</th><th>Network</th><th>ARP responses</th><th>Router snapshot</th><th>Unique observations</th></tr></thead>
-      <tbody>
-      {% for scan in history %}
-      <tr><td><strong class="mono">#{{ scan.id }}</strong></td><td class="mono mono--muted">{{ scan.scanned_at_utc | replace("T"," ") }}</td><td class="mono">{{ scan.network }}</td><td>{{ scan.arp_count }}</td><td>{{ scan.router_snapshot_count }}</td><td><strong>{{ scan.observed_count }}</strong></td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+    <table class="ng-table"><thead><tr><th>Scan</th><th>Time (UTC)</th><th>Network</th><th>ARP replies</th><th>Observed</th></tr></thead>
+    <tbody class="ng-dynamic">{% for scan in history %}
+      <tr><td class="mono">#{{ scan.id }}</td><td class="mono">{{ scan.scanned_at_utc | replace("T"," ") }}</td>
+      <td class="mono">{{ scan.network }}</td><td>{{ scan.arp_count }}</td><td>{{ scan.observed_count }}</td></tr>
+    {% else %}<tr><td colspan="5" class="ng-empty">No scans yet.</td></tr>{% endfor %}</tbody></table>
   </div>
-  {% else %}
-  <div class="empty">{{ icon("history") }}<strong>No scans yet</strong><p>Your first completed scan will appear in this history.</p></div>
-  {% endif %}
 </section>
 {% endblock %}
