@@ -542,3 +542,30 @@ body{background:var(--paper);color:var(--ink);font-family:"Segoe UI Variable","S
 @media(max-width:760px){.ng-lab-evidence{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-lab-header{align-items:flex-start;flex-direction:column}.ng-lab-row{flex-wrap:wrap}.ng-lab-status{margin-left:57px}.ng-lab-list{padding:2px 15px 15px}.ng-lab-form .form-row{grid-template-columns:1fr}}
 @media(max-width:420px){.ng-lab-evidence>div{padding:12px}.ng-lab-evidence strong{font-size:25px}.ng-lab-row{gap:10px}.ng-lab-number{width:37px}.ng-lab-status{margin-left:47px}}
 @media print{.sidebar,.topbar,.ng-lab-edit,.ng-lab-header-actions,.ng-lab-footer a{display:none!important}.main,.page-wrap{padding:0!important;margin:0!important;max-width:none!important}.ng-lab-row,.ng-lab-evidence>div{break-inside:avoid}}
+
+/* Live monitor signal reflects successful scans, not merely a green interval timer. */
+.ng-live-monitor{margin-bottom:18px;padding:22px}
+.ng-live-monitor-head{display:flex;align-items:flex-start;gap:12px}
+.ng-monitor-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;color:#337250;background:#edf7ef}
+.ng-monitor-icon .icon{width:19px;height:19px}
+.ng-live-monitor-head>div:nth-child(2){min-width:0;flex:1}
+.ng-live-monitor h2{font-size:15px;margin:1px 0 6px}
+.ng-live-monitor p{font-size:11px;color:#736a78;line-height:1.65;margin:0}
+.ng-monitor-mode{font-size:10px;font-weight:780;border:1px solid #ebdbe3;padding:7px 10px;border-radius:9px;background:#faf5f8;color:#7b4360;white-space:nowrap}
+.ng-live-monitor .ng-monitor-reality{margin:14px 0 0 50px}
+.ng-danger-zone{margin-top:20px;padding-bottom:10px;border-color:#eecfd9}
+.ng-danger-zone .ng-surface-head h2{color:#853b55}
+.ng-reset-options{padding:2px 22px 15px}
+.ng-reset-option{padding:13px 0;border-top:1px solid #f0e6ea}
+.ng-reset-option:first-child{border-top:0}
+.ng-reset-option>summary{display:flex;align-items:center;gap:10px;color:#7c455b;cursor:pointer;font-size:12px;font-weight:800}
+.ng-reset-option>summary .icon{width:12px;height:12px}
+.ng-reset-option>p{font-size:11px;color:#786d78;line-height:1.7;margin:11px 0}
+.ng-reset-option--all>summary{color:#a02e50}
+.ng-reset-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:#fdf9fa;border:1px solid #f2e5e9;border-radius:11px;padding:14px}
+.ng-reset-form label{display:grid;gap:6px;min-width:210px;flex:1;font-size:10.5px;color:#675b65;font-weight:700}
+.ng-reset-form label input{width:100%;border-radius:8px;border:1px solid #e7d9e0;padding:10px;background:#fff}
+.ng-reset-form label code{font-size:10.5px;color:#ae395c}
+.ng-delete-button{border:1px solid #a43858;background:#962b4e;color:#fff;padding:11px 13px;font-size:11px;font-weight:800;border-radius:9px}
+.ng-delete-button:hover{background:#7c2440}
+@media(max-width:730px){.ng-live-monitor-head{flex-wrap:wrap}.ng-live-monitor .ng-monitor-reality{margin-left:0}.ng-monitor-mode{margin-left:50px}.ng-reset-form label{min-width:100%}.ng-reset-form .ng-delete-button{width:100%}}

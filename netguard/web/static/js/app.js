@@ -368,19 +368,37 @@
         const label = btn.querySelector("span");
         if (label) label.textContent = busy ? "Scanning..." : "Scan now";
       });
-      if (badge) badge.classList.toggle("live-badge--stale",
-        !active || Boolean(scan.last_error) || (age != null && age > 30));
+      const configured = Boolean(data.monitor_configured);
+      const succeeded = Boolean(scan.last_success_utc);
+      const successAge = succeeded
+        ? (Date.now() - Date.parse(scan.last_success_utc)) / 1000
+        : null;
+      const evidenceFresh = successAge !== null && Number.isFinite(successAge)
+        && successAge >= 0 && successAge < Math.max(35, Number(scan.monitor_interval_seconds || 10) * 3);
+      const monitorHealthy = configured && active && !scan.last_error
+        && (busy || evidenceFresh);
+      if (badge) badge.classList.toggle("live-badge--stale", !monitorHealthy);
       if (liveLabel) {
-        liveLabel.textContent = busy
-          ? "Scanning..."
-          : scan.last_error
-            ? "Scan error"
-            : active
-              ? age == null ? "Monitoring" : "Checked " + age + "s ago"
-              : "Manual";
+        liveLabel.textContent = !configured ? "No network"
+          : scan.reset_in_progress ? "Resetting data"
+          : scan.last_error ? "Scan error"
+          : busy ? "Scanning..."
+          : monitorHealthy ? "Live · " + Math.max(0,Math.round(successAge)) + "s ago"
+          : active ? "Waiting for successful scan" : "Manual mode";
       }
-      if (monitor) monitor.textContent = busy ? "Scanning local network..."
-        : active ? "Automatic monitoring" : "Manual scanning";
+      if (monitor) monitor.textContent = !configured ? "Choose a network"
+        : busy ? "Scanning local network..."
+        : monitorHealthy ? "Continuous discovery active"
+        : active ? "Monitoring scheduled · no fresh scan evidence"
+        : "Manual scanning";
+      const mode = document.getElementById("monitor-settings-mode");
+      if (mode) mode.textContent = !configured ? "No network"
+        : scan.last_error ? "Scan error"
+        : monitorHealthy ? "Monitoring active"
+        : active ? "Waiting for first successful scan" : "Manual mode";
+      const lastSuccess = document.getElementById("monitor-last-success");
+      if (lastSuccess) lastSuccess.textContent = scan.last_success_utc
+        ? textForTime(scan.last_success_utc) : "None yet";
       const error = document.getElementById("scan-error");
       if (error) {
         error.hidden = !scan.last_error;

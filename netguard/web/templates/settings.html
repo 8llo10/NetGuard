@@ -5,6 +5,30 @@
   <div><span class="ng-kicker">CONFIGURATION</span><h1>Networks</h1><p>Choose which authorized local network NetGuard should scan.</p></div>
 </div>
 
+
+<section class="ng-surface ng-live-monitor" aria-label="Continuous scanning status">
+  <div class="ng-live-monitor-head">
+    <span class="ng-monitor-icon">{{ icon('scan') }}</span>
+    <div><h2>Continuous network monitoring</h2>
+      <p>Automatic local ARP checks run approximately every {{ scan_state.monitor_interval_seconds or 10 }} seconds while the NetGuard server is running. Closing the browser does not stop scanning; closing the server or sleeping the PC does.</p>
+    </div>
+    <span class="ng-monitor-mode" id="monitor-settings-mode">
+      {% if not profiles %}No network
+      {% elif scan_state.last_error %}Scan error
+      {% elif scan_state.monitor_enabled %}Monitoring configured
+      {% else %}Manual mode{% endif %}
+    </span>
+  </div>
+  <p class="ng-monitor-reality">
+    {% if scan_state.last_success_utc %}
+      Last successful scan: <strong id="monitor-last-success">{{ scan_state.last_success_utc|replace('T',' ') }} UTC</strong>.
+    {% else %}
+      Last successful scan: <strong id="monitor-last-success">None yet</strong>.
+    {% endif %}
+    This is repeated discovery of responding LAN devices, not guaranteed Wi-Fi join/leave event tracking.
+  </p>
+</section>
+
 {% if preflight.configured %}
 <section class="ng-surface ng-preflight" aria-label="Real network readiness">
   <header class="ng-preflight-head">
@@ -165,5 +189,40 @@
     </form>
   </div>
   {% if profiles %}</details>{% endif %}
+</section>
+<section class="ng-surface ng-danger-zone" aria-label="Clear saved network data">
+  <header class="ng-surface-head">
+    <div><h2>Data management</h2><p>These actions permanently remove stored local network evidence. Neither action can be undone.</p></div>
+  </header>
+  <div class="ng-reset-options">
+    {% if profiles %}
+    <details class="ng-reset-option">
+      <summary>Clear the selected network's records {{ icon('chevron-down') }}</summary>
+      <p>Deletes this network's discovered devices, trusted decisions, alerts, scan history and operator lab records. <strong>Network settings remain.</strong> The continuous monitor can immediately rediscover devices on the next scan.</p>
+      <form method="post" action="{{ url_for('reset_network_data') }}" class="ng-reset-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="scope" value="network">
+        <label>Type <code>CLEAR NETWORK</code> to confirm
+          <input name="confirmation" placeholder="CLEAR NETWORK" required autocomplete="off"></label>
+        <label>Administrator password
+          <input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="ng-delete-button" type="submit">Clear selected network records</button>
+      </form>
+    </details>
+    {% endif %}
+    <details class="ng-reset-option ng-reset-option--all">
+      <summary>Delete all networks and stored evidence {{ icon('chevron-down') }}</summary>
+      <p>Removes <strong>all saved network profiles</strong> and clears devices, trusted records, alerts, history and lab results from all local network databases. Monitoring cannot scan again until a new network is configured. <strong>Your administrator login and password are kept.</strong> Any separately imported JSON source files are not erased.</p>
+      <form method="post" action="{{ url_for('reset_network_data') }}" class="ng-reset-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="scope" value="all">
+        <label>Type <code>DELETE ALL</code> to confirm
+          <input name="confirmation" placeholder="DELETE ALL" required autocomplete="off"></label>
+        <label>Administrator password
+          <input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="ng-delete-button" type="submit">Delete all network data</button>
+      </form>
+    </details>
+  </div>
 </section>
 {% endblock %}

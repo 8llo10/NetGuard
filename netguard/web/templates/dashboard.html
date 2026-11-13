@@ -15,7 +15,7 @@
     <span class="ng-command-tag"><span class="ng-command-pulse {% if not scan_state.monitor_enabled %}ng-command-pulse--idle{% endif %}"></span> NETWORK DISCOVERY</span>
     <div class="ng-command-reading"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>devices responded<br>to the last scan</span></div>
     <div class="ng-command-bottom">
-      <span id="monitor-state">{% if scan_state.monitor_enabled %}Automatic scanning{% else %}Manual mode{% endif %}</span>
+      <span id="monitor-state">{% if not router %}No network configured{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous scanning enabled{% else %}Manual mode{% endif %}</span>
       <span class="ng-command-divider"></span>
       <span>Last scan: <strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace("T", " ") if last_scan else 'Not yet' }}</strong></span>
     </div>
