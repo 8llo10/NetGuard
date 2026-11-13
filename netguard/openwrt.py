@@ -141,9 +141,15 @@ def read_associated_clients(profile: dict) -> list[dict[str, Any]]:
     interfaces = parse_interfaces(router_command(profile, "ubus list 'hostapd.*'"))
     # Reading incomplete snapshots may create fake disconnects, so fail the
     # entire read if any access point object errors or cannot be parsed.
-    neighbors = parse_neighbors(
-        router_command(profile, "ip -4 neigh show"), profile["network"]
-    )
+    # Neighbor lookups are optional enrichment: a phone may associate
+    # before DHCP/ARP. Failure to read IP hints must not hide the real AP
+    # association list. get_clients remains mandatory and fail-closed.
+    try:
+        neighbors = parse_neighbors(
+            router_command(profile, "ip -4 neigh show"), profile["network"]
+        )
+    except (ConnectionError, ValueError):
+        neighbors = {}
     stations: dict[str, dict] = {}
     for iface in interfaces:
         if not INTERFACE.fullmatch(iface):
