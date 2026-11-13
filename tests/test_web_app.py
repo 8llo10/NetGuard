@@ -94,7 +94,7 @@ class WebIntegrationTests(unittest.TestCase):
 
     def test_static_assets_are_available(self):
         self.login()
-        for path in ("/static/css/app.css", "/static/js/app.js", "/static/img/icons.svg"):
+        for path in ("/static/css/app.css", "/static/css/clean.css", "/static/js/app.js", "/static/img/icons.svg"):
             self.assertEqual(self.client.get(path).status_code, 200)
 
     def test_user_can_save_router_profile_and_read_status(self):
