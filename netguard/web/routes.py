@@ -391,50 +391,51 @@ def register_routes(app):
     @login_required
     def router_setting():
         action = request.form.get("action", "")
+        manager = app.extensions["netguard_scan"]
         try:
-            with closing(open_profiles(str(app.config["PROFILES_DB"]))) as con:
-                if action == "add":
-                    if request.form.get("authorized") != "yes":
-                        raise ValueError("Confirm that you are authorized to scan this network.")
-                    add_profile(
-                        con, name=request.form.get("name", ""),
-                        vendor=request.form.get("vendor", "Unknown"),
-                        model=request.form.get("model", ""),
-                        gateway=request.form.get("gateway", ""),
-                        network=request.form.get("network", ""),
-                        mode=request.form.get("mode", "arp"),
-                        snapshot_path=request.form.get("snapshot_path") or None,
-                        interface=request.form.get("interface") or None,
-                        ssid=request.form.get("ssid", ""),
-                        trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
-                    )
-                    flash("Network profile created. NetGuard can now scan this network.", "success")
-                elif action == "select":
-                    select_profile(con, request.form.get("name", ""))
-                    flash("Active network changed. Device inventories stay separate.", "success")
-                elif action == "edit":
-                    edit_profile(
-                        con, request.form.get("name", ""),
-                        vendor=request.form.get("vendor"),
-                        model=request.form.get("model"),
-                        new_name=request.form.get("new_name"),
-                        network=request.form.get("network"),
-                        gateway=request.form.get("gateway"),
-                        mode=request.form.get("mode"),
-                        snapshot_path=request.form.get("snapshot_path") or None,
-                        interface=request.form.get("interface") or "",
-                        ssid=request.form.get("ssid", ""),
-                        trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
-                    )
-                    flash("Profile updated.", "success")
-                else:
-                    abort(400, "Unsupported settings action.")
+            with manager.maintenance():
+                with closing(open_profiles(str(app.config["PROFILES_DB"]))) as con:
+                    if action == "add":
+                        if request.form.get("authorized") != "yes":
+                            raise ValueError("Confirm that you are authorized to scan this network.")
+                        add_profile(
+                            con, name=request.form.get("name", ""),
+                            vendor=request.form.get("vendor", "Unknown"),
+                            model=request.form.get("model", ""),
+                            gateway=request.form.get("gateway", ""),
+                            network=request.form.get("network", ""),
+                            mode=request.form.get("mode", "arp"),
+                            snapshot_path=request.form.get("snapshot_path") or None,
+                            interface=request.form.get("interface") or None,
+                            ssid=request.form.get("ssid", ""),
+                            trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
+                        )
+                        flash("Network profile created. NetGuard can now scan this network.", "success")
+                    elif action == "select":
+                        select_profile(con, request.form.get("name", ""))
+                        flash("Active network changed. Device inventories stay separate.", "success")
+                    elif action == "edit":
+                        edit_profile(
+                            con, request.form.get("name", ""),
+                            vendor=request.form.get("vendor"),
+                            model=request.form.get("model"),
+                            new_name=request.form.get("new_name"),
+                            network=request.form.get("network"),
+                            gateway=request.form.get("gateway"),
+                            mode=request.form.get("mode"),
+                            snapshot_path=request.form.get("snapshot_path") or None,
+                            interface=request.form.get("interface") or "",
+                            ssid=request.form.get("ssid", ""),
+                            trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
+                        )
+                        flash("Profile updated.", "success")
+                    else:
+                        abort(400, "Unsupported settings action.")
         except (ValueError, sqlite3.IntegrityError) as exc:
             flash(f"Could not save router: {exc}", "error")
         else:
             # The 10-second monitor will keep running even with browser closed.
             # When a profile is added/selected/edited, begin its first scan now.
-            manager = app.extensions["netguard_scan"]
             if manager.monitor_enabled and not app.config["TESTING"]:
                 manager.start_scan(rapid=True)
         return redirect(url_for("settings_page"))
