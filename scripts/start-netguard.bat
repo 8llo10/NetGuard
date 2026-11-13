@@ -8,6 +8,6 @@ if not exist ".venv\Scripts\python.exe" (
 )
 echo Starting NetGuard locally at http://127.0.0.1:5000
 echo Keep this window open while monitoring.
-".venv\Scripts\python.exe" -m netguard.web run --interval 90
+".venv\Scripts\python.exe" -m netguard.web run --interval 10
 if errorlevel 1 echo NetGuard stopped due to an error.
 pause

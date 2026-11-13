@@ -25,7 +25,7 @@ For a manually triggered scan only:
 
 To use automatic periodic scanning:
 
-    .\.venv\Scripts\python.exe -m netguard.web run --interval 90
+    .\.venv\Scripts\python.exe -m netguard.web run --interval 10
 
 ## Configure a real router / hotspot
 
@@ -66,3 +66,7 @@ To use automatic periodic scanning:
 All data live under results/ as local SQLite files, a session-signing secret and hashed admin credentials. Stop the application before copying a backup. Results are gitignored; never commit network data or credentials. Deleting results/ erases local records, so back it up securely if important.
 
 GitHub Actions tests code with mocked network responses only. It cannot certify live router visibility; that requires this on-device procedure.
+
+## Fast local monitoring (not a claim of instant Wi-Fi association detection)
+
+Use `python -m netguard.web run --port 8765 --interval 10` if port 5000 is occupied. The webpage checks Flask status every **1 second**, while one **bounded ARP sweep** runs about every **10 seconds**. The scan still requires multiple seconds to complete and may miss devices behind client isolation. A nonresponse never proves that a phone disconnected. A manual Run scan uses the full three-pass scan for confirmation. To turn off automatic monitoring entirely, add `--no-monitor` (then device lists only change when you explicitly press Run scan).

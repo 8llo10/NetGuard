@@ -143,6 +143,40 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Test Laptop", self.client.get("/alerts").data)
         self.assertIn(b"#2", self.client.get("/history").data)
 
+    def test_rapid_monitor_scans_once_and_retains_first_seen_alert(self):
+        self.login()
+        self.make_profile()
+        first = [{"ip": "192.168.68.44", "mac": "02:00:00:00:00:44", "arp_passes_seen": 1}]
+        with patch("netguard.web.services.scan_adapter", return_value={"name": "Wi-Fi", "ip": "192.168.68.119"}), \
+             patch("netguard.web.services.scapy_interface", return_value=None), \
+             patch("netguard.web.services.discover", return_value=first) as probe, \
+             patch("netguard.web.services.enrich_devices", return_value=[
+                 {"ip": "192.168.68.44", "mac": "02:00:00:00:00:44",
+                  "arp_passes_seen": 1, "device_name": "Test Phone", "name_source": "network_lookup"}
+             ]):
+            manager = self.app.extensions["netguard_scan"]
+            first_run = manager.scan_once(rapid=True)
+            second_run = manager.scan_once(rapid=True)
+            self.assertEqual(first_run["new_alerts"], 1)
+            self.assertEqual(second_run["new_alerts"], 0)
+            self.assertEqual(probe.call_args.args[2:], (1.5, 1))
+            self.assertEqual(probe.call_count, 2)
+        with closing(connect(str(device_database(self.app)))) as db:
+            self.assertEqual(len(inventory(db)), 1)
+            self.assertEqual(len(recent_alerts(db)), 1)
+
+    def test_status_reports_monitor_interval_without_faking_presence(self):
+        self.login()
+        self.make_profile()
+        manager = self.app.extensions["netguard_scan"]
+        manager.monitor_enabled = True
+        manager.interval_seconds = 10
+        response = self.client.get("/api/status")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["scan"]["monitor_interval_seconds"], 10)
+        self.assertEqual(response.json["observed_count"], 0)
+        self.assertEqual(response.json["inventory_count"], 0)
+
     def test_approve_and_untrust_work_from_web(self):
         self.login()
         self.make_profile()

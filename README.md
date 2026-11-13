@@ -27,7 +27,7 @@ Open http://127.0.0.1:5000 on the **same computer**, then sign in with username 
 5. NetGuard **lists active local IPv4 adapters** and refuses to probe an unconnected or mismatched CIDR. It never infers your network from a public server.
 6. Click Run scan. Scapy performs multiple real ARP sweeps, tries device names/vendors where available, and stores replies in local SQLite.
 7. Review Unknown Devices and Alerts, approve a verified MAC into Trusted Devices, and check Scan History.
-8. Automatic rescans run while Flask is running (90s default); manual-only mode uses: python -m netguard.web run --no-monitor.
+8. Automatic rapid ARP rescans run while Flask is running (10s default, one limited pass). The dashboard queries local SQLite status every 1 second; a fresh ARP reply is needed for new presence evidence. Manual-only mode: python -m netguard.web run --no-monitor.
 
 No simulated MAC/IP values are inserted in production. Network data stays in results/ on this computer and is ignored by Git. When a device does not respond to ARP, the app DOES NOT claim it is offline.
 
