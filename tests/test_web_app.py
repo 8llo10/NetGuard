@@ -356,6 +356,37 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"255.255.255.0", settings.data)
         self.assertIn(b"Host IPv4", settings.data)
 
+    def test_stricter_network_policy_rejects_prior_fixed_approval(self):
+        self.login()
+        self.make_profile()
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "Lab", "model": "MVP",
+            "gateway": "192.168.68.1", "network": "192.168.68.0/24",
+            "mode": "arp", "trust_policy": "OFF_OR_FIXED",
+        })
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.99", "mac": "8a:6c:fd:f1:fc:85",
+                "device_name": "Consent phone",
+            }])
+        self.client.post("/devices/approve", data={
+            "_csrf": self.csrf(), "mac": "8a:6c:fd:f1:fc:85",
+            "verification_mode": "FIXED", "confirmed_mac": "yes",
+            "confirmed_reconnected": "yes",
+        })
+        self.assertIn(b"Consent phone", self.client.get("/trusted").data)
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "Lab", "model": "MVP",
+            "gateway": "192.168.68.1", "network": "192.168.68.0/24",
+            "mode": "arp", "trust_policy": "OFF_ONLY",
+        })
+        self.assertIn(b"Consent phone", self.client.get("/unknown").data)
+        self.assertNotIn(b"Consent phone", self.client.get("/trusted").data)
+        self.assertEqual(self.client.get("/api/status").json["trusted_count"], 0)
+
     def test_networks_are_isolated_when_switching(self):
         self.login()
         self.make_profile()
