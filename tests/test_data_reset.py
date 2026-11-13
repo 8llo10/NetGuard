@@ -107,7 +107,7 @@ class ResetWebTests(unittest.TestCase):
         self.client = self.app.test_client()
         self.client.get("/login")
         self.client.post("/login", data={"username": "admin", "password": "StrongTestPassword#2026",
-                                         "_csrf": self.csrf()})
+                                         "_csrf": self.csrf()}, follow_redirects=True)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -167,10 +167,11 @@ class ResetWebTests(unittest.TestCase):
         self.assertFalse(status["monitor_configured"])
         self.assertEqual(status["inventory_count"], 0)
         self.assertIsNotNone(verify_user("admin", "StrongTestPassword#2026"))
-        self.assertIn(b"Add another network", self.client.get("/settings").data) if False else None
+        self.assertIn(b"Connect your network", self.client.get("/settings").data)
 
     def test_reset_requires_login(self):
         self.client.post("/logout", data={"_csrf": self.csrf()})
+        self.client.get("/login")
         self.assertEqual(self.client.post("/settings/reset", data={
             "_csrf": self.csrf(), "scope": "all", "confirmation": "DELETE ALL",
             "password": "StrongTestPassword#2026",
