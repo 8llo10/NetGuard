@@ -48,6 +48,24 @@
   };
   search?.addEventListener("input", applyFilter);
 
+  // One-click adapter choice: copy observed CIDR and Windows adapter name.
+  // Gateway is deliberately NOT guessed; ipconfig is the source of truth.
+  const adapterButtons = document.querySelectorAll("[data-adapter-select]");
+  adapterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const selected = document.getElementById("profile-interface");
+      const cidr = document.getElementById("profile-network");
+      if (selected) selected.value = button.dataset.adapterSelect || "";
+      if (cidr) cidr.value = button.dataset.networkCidr || "";
+      adapterButtons.forEach((node) => {
+        const active = node === button;
+        node.classList.toggle("is-active", active);
+        node.setAttribute("aria-pressed", String(active));
+      });
+      document.getElementById("profile-name")?.focus();
+    });
+  });
+
   // Alert filters affect real, database-backed rows only.
   const eventFilterButtons = document.querySelectorAll("[data-event-filter]");
   let selectedEventFilter = "all";

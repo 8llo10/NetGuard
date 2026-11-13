@@ -379,3 +379,62 @@ body{background:var(--paper);color:var(--ink);font-family:"Segoe UI Variable","S
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .ng-command-pulse--idle{background:#ce9eb2;box-shadow:0 0 0 5px rgba(241,198,214,.13)}
+
+/* Network selection and compact setup form. */
+.ng-network-surface{margin-bottom:17px}
+.ng-network-list{padding:0 23px 12px}
+.ng-network-row{border-top:1px solid #f0edf0;padding:18px 0}
+.ng-network-row:first-child{border-top:0}
+.ng-network-top{display:flex;align-items:center;gap:13px}
+.ng-network-symbol{width:41px;height:41px;min-width:41px;border-radius:11px;
+  background:#f7f0f4;color:#8b4b66;display:grid;place-items:center}
+.ng-network-symbol .icon{height:20px;width:20px}
+.ng-network-info{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.ng-network-info strong{font-size:12.5px;color:#413744}
+.ng-network-info small{font-size:10.5px;color:#968b96;overflow:hidden;text-overflow:ellipsis}
+.ng-active-tag{display:inline-flex;align-items:center;gap:6px;background:#ebf7ee;
+  padding:7px 11px;border-radius:9px;color:#327750;font-size:10px;font-weight:800}
+.ng-active-tag i{width:7px;height:7px;border-radius:100%;background:#43a975}
+.ng-network-edit{margin:9px 0 0 54px}
+.ng-network-edit>summary{display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+  color:#91536c;font-size:11px;font-weight:760}
+.ng-network-edit>summary .icon{width:11px;height:11px}
+.ng-network-edit>.settings-form{padding:16px;background:#fcf9fb;border:1px solid #f1edf0;
+  border-radius:12px;max-width:720px}
+.ng-network-setup{padding-bottom:23px}
+.ng-detected{padding:0 25px 7px}
+.ng-detected>strong{display:block;font-size:11px;color:#6a5f6c;margin:4px 0 12px}
+.ng-detected>p{font-size:10.5px;color:#9c929c;line-height:1.6;margin:12px 0 4px}
+.ng-adapter-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.ng-adapter-pick{display:flex;align-items:center;gap:10px;text-align:left;background:#fcfafb;
+  border:1px solid #ebe5ea;border-radius:11px;padding:12px;transition:border .15s,background .15s}
+.ng-adapter-pick:hover,.ng-adapter-pick.is-active{background:#fdf3f7;border-color:#b77b96}
+.ng-adapter-pick>.icon:first-child{width:18px;height:18px;color:#8f5871}
+.ng-adapter-pick>.icon:last-child{width:13px;height:13px;margin-left:auto;color:#ba9aab}
+.ng-adapter-pick>span{display:flex;flex-direction:column;min-width:0;gap:3px}
+.ng-adapter-pick>span strong{font-size:11px;color:#463746;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ng-adapter-pick>span small{font-size:10px;color:#978995;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-network-setup>.settings-form{margin:8px 25px 0}
+.ng-network-setup .ng-simple-form>.button{margin-top:9px;padding:11px 16px;font-size:12px;display:inline-flex;align-items:center;gap:7px}
+.ng-network-setup .ng-simple-form>.button .icon{width:15px}
+.ng-add-toggle{display:inline-flex;align-items:center;gap:9px;border:1px dashed #dbc3ce;
+  padding:12px 16px;border-radius:10px;color:#82465f;font-size:11.5px;background:#fff;cursor:pointer;font-weight:770}
+.ng-add-toggle .icon{width:15px}
+.ng-add-network[open]>.ng-network-setup{margin-top:14px}
+.ng-inline-warning{display:flex;align-items:center;gap:9px;margin:0 25px 18px;
+  background:#fff6f4;padding:12px;color:#9a4b54;font-size:11px;border-radius:10px}
+.ng-inline-warning .icon{width:17px}
+.ng-simple-form .field label{font-size:11px;font-weight:750;color:#655663}
+.ng-simple-form input,.ng-simple-form select{background:#fff}
+.ng-simple-form .field{margin-bottom:13px}
+.ng-simple-form .form-row{margin-bottom:0}
+.ng-simple-form .ng-options{margin:6px 0 12px;padding:12px 0}
+.ng-simple-form .consent{margin:12px 0 16px}
+@media(max-width:740px){
+ .ng-network-list{padding:0 15px 10px}
+ .ng-detected{padding:0 17px 4px}
+ .ng-network-setup>.settings-form{margin:7px 17px 0}
+ .ng-adapter-picks{grid-template-columns:1fr}
+ .ng-network-row .ng-network-info small{white-space:normal;word-break:break-word}
+ .ng-network-edit{margin:11px 0 0}
+}

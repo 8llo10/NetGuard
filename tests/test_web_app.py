@@ -80,10 +80,10 @@ class WebIntegrationTests(unittest.TestCase):
         self.login()
         for path, marker in [
             ("/dashboard", b"Network overview"),
-            ("/devices", b"Seen last scan"),
+            ("/devices", b"Latest scan"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
-            ("/alerts", b"First-seen devices"),
+            ("/alerts", b"New identifiers"),
             ("/history", b"Scan history"),
             ("/settings", b"Network settings"),
         ]:
@@ -105,6 +105,34 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(r.json["inventory_count"], 0)
         self.assertEqual(r.json["coverage"], "PARTIAL_ARP_OR_IMPORTED_SNAPSHOT")
         self.assertIn(b"Test Network", self.client.get("/settings").data)
+
+    def test_updated_command_center_and_device_tabs(self):
+        self.login()
+        self.make_profile()
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b"NETWORK DISCOVERY", dashboard.data)
+        self.assertIn(b"Recent devices", dashboard.data)
+        self.assertIn(b"Recent alerts", dashboard.data)
+        devices = self.client.get("/devices")
+        for marker in (b"Latest scan", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
+            self.assertIn(marker, devices.data)
+        settings = self.client.get("/settings")
+        self.assertIn(b"Detected network adapters", settings.data)
+
+    def test_recent_events_api_requires_login_and_displays_real_alerts(self):
+        self.assertEqual(self.client.get("/api/recent-events").status_code, 302)
+        self.login()
+        self.make_profile()
+        self.assertIn(b"No alerts yet", self.client.get("/api/recent-events").data)
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [
+                {"ip": "192.168.68.66", "mac": "02:00:00:00:00:66", "device_name": "Lab device"}
+            ])
+        events = self.client.get("/api/recent-events")
+        self.assertEqual(events.status_code, 200)
+        self.assertIn(b"Unrecognized device", events.data)
+        self.assertIn(b"Lab device", events.data)
 
     def test_scanning_requires_configured_network(self):
         self.login()

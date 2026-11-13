@@ -1,25 +1,35 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<header class="ng-heading ng-heading--compact"><div><span class="eyebrow">SETTINGS</span><h1>Networks</h1><p>Choose the local network to monitor.</p></div></header>
+<div class="ng-page-top">
+  <div><span class="ng-kicker">CONFIGURATION</span><h1>Networks</h1><p>Choose which authorized local network NetGuard should scan.</p></div>
+</div>
 
 {% if profiles %}
-<section class="ng-card ng-settings-list">
-  <div class="ng-panel-title"><div><h2>Saved networks</h2></div></div>
+<section class="ng-surface ng-network-surface">
+  <header class="ng-surface-head"><div><h2>Saved networks</h2><p>Select or manage an existing connection</p></div><span class="ng-count">{{ profiles|length }} networks</span></header>
+  <div class="ng-network-list">
   {% for profile in profiles %}
-  <article class="ng-network-item">
-    <div class="ng-network-head">
+  <article class="ng-network-row {% if profile.active %}ng-network-row--active{% endif %}">
+    <div class="ng-network-top">
       <span class="ng-network-symbol">{{ icon('router') }}</span>
-      <div class="ng-network-info"><strong>{{ profile.name }}</strong>
-        <small class="mono">{{ profile.gateway }} · {{ profile.network }}</small></div>
-      {% if profile.active %}<span class="pill pill--trusted">Active</span>{% else %}
-      <form method="post" action="{{ url_for('router_setting') }}">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="action" value="select"><input type="hidden" name="name" value="{{ profile.name }}">
-        <button type="submit" class="button button--small button--outline">Use</button>
-      </form>{% endif %}
+      <div class="ng-network-info">
+        <strong>{{ profile.name }}</strong>
+        <small class="mono">{{ profile.network }} <span aria-hidden="true">·</span> Gateway {{ profile.gateway }}</small>
+      </div>
+      {% if profile.active %}
+        <span class="ng-active-tag"><i aria-hidden="true"></i> Active</span>
+      {% else %}
+        <form method="post" action="{{ url_for('router_setting') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="select">
+          <input type="hidden" name="name" value="{{ profile.name }}">
+          <button class="ng-outline-action" type="submit">Use network</button>
+        </form>
+      {% endif %}
     </div>
-    <details class="ng-network-edit"><summary>Edit network</summary>
+    <details class="ng-network-edit">
+      <summary>Edit connection {{ icon('chevron-down') }}</summary>
       <form action="{{ url_for('router_setting') }}" method="post" class="settings-form ng-simple-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="edit">
@@ -31,68 +41,76 @@
         </div>
         <div class="field"><label>Network adapter
           <select name="interface"><option value="" {% if not profile.interface %}selected{% endif %}>Automatic</option>
-            {% for a in local_adapters %}<option value="{{ a.name }}" {% if profile.interface == a.name %}selected{% endif %}>{{ a.name }} · {{ a.ip }}</option>{% endfor %}
-          </select>
-        </label></div>
-        <details class="ng-options"><summary>Advanced settings</summary>
+            {% for adapter in local_adapters %}<option value="{{ adapter.name }}" {% if profile.interface == adapter.name %}selected{% endif %}>{{ adapter.name }} · {{ adapter.ip }}</option>{% endfor %}
+          </select></label>
+        </div>
+        <details class="ng-options"><summary>Advanced options</summary>
           <div class="form-row">
             <div class="field"><label>Router brand<input name="vendor" value="{{ profile.vendor }}" maxlength="100"></label></div>
             <div class="field"><label>Model<input name="model" value="{{ profile.model }}" maxlength="100"></label></div>
           </div>
           <div class="field"><label>Discovery source<select name="mode">
             <option value="arp" {% if profile.mode == 'arp' %}selected{% endif %}>Local ARP</option>
-            <option value="snapshot" {% if profile.mode == 'snapshot' %}selected{% endif %}>ARP + imported snapshot</option>
+            <option value="snapshot" {% if profile.mode == 'snapshot' %}selected{% endif %}>ARP + imported JSON snapshot</option>
           </select></label></div>
-          <div class="field"><label>Snapshot path<input name="snapshot_path" value="{{ profile.snapshot_path or '' }}" placeholder="results/clients.json"></label></div>
+          <div class="field"><label>Snapshot file<input name="snapshot_path" value="{{ profile.snapshot_path or '' }}" placeholder="results/clients.json"></label></div>
         </details>
-        <button class="button button--primary button--small" type="submit">Save changes</button>
+        <button type="submit" class="button button--primary button--small">Save changes</button>
       </form>
     </details>
   </article>
   {% endfor %}
+  </div>
 </section>
 {% endif %}
 
-<section class="ng-settings-create">
-  {% if profiles %}<details class="ng-add-network"><summary class="ng-add-toggle">+ Add another network</summary>{% endif %}
-  <div class="ng-card">
-    {% if not profiles %}<div class="ng-panel-title"><div><h2>Add a network</h2></div></div>{% endif %}
+<section class="ng-add-section">
+  {% if profiles %}<details class="ng-add-network"><summary class="ng-add-toggle">{{ icon('router') }} Add another network {{ icon('chevron-down') }}</summary>{% endif %}
+  <div class="ng-surface ng-network-setup">
+    <header class="ng-surface-head"><div><h2>{{ 'Add another network' if profiles else 'Connect your network' }}</h2><p>Use a network you own or are authorized to monitor</p></div></header>
     {% if local_adapters %}
-      <div class="ng-adapter-list">
-        <span>Detected adapters</span>
-        {% for a in local_adapters %}<span class="ng-adapter-chip">{{ a.name }} · {{ a.network }}</span>{% endfor %}
+    <div class="ng-detected">
+      <strong>Detected network adapters</strong>
+      <div class="ng-adapter-picks">
+        {% for adapter in local_adapters %}
+        <button type="button" class="ng-adapter-pick" data-adapter-select="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" aria-pressed="false">
+          {{ icon('router') }}
+          <span><strong>{{ adapter.name }}</strong><small>{{ adapter.ip }} · {{ adapter.network }}</small></span>
+          {{ icon('arrow-right') }}
+        </button>
+        {% endfor %}
       </div>
+      <p>Choose an adapter to fill its network range automatically. Enter the actual gateway IP from <code>ipconfig</code>.</p>
+    </div>
     {% else %}
-      <p class="ng-error">No active private IPv4 network found.</p>
+    <div class="ng-inline-warning">{{ icon('alert') }} No active private IPv4 adapter detected. Connect to your Wi-Fi/Ethernet network first.</div>
     {% endif %}
-    <form method="post" action="{{ url_for('router_setting') }}" class="settings-form ng-simple-form">
+    <form method="post" action="{{ url_for('router_setting') }}" class="settings-form ng-simple-form" id="new-network-form">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add">
-      <div class="field"><label for="profile-name">Network name</label>
-        <input id="profile-name" name="name" maxlength="80" placeholder="e.g. NetGuard-Lab" required></div>
+      <div class="field"><label for="profile-name">Network name</label><input id="profile-name" name="name" maxlength="80" placeholder="e.g. Home Wi-Fi" required></div>
       <div class="form-row">
-        <div class="field"><label for="profile-gateway">Gateway IP</label>
-          <input id="profile-gateway" name="gateway" placeholder="192.168.137.1" required></div>
-        <div class="field"><label for="profile-network">Network CIDR</label>
-          <input id="profile-network" name="network" placeholder="192.168.137.0/24" required></div>
+        <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="From ipconfig" required></div>
+        <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="e.g. 192.168.1.0/24" required></div>
       </div>
-      <div class="field"><label for="profile-interface">Adapter</label><select id="profile-interface" name="interface">
-        <option value="">Automatic</option>
-        {% for a in local_adapters %}<option value="{{ a.name }}">{{ a.name }} · {{ a.ip }}</option>{% endfor %}
-      </select></div>
-      <details class="ng-options"><summary>Advanced settings</summary>
+      <div class="field"><label for="profile-interface">Network adapter</label>
+        <select id="profile-interface" name="interface"><option value="">Automatic</option>
+          {% for adapter in local_adapters %}<option value="{{ adapter.name }}">{{ adapter.name }} · {{ adapter.ip }}</option>{% endfor %}
+        </select>
+      </div>
+      <details class="ng-options"><summary>Advanced options</summary>
         <div class="form-row">
           <div class="field"><label for="profile-vendor">Router brand</label><input id="profile-vendor" name="vendor" maxlength="100" value="Unknown" required></div>
-          <div class="field"><label for="profile-model">Model (optional)</label><input id="profile-model" name="model" maxlength="100"></div>
+          <div class="field"><label for="profile-model">Model</label><input id="profile-model" name="model" maxlength="100"></div>
         </div>
-        <div class="field"><label for="profile-mode">Discovery source</label><select id="profile-mode" name="mode">
-          <option value="arp">Local ARP</option><option value="snapshot">ARP + manual snapshot</option></select></div>
+        <div class="field"><label for="profile-mode">Discovery source</label>
+          <select id="profile-mode" name="mode"><option value="arp">Local ARP (recommended)</option><option value="snapshot">ARP + imported JSON snapshot</option></select></div>
         <div class="field"><label for="profile-path">Snapshot path</label><input id="profile-path" name="snapshot_path" placeholder="results/clients.json"></div>
       </details>
-      <label class="consent"><input type="checkbox" name="authorized" value="yes" required><span>I am authorized to monitor this network.</span></label>
-      <button type="submit" class="button button--primary button--wide">Save network</button>
+      <label class="consent"><input type="checkbox" name="authorized" value="yes" required><span>I own or am authorized to scan this local network.</span></label>
+      <button type="submit" class="button button--primary">Save network {{ icon('arrow-right') }}</button>
     </form>
   </div>
   {% if profiles %}</details>{% endif %}
 </section>
-{% endblock %}
+{% endblock %>
