@@ -118,6 +118,42 @@ class RouterProfilesTest(unittest.TestCase):
             self.assertEqual(profile["trust_policy"], "OFF_ONLY")
             self.assertEqual(profile["gateway"], "192.168.68.1")
 
+    def test_openwrt_mode_migrates_legacy_check_and_retains_existing_profile(self):
+        import sqlite3
+        path = str(Path(self.tmp.name) / "legacy-openwrt.sqlite3")
+        with closing(sqlite3.connect(path)) as raw:
+            raw.execute("""CREATE TABLE router_profiles(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE, vendor TEXT NOT NULL,
+                model TEXT NOT NULL DEFAULT '', gateway TEXT NOT NULL,
+                network TEXT NOT NULL,
+                mode TEXT NOT NULL CHECK (mode IN ('arp','snapshot')),
+                snapshot_path TEXT, interface TEXT,
+                ssid TEXT NOT NULL DEFAULT '',
+                trust_policy TEXT NOT NULL DEFAULT 'OFF_ONLY',
+                active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1))
+            )""")
+            raw.execute("""INSERT INTO router_profiles
+                (name,vendor,model,gateway,network,mode,active)
+                VALUES ('Existing Router','Lab','R1','192.168.68.1',
+                        '192.168.68.0/24','arp',1)""")
+            raw.commit()
+        with closing(open_profiles(path)) as con:
+            old = active_profile(con)
+            self.assertEqual(old["name"], "Existing Router")
+            identifier = old["id"]
+            edited = edit_profile(
+                con, "Existing Router", mode="openwrt_ssh",
+                ssh_user="root", ssh_port=2222
+            )
+            self.assertEqual(edited["id"], identifier)
+            self.assertEqual(edited["mode"], "openwrt_ssh")
+            self.assertEqual(edited["ssh_port"], 2222)
+        with closing(open_profiles(path)) as con:
+            self.assertEqual(active_profile(con)["name"], "Existing Router")
+            self.assertEqual(active_profile(con)["mode"], "openwrt_ssh")
+            self.assertEqual(len(list_profiles(con)), 1)
+
     def test_rename_keeps_network_identity_and_inventory(self):
         self.add("House")
         original = active_profile(self.profiles)
