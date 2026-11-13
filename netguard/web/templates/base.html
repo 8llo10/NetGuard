@@ -55,6 +55,10 @@
         <span class="breadcrumb">Workspace <span class="breadcrumb-slash">/</span> <strong>{{ title or 'Overview' }}</strong></span>
       </div>
       <div class="topbar-right">
+        <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Dashboard checks for updates every second; LAN ARP scans run separately">
+          <i class="live-badge__dot" aria-hidden="true"></i>
+          <span id="live-badge-text">Connecting...</span>
+        </span>
         <div class="topbar-source" title="This network is monitored locally">
           <span class="source-status {% if active_router %}source-status--ready{% endif %}"></span>
           <span class="source-name">{{ active_router.name if active_router else "No network configured" }}</span>

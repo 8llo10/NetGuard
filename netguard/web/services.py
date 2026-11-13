@@ -42,6 +42,7 @@ class ScanManager:
         self._stop = threading.Event()
         self._monitor_thread: threading.Thread | None = None
         self.monitor_enabled = False
+        self.interval_seconds: int | None = None
 
     def state(self) -> dict[str, Any]:
         with self._state_lock:
@@ -51,9 +52,10 @@ class ScanManager:
                 "last_finished_utc": self._last_finished,
                 "last_scan_id": self._last_scan_id,
                 "monitor_enabled": self.monitor_enabled,
+                "monitor_interval_seconds": self.interval_seconds,
             }
 
-    def scan_once(self) -> dict[str, Any]:
+    def scan_once(self, *, rapid: bool = False) -> dict[str, Any]:
         """A single explicit scan. Tests mock the ARP adapter; no fake results."""
         router = active_router(self.app)
         if not router:
@@ -73,15 +75,17 @@ class ScanManager:
         # Require an actual connected local interface; no remote CIDR probes.
         adapter = scan_adapter(subnet, router.get("interface") or None)
         selected_iface = scapy_interface(adapter)  # None means Scapy route auto-select
-        found = discover(
-            subnet, selected_iface, float(self.app.config["SCAN_TIMEOUT"]),
-            int(self.app.config["SCAN_PASSES"]),
-        )
+        # Quick-monitor scans are deliberately bounded: one broadcast ARP
+        # sweep, not three full sweeps every ten seconds. UI polling is
+        # independent and happens once per second.
+        passes = 1 if rapid else int(self.app.config["SCAN_PASSES"])
+        timeout = min(1.5, float(self.app.config["SCAN_TIMEOUT"])) if rapid else float(self.app.config["SCAN_TIMEOUT"])
+        found = discover(subnet, selected_iface, timeout, passes)
         arp_devices = enrich_devices(found, labels={})
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
-                passes=int(self.app.config["SCAN_PASSES"]),
+                passes=passes,
             )
             new_alerts = con.execute(
                 "SELECT COUNT(*) FROM alerts WHERE scan_id=?", (scan_id,)
@@ -93,7 +97,7 @@ class ScanManager:
             "new_alerts": new_alerts, "at_utc": utc_stamp(),
         }
 
-    def start_scan(self) -> bool:
+    def start_scan(self, *, rapid: bool = False) -> bool:
         with self._state_lock:
             if self._running:
                 return False
@@ -102,7 +106,7 @@ class ScanManager:
 
         def worker():
             try:
-                result = self.scan_once()
+                result = self.scan_once(rapid=rapid)
                 with self._state_lock:
                     self._last_scan_id = result["scan_id"]
                     self._last_finished = result["at_utc"]
@@ -118,18 +122,19 @@ class ScanManager:
         threading.Thread(target=worker, name="netguard-scan", daemon=True).start()
         return True
 
-    def start_monitor(self, interval_seconds: int = 90) -> None:
+    def start_monitor(self, interval_seconds: int = 10) -> None:
         if self._monitor_thread is not None:
             return
-        if interval_seconds < 30:
-            raise ValueError("Monitoring interval must be at least 30 seconds.")
+        if interval_seconds < 10:
+            raise ValueError("Monitoring interval must be at least 10 seconds.")
         self.monitor_enabled = True
+        self.interval_seconds = interval_seconds
 
         def monitor_loop():
             while not self._stop.is_set():
                 try:
                     if active_router(self.app):
-                        self.start_scan()
+                        self.start_scan(rapid=True)
                 except Exception:
                     self.app.logger.exception("Automatic monitor could not start scan")
                 self._stop.wait(interval_seconds)

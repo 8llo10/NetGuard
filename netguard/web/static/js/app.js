@@ -60,6 +60,22 @@
         if (!response.ok) return;
         const data = await response.json();
         const busy = Boolean(data.scan?.running);
+        const lastFinished = data.scan?.last_finished_utc;
+        const age = lastFinished ? Math.max(0, Math.floor(
+          (Date.now() - Date.parse(lastFinished)) / 1000
+        )) : null;
+        const active = data.scan?.monitor_enabled;
+        if (liveLabel) {
+          liveLabel.textContent = busy
+            ? "Scanning LAN..."
+            : data.scan?.last_error
+              ? "Scan error"
+              : active
+                ? (age == null ? "Watching · awaiting scan" : "Updated " + age + "s ago")
+                : "Manual mode";
+        }
+        if (badge) badge.classList.toggle("live-badge--stale",
+          !active || Boolean(data.scan?.last_error) || (age != null && age > 30));
         scanButtons.forEach((button) => {
           button.disabled = busy;
           button.setAttribute("aria-busy", String(busy));
@@ -99,7 +115,21 @@
         // The dashboard still works if the local service/network briefly fails.
       }
     };
-    window.setInterval(update, 5000);
-    update();
+    let inFlight = false;
+    const liveLabel = document.getElementById("live-badge-text");
+    const badge = document.getElementById("live-badge");
+    const originalUpdate = update;
+    const tick = async () => {
+      // No overlapping fetches, including on slow Windows machines.
+      if (inFlight || document.hidden) return;
+      inFlight = true;
+      try {
+        await originalUpdate();
+      } finally {
+        inFlight = false;
+      }
+    };
+    window.setInterval(tick, 1000);
+    tick();
   }
 })();

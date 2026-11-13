@@ -22,7 +22,7 @@ def main(argv=None) -> int:
         help="Local loopback address only (public interfaces are intentionally forbidden)",
     )
     run.add_argument("--port", type=int, default=5000)
-    run.add_argument("--interval", type=int, default=90, help="Auto scan period in seconds (>=30)")
+    run.add_argument("--interval", type=int, default=10, help="Auto scan period in seconds (>=10); page updates each second")
     run.add_argument("--no-monitor", action="store_true")
     args = parser.parse_args(argv)
 
@@ -41,8 +41,8 @@ def main(argv=None) -> int:
         print(f"Admin account '{args.username}' created/updated securely.")
         return 0
 
-    if args.port < 1 or args.port > 65535 or args.interval < 30:
-        parser.error("--port must be 1–65535 and --interval at least 30 seconds")
+    if args.port < 1 or args.port > 65535 or args.interval < 10:
+        parser.error("--port must be 1–65535 and --interval at least 10 seconds")
     app = create_app()
     if not args.no_monitor:
         app.extensions["netguard_scan"].start_monitor(args.interval)

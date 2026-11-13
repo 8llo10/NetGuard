@@ -344,3 +344,11 @@ button,input,select{min-width:0}
  .auth-form-panel{padding:38px 20px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Local live-status: 1-second UI updates, bounded periodic ARP monitoring. */
+.live-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #cde8d8;background:#eef8f1;color:#216a45;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:750;white-space:nowrap}
+.live-badge__dot{display:inline-block;background:#399f66;border-radius:50%;height:7px;width:7px;box-shadow:0 0 0 4px #399f6617}
+.live-badge--stale{background:#fff5eb;border-color:#f3ddc0;color:#93652e}
+.live-badge--stale .live-badge__dot{background:#c69142;box-shadow:none}
+.live-disclaimer{margin-top:10px;font-size:11px;color:#f6d8e5;line-height:1.5}
+@media(max-width:710px){.live-badge{font-size:10px;padding:7px}.topbar-right{gap:5px}}
