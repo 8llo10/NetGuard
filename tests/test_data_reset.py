@@ -60,6 +60,22 @@ class ResetDbTests(unittest.TestCase):
             self.assertEqual(scan_id, 1)
             self.assertEqual(len(inventory(con)), 1)
 
+    def test_reset_removes_authoritative_wifi_stations_and_router_events(self):
+        from netguard.wifi_presence import record_hostapd_event, connected_stations, station_events
+        path = self.seed(self.home, "192.168.68.0/24", "192.168.68.22",
+                         "02:00:00:00:00:22")
+        with closing(connect(str(path))) as con:
+            record_hostapd_event(con, {
+                "mac": "8a:6c:fd:f1:fc:84", "event_type": "CONNECTED",
+                "source": "HOSTAPD_LIVE_LOG", "ap_interface": "wlan0",
+            })
+            self.assertEqual(len(station_events(con)), 1)
+            self.assertEqual(len(connected_stations(con)), 1)
+        clear_current_network(self.root, self.home)
+        with closing(connect(str(path))) as con:
+            self.assertEqual(station_events(con), [])
+            self.assertEqual(connected_stations(con), [])
+
     def test_all_reset_clears_multiple_networks_and_orphans(self):
         first = self.seed(self.home, "192.168.68.0/24", "192.168.68.22",
                           "02:00:00:00:00:22")
