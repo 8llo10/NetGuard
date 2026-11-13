@@ -17,7 +17,7 @@ The setup creates .venv, installs Flask/Scapy/psutil, runs all tests, and asks f
 
     .\scripts\start-netguard.bat
 
-Open http://127.0.0.1:5000 on the same Windows laptop, username admin. Close the terminal to stop NetGuard.
+Open http://127.0.0.1:8765 on the same Windows laptop, username admin. Close the terminal to stop NetGuard.
 
 For a manually triggered scan only:
 

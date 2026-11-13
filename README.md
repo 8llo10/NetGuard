@@ -16,7 +16,7 @@ From the NetGuard repository root in VS Code / PowerShell:
 
 The setup script creates .venv, installs requirements, executes automated tests, and asks you to create or reset your local admin password (12+ characters).
 
-Open http://127.0.0.1:5000 on the **same computer**, then sign in with username admin and the password you chose.
+Open http://127.0.0.1:8765 on the **same computer**, then sign in with username admin and the password you chose.
 
 ## Connect the actual home/test router
 
