@@ -79,11 +79,11 @@ class WebIntegrationTests(unittest.TestCase):
     def test_all_seven_pages_render_from_real_db(self):
         self.login()
         for path, marker in [
-            ("/dashboard", b"Your network"),
+            ("/dashboard", b"Network overview"),
             ("/devices", b"Device inventory"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
-            ("/alerts", b"Event timeline"),
+            ("/alerts", b"First-seen devices"),
             ("/history", b"Scan history"),
             ("/settings", b"Network settings"),
         ]:
@@ -176,6 +176,43 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(response.json["scan"]["monitor_interval_seconds"], 10)
         self.assertEqual(response.json["observed_count"], 0)
         self.assertEqual(response.json["inventory_count"], 0)
+
+    def test_partial_rows_are_login_protected_and_view_scoped(self):
+        self.assertEqual(self.client.get("/api/device-rows?view=all").status_code, 302)
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.44", "mac": "02:00:00:00:00:44",
+                "device_name": "<test-device>", "name_source": "network_lookup",
+            }])
+        all_rows = self.client.get("/api/device-rows?view=all")
+        self.assertEqual(all_rows.status_code, 200)
+        self.assertIn(b"02:00:00:00:00:44", all_rows.data)
+        self.assertNotIn(b"<test-device>", all_rows.data)
+        self.assertIn(b"&lt;test-device&gt;", all_rows.data)
+        self.assertIn(b'name="_csrf"', all_rows.data)
+        unknown = self.client.get("/api/device-rows?view=unknown")
+        trusted = self.client.get("/api/device-rows?view=trusted")
+        self.assertIn(b"02:00:00:00:00:44", unknown.data)
+        self.assertNotIn(b"02:00:00:00:00:44", trusted.data)
+        preview = self.client.get("/api/device-rows?view=preview")
+        self.assertIn(b"02:00:00:00:00:44", preview.data)
+        self.assertEqual(self.client.get("/api/device-rows?view=invalid").status_code, 400)
+
+    def test_status_provides_scan_timestamp(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.55", "mac": "02:00:00:00:00:55",
+            }])
+        d = self.client.get("/api/status").json
+        self.assertEqual(d["observed_count"], 1)
+        self.assertEqual(d["network"], "192.168.68.0/24")
+        self.assertIsNotNone(d["latest_scan_time"])
 
     def test_approve_and_untrust_work_from_web(self):
         self.login()
