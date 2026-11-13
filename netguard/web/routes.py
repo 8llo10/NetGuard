@@ -37,7 +37,9 @@ def _overview(app) -> dict:
     router = active_router(app)
     path = device_database(app, router)
     with closing(connect(str(path))) as con:
-        devices = inventory(con)
+        devices = inventory(
+            con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY"
+        )
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_count = con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
         history = _table_rows(con, "SELECT * FROM scans ORDER BY id DESC LIMIT 60")
