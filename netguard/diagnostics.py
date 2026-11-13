@@ -67,6 +67,15 @@ def assess_profile(profile: dict | None, adapters: list[dict[str, Any]]) -> dict
     if active:
         report("adapter", "Active network adapter", "passed",
                f"{active['name']} · host {active['ip']} · actual subnet {active['actual_network']}.")
+        actual_gateway = active.get("gateway")
+        if actual_gateway:
+            if str(actual_gateway) == str(gateway):
+                report("os_gateway", "Windows default gateway", "passed",
+                       f"{actual_gateway} matches the gateway stored in NetGuard.")
+            else:
+                report("os_gateway", "Windows default gateway", "failed",
+                       f"Windows reports gateway {actual_gateway} for this adapter, "
+                       f"but NetGuard is set to {gateway}. Confirm both with ipconfig.")
     else:
         adapter_text = selected_name or "automatic"
         reason = ("Several connected adapters match; select exactly one."

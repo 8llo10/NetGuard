@@ -114,14 +114,14 @@
       <strong>Detected network adapters</strong>
       <div class="ng-adapter-picks">
         {% for adapter in local_adapters %}
-        <button type="button" class="ng-adapter-pick" data-adapter-select="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" aria-pressed="false">
+        <button type="button" class="ng-adapter-pick" data-adapter-select="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" data-gateway-ip="{{ adapter.gateway or '' }}" aria-pressed="false">
           {{ icon('router') }}
-          <span><strong>{{ adapter.name }}</strong><small>{{ adapter.ip }} · {{ adapter.network }}</small></span>
+          <span><strong>{{ adapter.name }}</strong><small>{{ adapter.ip }} · {{ adapter.network }}{% if adapter.gateway %} · Gateway {{ adapter.gateway }}{% endif %}</small></span>
           {{ icon('arrow-right') }}
         </button>
         {% endfor %}
       </div>
-      <p>Choose an adapter to fill its network range automatically. Enter the actual gateway IP from <code>ipconfig</code>.</p>
+      <p>Choose an adapter to fill its IP and network range. Windows supplies the gateway if available; otherwise read it from <code>ipconfig</code>.</p>
     </div>
     {% else %}
     <div class="ng-inline-warning">{{ icon('alert') }} No active private IPv4 adapter detected. Connect to your Wi-Fi/Ethernet network first.</div>
@@ -132,7 +132,7 @@
       <div class="field"><label for="profile-name">Network name</label><input id="profile-name" name="name" maxlength="80" placeholder="e.g. Home Wi-Fi" required></div>
       <div class="field"><label for="profile-ssid">Wi-Fi name (SSID) <span class="ng-optional">(optional)</span></label><input id="profile-ssid" name="ssid" maxlength="100" placeholder="Actual Wi-Fi name, if applicable"></div>
       <div class="form-row">
-        <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="From ipconfig" required></div>
+        <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="Detected gateway or enter from ipconfig" required></div>
         <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="e.g. 192.168.1.0/24" required></div>
       </div>
       <div class="form-row">

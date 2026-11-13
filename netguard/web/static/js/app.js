@@ -61,6 +61,8 @@
       const mask = document.getElementById("profile-subnet-mask");
       if (host) host.value = button.dataset.hostIp || "";
       if (mask) mask.value = button.dataset.subnetMask || "";
+      const gateway = document.getElementById("profile-gateway");
+      if (gateway) gateway.value = button.dataset.gatewayIp || "";
       adapterButtons.forEach((node) => {
         const active = node === button;
         node.classList.toggle("is-active", active);

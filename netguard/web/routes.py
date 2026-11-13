@@ -27,7 +27,7 @@ from .auth import (
     lookup_user, verify_user,
 )
 from .services import active_router, device_database
-from netguard.network import active_ipv4_adapters
+from netguard.network import active_ipv4_adapters, adapters_with_gateways
 from netguard.diagnostics import assess_profile
 
 
@@ -272,6 +272,8 @@ def register_routes(app):
     @login_required
     def settings_page():
         adapters = active_ipv4_adapters()
+        if not app.config["TESTING"]:
+            adapters = adapters_with_gateways(adapters)
         with closing(open_profiles(str(app.config["PROFILES_DB"]))) as con:
             profiles = list_profiles(con)
         for profile in profiles:
@@ -295,7 +297,10 @@ def register_routes(app):
     @login_required
     def api_network_preflight():
         """Only local adapter facts; sends no packets to the gateway or clients."""
-        return jsonify(assess_profile(active_router(app), active_ipv4_adapters()))
+        adapters = active_ipv4_adapters()
+        if not app.config["TESTING"]:
+            adapters = adapters_with_gateways(adapters)
+        return jsonify(assess_profile(active_router(app), adapters))
 
     @app.get("/export/scan-history.csv")
     @login_required
