@@ -27,12 +27,14 @@ def clear_inventory(path: Path) -> dict[str, int]:
             "SELECT name FROM sqlite_master WHERE type='table'"
         )}
         with con:
-            # Linked evidence must be removed before scans and devices.
-            for table in ("lab_checks", "alerts", "observations", "devices", "scans"):
+            # Clear the new direct-router Wi-Fi observations and event history
+            # alongside ARP evidence in both reset scopes.
+            for table in ("wifi_events", "wifi_stations", "lab_checks",
+                          "alerts", "observations", "devices", "scans"):
                 if table in tables:
                     con.execute(f"DELETE FROM {table}")
             con.execute(
-                "DELETE FROM sqlite_sequence WHERE name IN ('scans','observations','alerts')"
+                "DELETE FROM sqlite_sequence WHERE name IN ('scans','observations','alerts','wifi_events')"
             )
     return counts
 
