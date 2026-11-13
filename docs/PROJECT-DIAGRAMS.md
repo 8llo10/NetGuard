@@ -15,7 +15,7 @@ flowchart TB
     R --- P1
     R --- P2
     R --- P3
-    B["Browser: 127.0.0.1:5000"] --> L
+    B["Browser: 127.0.0.1:8765"] --> L
 \`\`\`
 
 **Coverage:** Scapy discovers *responding* local broadcast-domain devices. VLANs, guest Wi-Fi isolation or privacy controls may prevent complete discovery. Physical Wi-Fi clients need a real AP, such as a compatible Windows Mobile Hotspot or a dedicated test router.
@@ -168,3 +168,7 @@ Capture genuine screenshots on the authorized test LAN:
 7. One phone joining/leaving the test Wi-Fi, with limits noted.
 
 The diagrams alone are not proof that every connected device can be detected. 
+
+## Visual delivery update
+
+The current UI has a Seen last scan / Saved inventory switch. Treat the default view as latest scan replies, **not** a complete current-Wi-Fi association table. Local launch address is `http://127.0.0.1:8765`. Scan interval defaults to 10 seconds, while status polling refreshes the browser every second. Capture report screenshots **after** updating the installed code; historical screenshots are not proof of the latest release.

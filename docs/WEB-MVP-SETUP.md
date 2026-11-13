@@ -43,13 +43,13 @@ Start the app on this computer only:
 .\.venv\Scripts\python.exe -m netguard.web run
 \`\`\`
 
-Open **http://127.0.0.1:5000** and sign in.
+Open **http://127.0.0.1:8765** and sign in.
 
 In **Network settings**, create a profile with *your real, authorized local* gateway and CIDR (example from earlier Wi-Fi: 192.168.68.1 / 192.168.68.0/24). Tick the authorization checkbox. Do NOT blindly reuse the home-network subnet for Windows Hotspot: determine the actual hotspot subnet from \`ipconfig\`.
 
 Click **Run scan** in the top bar. Results appear in Dashboard, Devices, Unknown, Alerts, and History. Approve a verified device to put it in Trusted. Use Settings to create other profiles and switch; each maintains its own SQLite inventory.
 
-By default, while \`netguard.web run\` is running, the monitor checks the active profile approximately every **90 seconds**. Use \`--interval 60\` to adjust (minimum 30), or \`--no-monitor\` for manual-only tests. The browser does not need to remain open, but **the local Python process must run**.
+By default, while \`netguard.web run\` is running, the monitor checks the active profile approximately every **10 seconds**. Use \`--interval 60\` to adjust (minimum 30), or \`--no-monitor\` for manual-only tests. The browser does not need to remain open, but **the local Python process must run**.
 
 To reset or back up: stop the app, then copy the protected \`results/\` directory (contains hashed credentials, profile metadata, SQLite, a local session secret). Never upload \`results/\` to GitHub.
 
@@ -107,3 +107,7 @@ When testing with mobile hotspot, open `ipconfig` after enabling the hotspot; no
 ```
 
 The hotspot's Wi-Fi is real, but the current NetGuard connector still uses ARP; this does not guarantee detection of all tethering clients. Microsoft-specific WinRT enumeration is a separate integration, not claimed here.
+
+## Device page modes (2026-11-13 update)
+
+The default Devices page is **Seen last scan**: only IP/MAC observations from the most recently completed ARP scan appear there. Use the **Saved inventory** tab to see all historical device records, even after a phone is disconnected or simply missed by ARP. These are observations, **not** authoritative Wi-Fi association/disassociation events. When a previously unseen MAC triggers a new alert during background scanning, an in-app notification links to Alerts. Neither the one-second browser polling nor the ten-second ARP sweep provides proof of the physical instant a device joins or leaves the access point.

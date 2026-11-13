@@ -1,0 +1,52 @@
+# NetGuard | Graduation Project Delivery Gate
+
+Status checked: 2026-11-13. This is an evidence-based checklist, not a promise of 100% online-client coverage.
+
+## Code and web features
+
+- [x] Seven required Flask pages plus Network Settings
+- [x] Username/password login, protected session and CSRF
+- [x] Python + Flask + Scapy ARP + SQLite + HTML/CSS/JS
+- [x] Scan real approved private local IPv4 CIDR, bounded at /24, adapter validation
+- [x] Observed IP, MAC and best-effort name
+- [x] Unknown and Trusted workflows including revocation
+- [x] First-seen unknown MAC alert in SQLite and in-app alert notification
+- [x] Scan history with UTC timestamps and per-network SQLite data
+- [x] Automatic single-pass scan approx. every 10 seconds (while server running)
+- [x] Status and UI refresh every 1 second without full-page reload
+- [x] Latest scan observations and historical inventory clearly separated
+- [x] Five editable Mermaid diagrams in PROJECT-DIAGRAMS.md
+- [x] Automated cross-platform tests (CI); see GitHub Actions for latest count
+
+## Pending mandatory physical acceptance evidence (not verifiable by CI)
+
+- [ ] Real, permissioned physical router/AP demonstrated (model, subnet, host adapter logged privately)
+- [ ] At least 2 real test clients join the same LAN, with device-owner consent
+- [ ] Phone IP and private Wi-Fi MAC matched to NetGuard row on that phone
+- [ ] New previously unseen MAC produces new UNKNOWN record and timestamped alert
+- [ ] Verify approve -> Trusted, revoke -> Unknown, data persistence after restart
+- [ ] Check latest scan vs saved inventory when a phone disconnects
+- [ ] Screenshots of Login, Dashboard, Devices, Unknown, Trusted, Alerts, History, Settings
+- [ ] Confirm 5 diagrams and final report/presentation with the project's supervisor
+
+## Scope limitations that must be disclosed
+
+- ARP misses non-responsive, sleeping, isolated and cross-VLAN devices; not a full list of currently connected clients.
+- MAC address randomization can cause false 'new device' classification.
+- A missed ARP scan is NOT proven disconnection; no exact connection/disconnection event tracking exists.
+- Router brand/model/gateway are stored metadata; no live router association table API has been integrated.
+- Trusted is an administrator's label, not cryptographic identity verification.
+- Local Flask runner binds localhost. No production public hosting, multi-tenant auth or enterprise-scale claim.
+- Real runtime SQLite databases are in gitignored results/ on the testing PC and must not be published.
+
+## Handover checklist
+
+- [ ] GitHub main pulled and dependencies installed on client's computer
+- [ ] Npcap installed with appropriate permissions; password created privately
+- [ ] Real network profile entered from actual ipconfig; consent recorded
+- [ ] Full source and dependencies exported (no credentials, private SQLite or IP/MAC list shared publicly)
+- [ ] Copy/backup local results/ delivered securely to authorized owner if needed
+- [ ] Final report PDF, slide deck, and sanitized real screenshots reviewed and attached
+- [ ] Supervisor/client approval recorded with date
+
+Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab script and signature.
