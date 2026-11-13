@@ -150,3 +150,22 @@ Use `scripts/start-netguard.bat`: the local Python server starts the background 
 To start automatically at **Windows user login**, the optional `scripts/manage-autostart.ps1` registers an interactive per-user Scheduled Task *only after typing ENABLE*. It starts the local `pythonw.exe` on localhost port 8765 at **next sign-in**. Task removal requires `-Remove` plus explicit REMOVE confirmation. It does not run while Windows is asleep, shut down, or user logged out, and does not scan all saved network profiles simultaneously. Note that enterprise Wi-Fi associations and disconnections are not guaranteed by ARP.
 
 In Settings > **Data management**, you can clear selected-network evidence while retaining settings (the monitor will rediscover devices), or delete **all network profiles and evidence** (which leaves the monitor without a scan target). Both require an exact phrase and the administrator's current password; the account stays available for setup after a reset. SQL tables for devices, scans, alerts, observations, verified MACs and operator lab records are cleared under the scanner maintenance lock. Empty SQLite schema files may remain. Separate imported JSON snapshots and the admin identity database are intentionally left untouched.
+
+## OpenWrt direct Wi-Fi association connector: physical test
+
+**Prerequisites:** An OpenWrt router/AP you are authorized to administer, working `ubus`, `hostapd`, `logread`, SSH access and a trusted key-based SSH login from the Windows machine. This feature is incompatible with routers that do not run the supported OpenWrt hostapd services.
+
+1. Check your exact router model and whether it actually runs OpenWrt. On the router or its management panel, determine the gateway IP, SSH username, SSH port, and whether `ubus list 'hostapd.*'` shows AP interfaces. If not, stay with ARP mode until a suitable vendor connector exists.
+2. Configure your own SSH public key on the authorized OpenWrt router, following its documented key administration instructions. Verify the router's SSH host-key fingerprint using a trusted, independent source before accepting it into the Windows user's `known_hosts`; do not disable host-key checking.
+3. From PowerShell on the same authorized LAN, confirm key-only access (substitute actual values):
+   `ssh -T -o BatchMode=yes -o PasswordAuthentication=no -o StrictHostKeyChecking=yes -p 22 root@192.168.68.1 "ubus list 'hostapd.*'"`
+   Then with a real interface returned by the router:
+   `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes root@192.168.68.1 "ubus call hostapd.wlan0 get_clients"`
+   Use the router's actual gateway and actual AP object name; do not blindly assume `wlan0`.
+4. In NetGuard → **Networks**, edit the existing profile and select **Live OpenWrt hostapd (SSH key)**; save the authorized gateway, correct adapter, username and port. NetGuard will continue the default ARP sweep and also read hostapd station associations.
+5. Open **Live Wi-Fi**. A successfully refreshed list is sourced from the AP. Connect one consenting test phone and verify its per-SSID MAC matches the hostapd list. Verify a phone without an IP is represented without an invented address.
+6. Disconnect and reconnect. If the live `logread` SSH stream works and hostapd outputs supported `AP-STA-*` messages, the timeline should identify **Router hostapd event**. Otherwise compare two successful AP snapshots and expect the timeline to show **inferred change**, not exact event time.
+7. Deliberately disconnect the SSH session with permission (or pause AP access) and verify NetGuard shows an error/stale evidence rather than falsely claiming an AP disconnect. Reconnect to resume.
+8. Under **Networks → Data management**, verify reset clears Wi-Fi station/event records as well as ARP data.
+
+**Important:** Successful CI tests use mocked hostapd payloads; they cannot guarantee that your physical router model supports this connector or the hostapd logging format. Do not claim exact to-the-millisecond wireless events. Other vendors require their own AP/controller event integrations.

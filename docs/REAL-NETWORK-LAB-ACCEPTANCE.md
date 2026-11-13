@@ -89,3 +89,13 @@ After the test, export both:
 2. Real network lab > **Export record CSV**, reflecting what the signed-in human reviewer stated.
 
 Do not present either CSV as a live device-association table or an independent signed acceptance certificate. If a physical step cannot be demonstrated, mark FAIL or BLOCKED with the reason.
+
+## Live AP-side verification (new)
+
+- [ ] Actual router proven to run OpenWrt with the necessary `hostapd`, `ubus` and SSH services
+- [ ] Windows user manually verifies SSH host key and installs SSH public key authorization
+- [ ] Read actual `hostapd.<interface> get_clients` results from one live consented station
+- [ ] Check successful hostapd snapshot is not stale; compare MAC to phone's Wi-Fi settings
+- [ ] Connect/disconnect phone; confirm source-specific event rows (router event vs inferred transition)
+- [ ] Disable SSH briefly and verify no invented disconnect event or fabricated station address
+- [ ] Confirm direct router data and events clear with selected network or all-network reset

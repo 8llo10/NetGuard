@@ -94,3 +94,17 @@ Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab s
 - [x] Optional Windows autostart task script, never automatically installed
 - [ ] Real physical-router proof that continuous scans succeed unattended and recover from Wi-Fi loss
 - [ ] Real Windows login autostart test (when user explicitly enables it)
+
+## Router association connector — OpenWrt proof of concept
+
+- [x] Optional OpenWrt key-only SSH access configured per saved private network
+- [x] Parse live AP association objects directly from hostapd `get_clients`, including devices with no known IP
+- [x] Stream and parse `AP-STA-CONNECTED` / `AP-STA-DISCONNECTED` log messages where OpenWrt provides them
+- [x] Store router-originated AP events and snapshot-inferred changes separately with honest provenance
+- [x] Live Wi-Fi UI refreshes data from the current network's local SQLite state and shows stale/connection errors
+- [x] Preserve historical AP evidence on lost SSH connection, with no invented disconnections
+- [x] Reset router association logs and stations with selected-network or all-data erase
+- [ ] Verify on a physical OpenWrt router with authorized SSH key and two consenting test phones
+- [ ] Add a vendor-specific connector for any non-OpenWrt router specified by the client
+
+**A successful OpenWrt connection is conditional on the actual AP firmware, enabled services, SSH access and a verified router host key. OpenWrt clients on other APs (mesh/repeaters) are not automatically visible.**

@@ -101,3 +101,21 @@ Under **Networks → Data management**, an authenticated administrator can:
 - **Delete all network data:** deletes every saved network profile and clears all local router inventory data, alerts, scan evidence and lab records. Monitoring remains scheduled but has no active network to scan until a new authorized profile is created.
 
 Both actions require an exact typed confirmation and the current administrator password, and are protected by CSRF and a scanner maintenance lock. Neither action erases the administrator login or application secret; separately imported JSON files are not deleted. SQLite schema-only empty database files may remain, but all rows of network evidence are cleared. No data is actually deleted until the administrator invokes and confirms the action.
+
+## Real router-originated Wi-Fi (opt-in OpenWrt connector)
+
+NetGuard now has an **OpenWrt hostapd over SSH** connector, separate from its generic ARP mode. It connects only to an explicitly saved, authorized gateway in the configured private IPv4 subnet. On a compatible OpenWrt AP:
+
+- `ubus list 'hostapd.*'` discovers the router's actual AP objects.
+- `ubus call hostapd.<interface> get_clients` reads **currently associated Wi-Fi MACs directly from the AP**, even without DHCP or an ARP reply.
+- `ip -4 neigh show` supplies an IP only when the router actually has an in-subnet neighbor mapping. A station without an IP is displayed with **IP not reported**, not a fake value.
+- A separate, read-only `logread -f -n 0` SSH stream processes actual `AP-STA-CONNECTED` and `AP-STA-DISCONNECTED` events. Event timestamps are when **NetGuard received** the AP log, not a fabricated exact router time.
+- If the event stream is unavailable, successful complete hostapd snapshots are compared periodically. Such join/leave rows are labelled **change inferred between successful AP snapshots**, never precise real-time events.
+- Failed SSH reads never mark stations disconnected. After an error, Live Wi-Fi visibly marks last known records as stale.
+- Each network keeps separate `wifi_stations` and `wifi_events` SQLite data, and **Data management** clears these alongside existing scan records.
+
+Access: **Networks → Edit connection → Discovery source → OpenWrt hostapd live Wi-Fi (SSH key)**. Fill its SSH username/port (normally root/22). Then open **Live Wi-Fi** in the sidebar, or `http://127.0.0.1:8765/wifi`.
+
+**Security:** The Windows OpenSSH client must already authenticate with a public/private SSH key. The router's SSH host key must already be verified in the user's trusted `known_hosts`. NetGuard enforces `BatchMode=yes`, `PasswordAuthentication=no`, and `StrictHostKeyChecking=yes`; it neither stores router passwords nor auto-accepts host keys. No remote commands for disconnecting/banning clients or configuring the AP are executed.
+
+**Compatibility:** This does NOT implement a universal router API. Generic ISP routers, UniFi, Omada, Deco, MikroTik and others need an authorized connector matching their model/controller. OpenWrt hostapd only covers stations associated to APs **on the accessed router**, not unrelated mesh APs or all wired clients. For exact AP-side timestamps, analyze documented router audit logs with their actual clock. SSH/network delay and system clock differences remain possible. A real approved router must still be tested before reporting this integration as field-verified.
