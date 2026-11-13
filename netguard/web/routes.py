@@ -315,7 +315,7 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "unknown", "trusted"}:
+        if view not in {"all", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app)
         rows = state["devices"]
@@ -323,7 +323,9 @@ def register_routes(app):
             rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
         elif view == "trusted":
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
-        return render_template("partials/device_rows.html", records=rows)
+        if view == "preview":
+            rows = rows[:8]
+        return render_template("partials/device_rows.html", records=rows, preview=view == "preview")
 
     @app.get("/api/status")
     @login_required
