@@ -215,7 +215,9 @@ def ingest_scan(
     return scan_id, records
 
 
-def inventory(con: sqlite3.Connection) -> list[dict[str, Any]]:
+def inventory(
+    con: sqlite3.Connection, *, trust_policy: str = "OFF_OR_FIXED"
+) -> list[dict[str, Any]]:
     latest = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
     rows = con.execute(
         """SELECT * FROM devices
@@ -229,8 +231,14 @@ def inventory(con: sqlite3.Connection) -> list[dict[str, Any]]:
         device["legacy_trust"] = (
             device["trust_status"] == "TRUSTED" and not device["verified_at_utc"]
         )
-        # Legacy approvals do not satisfy new physical-MAC verification.
-        if device["legacy_trust"]:
+        device["policy_reverify"] = (
+            device["trust_status"] == "TRUSTED"
+            and device["verification_mode"] == "FIXED"
+            and trust_policy == "OFF_ONLY"
+        )
+        # Only verified approvals complying with the current network policy
+        # count as Trusted. Preserve old SQL evidence for audit/re-review.
+        if device["legacy_trust"] or device["policy_reverify"]:
             device["trust_status"] = "UNKNOWN"
         device["name_source"] = (
             "admin" if device["custom_name"] else
