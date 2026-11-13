@@ -46,6 +46,7 @@ def active_ipv4_adapters() -> list[dict[str, Any]]:
                 "ip": str(ip),
                 "network": str(proposed),
                 "actual_network": str(endpoint.network),
+                "subnet_mask": str(endpoint.network.netmask),
                 "limited": limited,
             })
     return sorted(found, key=lambda a: (a["name"].lower(), a["ip"]))

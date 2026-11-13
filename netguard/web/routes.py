@@ -6,6 +6,7 @@ are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
 from __future__ import annotations
 
 import sqlite3
+import ipaddress
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
@@ -199,7 +200,14 @@ def register_routes(app):
             return redirect(url_for("unknown_page"))
         with closing(connect(str(device_database(app, router)))) as con:
             try:
-                approve_device(con, mac, name=name, owner=owner)
+                approve_device(
+                    con, mac, name=name, owner=owner,
+                    trust_policy=router.get("trust_policy", "OFF_ONLY"),
+                    verification_mode=request.form.get("verification_mode"),
+                    confirmed_mac=request.form.get("confirmed_mac") == "yes",
+                    confirmed_reconnected=request.form.get("confirmed_reconnected") == "yes",
+                    reviewed_by=g.user["username"],
+                )
             except ValueError as exc:
                 flash(str(exc), "error")
             else:
@@ -219,7 +227,9 @@ def register_routes(app):
         with closing(connect(str(device_database(app, router)))) as con:
             with con:
                 cur = con.execute(
-                    "UPDATE devices SET trust_status='UNKNOWN' WHERE mac=?", (mac,)
+                    """UPDATE devices SET trust_status='UNKNOWN',
+                    verified_at_utc=NULL,verification_mode=NULL,verified_by=NULL
+                    WHERE mac=?""", (mac,)
                 )
                 if cur.rowcount == 1:
                     scan = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
@@ -256,11 +266,22 @@ def register_routes(app):
     @app.get("/settings")
     @login_required
     def settings_page():
+        adapters = active_ipv4_adapters()
         with closing(open_profiles(str(app.config["PROFILES_DB"]))) as con:
             profiles = list_profiles(con)
+        for profile in profiles:
+            network = ipaddress.IPv4Network(profile["network"])
+            profile["subnet_mask"] = str(network.netmask)
+            matches = [
+                adapter for adapter in adapters
+                if ipaddress.IPv4Address(adapter["ip"]) in network
+                and (not profile["interface"] or adapter["name"] == profile["interface"])
+            ]
+            profile["host_ip"] = matches[0]["ip"] if len(matches) == 1 else None
+            profile["host_adapter"] = matches[0]["name"] if len(matches) == 1 else None
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
-            profiles=profiles, local_adapters=active_ipv4_adapters(),
+            profiles=profiles, local_adapters=adapters,
         )
 
     @app.post("/settings/router")
@@ -281,6 +302,8 @@ def register_routes(app):
                         mode=request.form.get("mode", "arp"),
                         snapshot_path=request.form.get("snapshot_path") or None,
                         interface=request.form.get("interface") or None,
+                        ssid=request.form.get("ssid", ""),
+                        trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
                     )
                     flash("Network profile created. NetGuard can now scan this network.", "success")
                 elif action == "select":
@@ -297,6 +320,8 @@ def register_routes(app):
                         mode=request.form.get("mode"),
                         snapshot_path=request.form.get("snapshot_path") or None,
                         interface=request.form.get("interface") or "",
+                        ssid=request.form.get("ssid", ""),
+                        trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
                     )
                     flash("Profile updated.", "success")
                 else:

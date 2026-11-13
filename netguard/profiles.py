@@ -15,6 +15,7 @@ from scanner.arp_scan import validate_network
 
 PROFILE_DB = "results/router_profiles.sqlite3"
 MODES = ("arp", "snapshot")
+TRUST_POLICIES = ("OFF_ONLY", "OFF_OR_FIXED")
 
 
 def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
@@ -33,6 +34,8 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
           mode TEXT NOT NULL CHECK (mode IN ('arp','snapshot')),
           snapshot_path TEXT,
           interface TEXT,
+          ssid TEXT NOT NULL DEFAULT '',
+          trust_policy TEXT NOT NULL DEFAULT 'OFF_ONLY',
           active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1))
         );
         CREATE UNIQUE INDEX IF NOT EXISTS one_active_router
@@ -42,7 +45,11 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
     fields = {row[1] for row in con.execute("PRAGMA table_info(router_profiles)")}
     if "interface" not in fields:
         con.execute("ALTER TABLE router_profiles ADD COLUMN interface TEXT")
-        con.commit()
+    if "ssid" not in fields:
+        con.execute("ALTER TABLE router_profiles ADD COLUMN ssid TEXT NOT NULL DEFAULT ''")
+    if "trust_policy" not in fields:
+        con.execute("ALTER TABLE router_profiles ADD COLUMN trust_policy TEXT NOT NULL DEFAULT 'OFF_ONLY'")
+    con.commit()
     return con
 
 
@@ -84,11 +91,18 @@ def checked_mode(mode: str, snapshot_path: str | None) -> tuple[str, str | None]
     return mode, snapshot_path
 
 
+def checked_trust_policy(policy: str) -> str:
+    if policy not in TRUST_POLICIES:
+        raise ValueError("Trust policy must be OFF_ONLY or OFF_OR_FIXED.")
+    return policy
+
+
 def add_profile(
     con: sqlite3.Connection, *, name: str, vendor: str,
     model: str, gateway: str, network: str,
     mode: str = "arp", snapshot_path: str | None = None,
-    interface: str | None = None,
+    interface: str | None = None, ssid: str = "",
+    trust_policy: str = "OFF_ONLY",
 ) -> int:
     name = checked_name(name)
     vendor = checked_text(vendor, "Vendor")
@@ -96,16 +110,18 @@ def add_profile(
     network, gateway = checked_router_address(network, gateway)
     mode, snapshot_path = checked_mode(mode, snapshot_path)
     interface = checked_text(interface, "Network adapter") if interface else None
+    ssid = checked_text(ssid, "Wi-Fi name (SSID)")
+    trust_policy = checked_trust_policy(trust_policy)
     with con:
         active_exists = con.execute(
             "SELECT 1 FROM router_profiles WHERE active=1"
         ).fetchone() is not None
         cur = con.execute("""
             INSERT INTO router_profiles
-            (name,vendor,model,gateway,network,mode,snapshot_path,interface,active)
-            VALUES (?,?,?,?,?,?,?,?,?)
+            (name,vendor,model,gateway,network,mode,snapshot_path,interface,ssid,trust_policy,active)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)
         """, (name, vendor, model, gateway, network, mode, snapshot_path,interface,
-              0 if active_exists else 1))
+              ssid, trust_policy, 0 if active_exists else 1))
     return cur.lastrowid
 
 
@@ -143,6 +159,8 @@ def edit_profile(
     interface: str | None = None,
     new_name: str | None = None,
     network: str | None = None,
+    ssid: str | None = None,
+    trust_policy: str | None = None,
 ) -> dict:
     row = con.execute(
         "SELECT * FROM router_profiles WHERE name=?", (checked_name(name),)
@@ -178,13 +196,15 @@ def edit_profile(
     with con:
         con.execute("""
             UPDATE router_profiles SET name=?,vendor=?,model=?,gateway=?,network=?,
-            mode=?,snapshot_path=?,interface=? WHERE id=?
+            mode=?,snapshot_path=?,interface=?,ssid=?,trust_policy=? WHERE id=?
         """, (
             checked_name(new_name) if new_name is not None else profile["name"],
             checked_text(vendor, "Vendor") if vendor is not None else profile["vendor"],
             checked_text(model, "Model") if model is not None else profile["model"],
             next_gateway, next_network, next_mode, next_path,
             checked_text(interface, "Network adapter") if interface is not None else profile["interface"],
+            checked_text(ssid, "Wi-Fi name (SSID)") if ssid is not None else profile["ssid"],
+            checked_trust_policy(trust_policy) if trust_policy is not None else profile["trust_policy"],
             profile["id"],
         ))
     return dict(con.execute(

@@ -43,6 +43,9 @@ def connect(path: str) -> sqlite3.Connection:
             manufacturer TEXT,
             estimated_type TEXT,
             owner TEXT,
+            verified_at_utc TEXT,
+            verification_mode TEXT,
+            verified_by TEXT,
             trust_status TEXT NOT NULL DEFAULT 'UNKNOWN'
                 CHECK (trust_status IN ('UNKNOWN','TRUSTED')),
             first_seen_utc TEXT NOT NULL,
@@ -80,7 +83,26 @@ def connect(path: str) -> sqlite3.Connection:
         CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id);
         CREATE INDEX IF NOT EXISTS idx_alerts_event ON alerts(event_type,created_at_utc);
     """)
+    # Existing databases retain historical observations. Pre-verification
+    # approvals are displayed as requiring review, not silently promoted.
+    fields = {row[1] for row in con.execute("PRAGMA table_info(devices)")}
+    for field in ("verified_at_utc", "verification_mode", "verified_by"):
+        if field not in fields:
+            con.execute(f"ALTER TABLE devices ADD COLUMN {field} TEXT")
+    con.commit()
     return con
+
+
+def mac_address_kind(mac: str) -> str:
+    """Locally administered bit is a hint, NOT proof of randomization.
+
+    U/L bit can be set by VM adapters, managed hardware, or private MACs.
+    Neither an OUI nor a normal bit proves physical identity.
+    """
+    first = int(normalize_mac(mac).split(":")[0], 16)
+    if first & 1:
+        return "GROUP_OR_MULTICAST"
+    return "LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE" if first & 2 else "UNIVERSAL_OR_VENDOR_ASSIGNED"
 
 
 def merge_observations(
@@ -203,6 +225,13 @@ def inventory(con: sqlite3.Connection) -> list[dict[str, Any]]:
     for row in rows:
         device = dict(row)
         device["name"] = device["custom_name"] or device["detected_name"] or "Unknown"
+        device["mac_kind"] = mac_address_kind(device["mac"])
+        device["legacy_trust"] = (
+            device["trust_status"] == "TRUSTED" and not device["verified_at_utc"]
+        )
+        # Legacy approvals do not satisfy new physical-MAC verification.
+        if device["legacy_trust"]:
+            device["trust_status"] = "UNKNOWN"
         device["name_source"] = (
             "admin" if device["custom_name"] else
             (device["detected_name_source"] or "unavailable")
@@ -218,8 +247,23 @@ def inventory(con: sqlite3.Connection) -> list[dict[str, Any]]:
 def approve_device(
     con: sqlite3.Connection, mac: str, *,
     name: str | None = None, owner: str | None = None,
+    verification_mode: str | None = None,
+    confirmed_mac: bool = False,
+    confirmed_reconnected: bool = False,
+    trust_policy: str = "OFF_ONLY",
+    reviewed_by: str | None = None,
 ) -> None:
     mac = normalize_mac(mac)
+    if verification_mode not in ("OFF", "FIXED"):
+        raise ValueError("Confirm Private/Random MAC is Off or Fixed on the physical device.")
+    if trust_policy == "OFF_ONLY" and verification_mode != "OFF":
+        raise ValueError("This network requires Private/Random MAC set to Off before approval.")
+    if trust_policy not in ("OFF_ONLY", "OFF_OR_FIXED"):
+        raise ValueError("Unsupported network trust policy.")
+    if not confirmed_mac or not confirmed_reconnected:
+        raise ValueError("Verify the MAC on the device, reconnect it, and confirm both checks.")
+    if reviewed_by is not None and len(reviewed_by) > 100:
+        raise ValueError("Reviewer name is too long.")
     if name is not None and not (0 < len(name.strip()) <= 100):
         raise ValueError("Name must be 1–100 characters.")
     if owner is not None and not (0 < len(owner.strip()) <= 100):
@@ -228,9 +272,11 @@ def approve_device(
         cur = con.execute(
             """UPDATE devices SET trust_status='TRUSTED',
             custom_name=COALESCE(?,custom_name),
-            owner=COALESCE(?,owner)
+            owner=COALESCE(?,owner),
+            verified_at_utc=?,verification_mode=?,verified_by=?
             WHERE mac=?""",
-            (name.strip() if name else None,owner.strip() if owner else None,mac),
+            (name.strip() if name else None,owner.strip() if owner else None,
+             utc_now(),verification_mode,reviewed_by,mac),
         )
     if cur.rowcount != 1:
         raise ValueError("Device not found. Run a scan first.")
