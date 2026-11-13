@@ -14,7 +14,7 @@ from pathlib import Path
 from scanner.arp_scan import validate_network
 
 PROFILE_DB = "results/router_profiles.sqlite3"
-MODES = ("arp", "snapshot")
+MODES = ("arp", "snapshot", "openwrt_ssh")
 TRUST_POLICIES = ("OFF_ONLY", "OFF_OR_FIXED")
 
 
@@ -36,6 +36,8 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
           interface TEXT,
           ssid TEXT NOT NULL DEFAULT '',
           trust_policy TEXT NOT NULL DEFAULT 'OFF_ONLY',
+          ssh_user TEXT NOT NULL DEFAULT 'root',
+          ssh_port INTEGER NOT NULL DEFAULT 22,
           active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1))
         );
         CREATE UNIQUE INDEX IF NOT EXISTS one_active_router
@@ -49,6 +51,10 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
         con.execute("ALTER TABLE router_profiles ADD COLUMN ssid TEXT NOT NULL DEFAULT ''")
     if "trust_policy" not in fields:
         con.execute("ALTER TABLE router_profiles ADD COLUMN trust_policy TEXT NOT NULL DEFAULT 'OFF_ONLY'")
+    if "ssh_user" not in fields:
+        con.execute("ALTER TABLE router_profiles ADD COLUMN ssh_user TEXT NOT NULL DEFAULT 'root'")
+    if "ssh_port" not in fields:
+        con.execute("ALTER TABLE router_profiles ADD COLUMN ssh_port INTEGER NOT NULL DEFAULT 22")
     con.commit()
     return con
 
@@ -80,7 +86,7 @@ def checked_router_address(network: str, gateway: str) -> tuple[str, str]:
 
 def checked_mode(mode: str, snapshot_path: str | None) -> tuple[str, str | None]:
     if mode not in MODES:
-        raise ValueError("Connector mode must be arp or snapshot.")
+        raise ValueError("Connector mode must be arp, snapshot or openwrt_ssh.")
     if mode == "snapshot" and not snapshot_path:
         raise ValueError("Snapshot mode requires --snapshot-path.")
     if snapshot_path:
@@ -97,12 +103,26 @@ def checked_trust_policy(policy: str) -> str:
     return policy
 
 
+def checked_ssh(user: str, port: int | str) -> tuple[str, int]:
+    from netguard.openwrt import USERNAME
+    if not USERNAME.fullmatch(user):
+        raise ValueError("SSH user must be 1–32 safe characters.")
+    try:
+        port = int(port)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("SSH port must be 1–65535.") from exc
+    if not 1 <= port <= 65535:
+        raise ValueError("SSH port must be 1–65535.")
+    return user, port
+
+
 def add_profile(
     con: sqlite3.Connection, *, name: str, vendor: str,
     model: str, gateway: str, network: str,
     mode: str = "arp", snapshot_path: str | None = None,
     interface: str | None = None, ssid: str = "",
     trust_policy: str = "OFF_ONLY",
+    ssh_user: str = "root", ssh_port: int = 22,
 ) -> int:
     name = checked_name(name)
     vendor = checked_text(vendor, "Vendor")
@@ -112,16 +132,17 @@ def add_profile(
     interface = checked_text(interface, "Network adapter") if interface else None
     ssid = checked_text(ssid, "Wi-Fi name (SSID)")
     trust_policy = checked_trust_policy(trust_policy)
+    ssh_user, ssh_port = checked_ssh(ssh_user, ssh_port)
     with con:
         active_exists = con.execute(
             "SELECT 1 FROM router_profiles WHERE active=1"
         ).fetchone() is not None
         cur = con.execute("""
             INSERT INTO router_profiles
-            (name,vendor,model,gateway,network,mode,snapshot_path,interface,ssid,trust_policy,active)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+            (name,vendor,model,gateway,network,mode,snapshot_path,interface,ssid,trust_policy,ssh_user,ssh_port,active)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, (name, vendor, model, gateway, network, mode, snapshot_path,interface,
-              ssid, trust_policy, 0 if active_exists else 1))
+              ssid, trust_policy, ssh_user, ssh_port, 0 if active_exists else 1))
     return cur.lastrowid
 
 
@@ -161,6 +182,7 @@ def edit_profile(
     network: str | None = None,
     ssid: str | None = None,
     trust_policy: str | None = None,
+    ssh_user: str | None = None, ssh_port: int | str | None = None,
 ) -> dict:
     row = con.execute(
         "SELECT * FROM router_profiles WHERE name=?", (checked_name(name),)
@@ -193,10 +215,14 @@ def edit_profile(
                     "This profile already has scan history. Add a new profile "
                     "for a different subnet so existing device evidence stays separate."
                 )
+    next_ssh_user, next_ssh_port = checked_ssh(
+        ssh_user if ssh_user is not None else profile["ssh_user"],
+        ssh_port if ssh_port is not None else profile["ssh_port"],
+    )
     with con:
         con.execute("""
             UPDATE router_profiles SET name=?,vendor=?,model=?,gateway=?,network=?,
-            mode=?,snapshot_path=?,interface=?,ssid=?,trust_policy=? WHERE id=?
+            mode=?,snapshot_path=?,interface=?,ssid=?,trust_policy=?,ssh_user=?,ssh_port=? WHERE id=?
         """, (
             checked_name(new_name) if new_name is not None else profile["name"],
             checked_text(vendor, "Vendor") if vendor is not None else profile["vendor"],
@@ -205,7 +231,7 @@ def edit_profile(
             checked_text(interface, "Network adapter") if interface is not None else profile["interface"],
             checked_text(ssid, "Wi-Fi name (SSID)") if ssid is not None else profile["ssid"],
             checked_trust_policy(trust_policy) if trust_policy is not None else profile["trust_policy"],
-            profile["id"],
+            next_ssh_user, next_ssh_port, profile["id"],
         ))
     return dict(con.execute(
         "SELECT * FROM router_profiles WHERE id=?", (profile["id"],)
