@@ -15,7 +15,7 @@
       <span class="ng-network-symbol">{{ icon('router') }}</span>
       <div class="ng-network-info">
         <strong>{{ profile.name }}</strong>
-        <small class="mono">{{ profile.network }} <span aria-hidden="true">·</span> Gateway {{ profile.gateway }}</small>
+        <small class="mono">{{ profile.ssid or profile.network }} <span aria-hidden="true">·</span> Gateway {{ profile.gateway }}</small>
       </div>
       {% if profile.active %}
         <span class="ng-active-tag"><i aria-hidden="true"></i> Active</span>
@@ -28,6 +28,14 @@
         </form>
       {% endif %}
     </div>
+    <div class="ng-network-metrics">
+      <span>Router / Gateway IP <strong class="mono">{{ profile.gateway }}</strong></span>
+      <span>Host IPv4 <strong class="mono">{{ profile.host_ip or 'Adapter not connected' }}</strong></span>
+      <span>Subnet Mask <strong class="mono">{{ profile.subnet_mask }}</strong></span>
+      <span>Network CIDR <strong class="mono">{{ profile.network }}</strong></span>
+      <span>Adapter <strong>{{ profile.host_adapter or profile.interface or 'Automatic / not connected' }}</strong></span>
+      <span>Approval policy <strong>{{ 'Private MAC must be Off' if profile.trust_policy == 'OFF_ONLY' else 'Off or Fixed allowed' }}</strong></span>
+    </div>
     <details class="ng-network-edit">
       <summary>Edit connection {{ icon('chevron-down') }}</summary>
       <form action="{{ url_for('router_setting') }}" method="post" class="settings-form ng-simple-form">
@@ -35,9 +43,20 @@
         <input type="hidden" name="action" value="edit">
         <input type="hidden" name="name" value="{{ profile.name }}">
         <div class="field"><label>Name<input name="new_name" value="{{ profile.name }}" maxlength="80" required></label></div>
+        <div class="field"><label>Wi-Fi name (SSID) <span class="ng-optional">(optional label)</span>
+          <input name="ssid" value="{{ profile.ssid or '' }}" maxlength="100" placeholder="Exact Wi-Fi network name"></label></div>
         <div class="form-row">
           <div class="field"><label>Gateway IP<input name="gateway" value="{{ profile.gateway }}" required></label></div>
           <div class="field"><label>Network CIDR<input name="network" value="{{ profile.network }}" required></label></div>
+        </div>
+        <div class="field"><label>Subnet mask (from CIDR)
+          <input value="{{ profile.subnet_mask }}" readonly aria-readonly="true"></label></div>
+        <div class="field"><label>Device approval policy
+          <select name="trust_policy">
+            <option value="OFF_ONLY" {% if profile.trust_policy == 'OFF_ONLY' %}selected{% endif %}>Require Private / Random MAC Off</option>
+            <option value="OFF_OR_FIXED" {% if profile.trust_policy == 'OFF_OR_FIXED' %}selected{% endif %}>Allow Off or Fixed (stable private MAC)</option>
+          </select></label>
+          <small class="ng-help">Admin confirms settings on the actual device. The app cannot remotely change or verify a phone's privacy mode.</small>
         </div>
         <div class="field"><label>Network adapter
           <select name="interface"><option value="" {% if not profile.interface %}selected{% endif %}>Automatic</option>
@@ -73,7 +92,7 @@
       <strong>Detected network adapters</strong>
       <div class="ng-adapter-picks">
         {% for adapter in local_adapters %}
-        <button type="button" class="ng-adapter-pick" data-adapter-select="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" aria-pressed="false">
+        <button type="button" class="ng-adapter-pick" data-adapter-select="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" aria-pressed="false">
           {{ icon('router') }}
           <span><strong>{{ adapter.name }}</strong><small>{{ adapter.ip }} · {{ adapter.network }}</small></span>
           {{ icon('arrow-right') }}
@@ -89,9 +108,21 @@
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add">
       <div class="field"><label for="profile-name">Network name</label><input id="profile-name" name="name" maxlength="80" placeholder="e.g. Home Wi-Fi" required></div>
+      <div class="field"><label for="profile-ssid">Wi-Fi name (SSID) <span class="ng-optional">(optional)</span></label><input id="profile-ssid" name="ssid" maxlength="100" placeholder="Actual Wi-Fi name, if applicable"></div>
       <div class="form-row">
         <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="From ipconfig" required></div>
         <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="e.g. 192.168.1.0/24" required></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="profile-host-ip">Computer IPv4 (detected)</label><input id="profile-host-ip" readonly aria-readonly="true" placeholder="Choose an active adapter"></div>
+        <div class="field"><label for="profile-subnet-mask">Subnet Mask (derived)</label><input id="profile-subnet-mask" readonly aria-readonly="true" placeholder="From CIDR"></div>
+      </div>
+      <div class="field"><label for="profile-trust-policy">Device approval policy</label>
+        <select id="profile-trust-policy" name="trust_policy">
+          <option value="OFF_ONLY" selected>Strict: Private / Random MAC must be Off</option>
+          <option value="OFF_OR_FIXED">Off or Fixed private MAC (per-network stability)</option>
+        </select>
+        <small class="ng-help">Requires manual checks on each device; no remote settings changes or automated OS verification.</small>
       </div>
       <div class="field"><label for="profile-interface">Network adapter</label>
         <select id="profile-interface" name="interface"><option value="">Automatic</option>

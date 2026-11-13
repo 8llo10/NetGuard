@@ -57,6 +57,10 @@
       const cidr = document.getElementById("profile-network");
       if (selected) selected.value = button.dataset.adapterSelect || "";
       if (cidr) cidr.value = button.dataset.networkCidr || "";
+      const host = document.getElementById("profile-host-ip");
+      const mask = document.getElementById("profile-subnet-mask");
+      if (host) host.value = button.dataset.hostIp || "";
+      if (mask) mask.value = button.dataset.subnetMask || "";
       adapterButtons.forEach((node) => {
         const active = node === button;
         node.classList.toggle("is-active", active);
@@ -64,6 +68,30 @@
       });
       document.getElementById("profile-name")?.focus();
     });
+  });
+
+  // Copy guidance only. A browser cannot toggle MAC privacy on another phone.
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-copy-mac-steps]");
+    if (!button) return;
+    const mac = button.dataset.copyMacSteps || "";
+    const network = button.dataset.networkName || "the current Wi-Fi";
+    const guide =
+      "NetGuard - Device MAC check for " + network + "\n" +
+      "1. On the device, open the Wi-Fi settings for this network.\n" +
+      "2. iPhone (iOS 18+): tap (i) > Private Wi-Fi Address > Off or Fixed, as required by the administrator.\n" +
+      "   Android: network details > Privacy / MAC address type > Use device MAC if your policy requires Off.\n" +
+      "   Windows: Wi-Fi > network properties > Random hardware addresses > Off.\n" +
+      "3. Reconnect to this network; changing modes may change your network MAC.\n" +
+      "4. Send the MAC shown in the device Wi-Fi details to the administrator through an approved channel.\n" +
+      "5. Compare it to NetGuard: " + mac + "\n" +
+      "The administrator must review and approve; this message cannot change device settings.";
+    try {
+      await navigator.clipboard.writeText(guide);
+      button.textContent = "Instructions copied";
+    } catch (_error) {
+      button.textContent = "Copy unavailable in this browser";
+    }
   });
 
   // Alert filters affect real, database-backed rows only.

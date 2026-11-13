@@ -17,7 +17,12 @@
     <td data-label="Device">
       <div class="ng-table-device">
         <span class="ng-device-mark">{{ icon('devices') }}</span>
-        <div class="ng-table-device-text"><strong>{{ device.name }}</strong><small class="mono">{{ device.mac }}</small></div>
+        <div class="ng-table-device-text"><strong>{{ device.name }}</strong><small class="mono">{{ device.mac }}</small>
+          {% if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' %}
+          <span class="ng-mac-hint" title="Locally administered MAC may be private, virtual or managed. It is not proof of randomization.">Possible private MAC</span>
+          {% endif %}
+          {% if device.legacy_trust %}<span class="ng-mac-hint">Re-verification required</span>{% endif %}
+        </div>
       </div>
       <details class="ng-device-details">
         <summary>Details {{ icon('chevron-down') }}</summary>
@@ -26,6 +31,11 @@
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
           <span>First seen</span><strong>{{ device.first_seen_utc | replace('T', ' ') }}</strong>
           <span>Last seen</span><strong>{{ device.last_seen_utc | replace('T', ' ') }}</strong>
+          <span>MAC category</span><strong>{{ 'Possibly private / locally administered' if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' else 'Vendor assigned or other' }}</strong>
+          {% if device.verified_at_utc %}
+          <span>Approved after check</span><strong>{{ device.verified_at_utc | replace('T', ' ') }} ({{ device.verification_mode }})</strong>
+          <span>Reviewer</span><strong>{{ device.verified_by or 'Administrator' }}</strong>
+          {% endif %}
           {% if device.owner %}<span>Owner</span><strong>{{ device.owner }}</strong>{% endif %}
         </div>
       </details>
@@ -45,8 +55,28 @@
         <form action="{{ url_for('approve') }}" method="post" class="review-form ng-approval-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <input type="hidden" name="mac" value="{{ device.mac }}">
-          <h3>Approve device</h3>
-          <p>Confirm the MAC on the device before trusting it.</p>
+          <h3>Verify before trusting</h3>
+          <p>Check this physical device on the current Wi-Fi. Changing MAC mode may assign a new MAC: reconnect, then confirm the exact address matches NetGuard.</p>
+          {% if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' %}
+          <div class="ng-mac-warning">Possible private or virtual MAC. This cannot be determined definitively from its bits.</div>
+          {% endif %}
+          <div class="ng-step-links">
+            <a target="_blank" rel="noopener noreferrer" href="https://support.apple.com/en-us/102509">iPhone / iPad</a>
+            <a target="_blank" rel="noopener noreferrer" href="https://support.google.com/android/answer/9654714?hl=en">Android</a>
+            <a target="_blank" rel="noopener noreferrer" href="https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-wi-fi-network-in-windows">Windows</a>
+          </div>
+          <button type="button" class="ng-copy-guide" data-copy-mac-steps="{{ device.mac }}" data-network-name="{{ router.ssid or router.name if router else 'this Wi-Fi' }}">Copy device instructions</button>
+          <label class="ng-check-row"><input type="checkbox" name="confirmed_mac" value="yes" required><span>MAC in device Wi-Fi settings matches <code>{{ device.mac }}</code>.</span></label>
+          <label class="ng-check-row"><input type="checkbox" name="confirmed_reconnected" value="yes" required><span>Device reconnected to this Wi-Fi after checking its address mode.</span></label>
+          <label>Private / Random MAC setting
+            <select name="verification_mode" required>
+              <option value="">Select what you verified</option>
+              <option value="OFF">Off (hardware MAC)</option>
+              {% if router and router.trust_policy == 'OFF_OR_FIXED' %}
+              <option value="FIXED">Fixed (stable per-network private MAC)</option>
+              {% endif %}
+            </select>
+          </label>
           <label>Name<input name="name" maxlength="100" placeholder="Verified device name" value="{{ device.name if device.name != 'Unknown' else '' }}"></label>
           <label>Owner <span>(optional)</span><input name="owner" maxlength="100" placeholder="Owner"></label>
           <button type="submit" class="button button--primary button--small">Mark as trusted</button>

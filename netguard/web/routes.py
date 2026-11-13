@@ -379,7 +379,10 @@ def register_routes(app):
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
         if view == "preview":
             rows = rows[:8]
-        return render_template("partials/device_rows.html", records=rows, preview=view == "preview")
+        return render_template(
+            "partials/device_rows.html", records=rows,
+            preview=view == "preview", router=state["router"],
+        )
 
     @app.get("/api/status")
     @login_required

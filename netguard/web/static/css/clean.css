@@ -465,3 +465,23 @@ body{background:var(--paper);color:var(--ink);font-family:"Segoe UI Variable","S
 .ng-table-foot{font-size:11px}
 .ng-detected>p,.ng-device-details>summary{font-size:11px}
 @media(max-width:440px){.ng-observation{font-size:10.5px}.ng-device-list-main small{font-size:10.5px}}
+
+/* Stable device identities: clear, auditable manual authorization gate. */
+.ng-network-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 0 53px}
+.ng-network-metrics>span{display:flex;flex-direction:column;background:#fcf9fb;border:1px solid #f0e8ed;border-radius:9px;padding:10px 12px;gap:4px;font-size:10px;color:#877784}
+.ng-network-metrics strong{font-size:11px;color:#4b3440;overflow-wrap:anywhere;font-weight:750}
+.ng-optional{color:#938590;font-size:10px;font-weight:400}
+.ng-help{display:block;color:#867984;font-size:10.5px;line-height:1.55;margin-top:5px}
+.ng-mac-hint{display:inline-block;color:#9b5168;font-weight:650;font-size:10px;margin-top:4px}
+.ng-mac-warning{border-radius:7px;background:#fff3f4;border:1px solid #f1d8dd;padding:8px 10px;font-size:10.5px;color:#8e3f5c}
+.ng-step-links{display:flex;flex-wrap:wrap;gap:10px}
+.ng-step-links a{color:#823f5b;font-size:10.5px;text-decoration:underline}
+.ng-copy-guide{cursor:pointer;border:1px solid #dfccd5;background:white;border-radius:8px;padding:9px 11px;text-align:left;color:#72364c;font-size:10.5px;font-weight:740}
+.ng-check-row{display:flex!important;align-items:flex-start;gap:7px;line-height:1.45;color:#514552!important;font-weight:520!important;font-size:10.5px!important}
+.ng-check-row input{width:14px!important;height:14px;flex:0 0 14px;accent-color:#7e3c59;margin:1px 0 0!important}
+.ng-check-row span{flex:1}
+.ng-approval-form select{font-size:11px;border-radius:8px;border:1px solid #e9e1e5;padding:9px;max-width:100%;background:white}
+.ng-approval-form label{line-height:1.4}
+.ng-approval-form{min-width:265px;max-width:300px}
+@media(max-width:740px){.ng-network-metrics{margin-left:0;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.ng-network-metrics{grid-template-columns:1fr}.ng-approval-form{min-width:0}}
