@@ -216,6 +216,65 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(len(inventory(db)), 1)
             self.assertEqual(len(recent_alerts(db)), 1)
 
+    def test_openwrt_mode_is_explicit_and_wifi_ui_uses_real_database_only(self):
+        self.login()
+        self.make_profile()
+        self.assertIn(b"Direct Wi-Fi association monitoring is not enabled",
+                      self.client.get("/wifi").data)
+        self.assertEqual(self.client.get("/api/wifi-fragment").status_code, 200)
+        edit = self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "OpenWrt",
+            "model": "Router", "gateway": "192.168.68.1",
+            "network": "192.168.68.0/24", "mode": "openwrt_ssh",
+            "ssh_user": "root", "ssh_port": "22",
+        }, follow_redirects=True)
+        self.assertEqual(edit.status_code, 200)
+        self.assertIn(b"OpenWrt hostapd over SSH", edit.data)
+        wifi = self.client.get("/wifi")
+        self.assertEqual(wifi.status_code, 200)
+        self.assertIn(b"Waiting for the first successful OpenWrt", wifi.data)
+        self.assertIn(b"No Wi-Fi join or leave event", wifi.data)
+        self.assertNotIn(b"192.168.68.99", wifi.data)
+
+    def test_openwrt_live_station_events_are_separate_from_arp(self):
+        self.login()
+        self.make_profile()
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "OpenWrt",
+            "model": "Router", "gateway": "192.168.68.1",
+            "network": "192.168.68.0/24", "mode": "openwrt_ssh",
+            "ssh_user": "root", "ssh_port": "22",
+        })
+        manager = self.app.extensions["netguard_scan"]
+        from netguard.wifi_presence import record_snapshot, record_hostapd_event
+        with patch("netguard.web.services.read_associated_clients", return_value=[{
+            "mac": "8a:6c:fd:f1:fc:84", "ip": None,
+            "ap_interface": "hostapd.wlan0", "authenticated": True,
+        }]), patch("netguard.web.services.scan_adapter", return_value={
+            "name": "Wi-Fi", "ip": "192.168.68.124",
+        }), patch("netguard.web.services.scapy_interface", return_value=None), \
+             patch("netguard.web.services.discover", return_value=[]), \
+             patch("netguard.web.services.enrich_devices", return_value=[]):
+            first = manager.scan_once(rapid=True)
+        self.assertEqual(first["router_snapshot_count"], 0)
+        wifi = self.client.get("/wifi")
+        self.assertIn(b"8a:6c:fd:f1:fc:84", wifi.data)
+        self.assertIn(b"Not reported by neighbor table", wifi.data)
+        self.assertIn(b"Associated Wi-Fi clients (1)", wifi.data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM devices").fetchone()[0], 0)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM wifi_events").fetchone()[0], 0)
+            record_hostapd_event(con, {
+                "mac": "8a:6c:fd:f1:fc:84",
+                "event_type": "DISCONNECTED", "source": "HOSTAPD_LIVE_LOG",
+                "ap_interface": "wlan0",
+            })
+        fragment = self.client.get("/api/wifi-fragment")
+        self.assertIn(b"Router hostapd event", fragment.data)
+        self.assertIn(b"Wi-Fi disconnected", fragment.data)
+
     def test_status_reports_monitor_interval_without_faking_presence(self):
         self.login()
         self.make_profile()
