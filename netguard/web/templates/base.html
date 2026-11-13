@@ -26,6 +26,7 @@
       <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}is-current{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}">{{ icon('dashboard') }}<span>Overview</span></a>
       <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page in ('devices','unknown','trusted') %}is-current{% endif %}" {% if active_page == 'devices' %}aria-current="page"{% endif %}">{{ icon('devices') }}<span>Devices</span></a>
       <a href="{{ url_for('alerts_page') }}" class="nav-link {% if active_page == 'alerts' %}is-current{% endif %}" {% if active_page == 'alerts' %}aria-current="page"{% endif %}">{{ icon('bell') }}<span>Alerts</span></a>
+      <a href="{{ url_for('wifi_page') }}" class="nav-link {% if active_page == 'wifi' %}is-current{% endif %}" {% if active_page == 'wifi' %}aria-current="page"{% endif %}>{{ icon('router') }}<span>Live Wi-Fi</span></a>
       <a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}is-current{% endif %}" {% if active_page == 'history' %}aria-current="page"{% endif %}">{{ icon('history') }}<span>Scan history</span></a>
     </nav>
     <div class="nav-label nav-label--second">SYSTEM</div>

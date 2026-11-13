@@ -569,3 +569,33 @@ body{background:var(--paper);color:var(--ink);font-family:"Segoe UI Variable","S
 .ng-delete-button{border:1px solid #a43858;background:#962b4e;color:#fff;padding:11px 13px;font-size:11px;font-weight:800;border-radius:9px}
 .ng-delete-button:hover{background:#7c2440}
 @media(max-width:730px){.ng-live-monitor-head{flex-wrap:wrap}.ng-live-monitor .ng-monitor-reality{margin-left:0}.ng-monitor-mode{margin-left:50px}.ng-reset-form label{min-width:100%}.ng-reset-form .ng-delete-button{width:100%}}
+
+/* Router-sourced Wi-Fi station list and clearly attributed event history. */
+.ng-wifi-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin:0 0 18px;flex-wrap:wrap}
+.ng-wifi-head h1{font-size:32px;margin:0 0 4px;letter-spacing:-1px}
+.ng-wifi-head p{font-size:11px;color:#837683;margin:0;line-height:1.55}
+.ng-wifi-tag{font-size:10.5px;font-weight:750;color:#724359;background:#f7ecf1;padding:8px 12px;border-radius:9px}
+.ng-wifi-status{padding:13px 15px;border-radius:11px;background:#fff7e8;
+ color:#8c622e;border:1px solid #ead7ac;font-size:11px;line-height:1.6;margin-bottom:18px}
+.ng-wifi-status--fresh{background:#ecf8f0;color:#286949;border-color:#cdebd7}
+.ng-wifi-columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:17px;align-items:start}
+.ng-wifi-surface{background:#fff;border:1px solid #ede7ec;border-radius:15px;min-width:0}
+.ng-wifi-surface header{padding:20px;border-bottom:1px solid #f0edf0}
+.ng-wifi-surface h2{font-size:14px;margin:0 0 3px;font-weight:800}
+.ng-wifi-surface header p{font-size:10.5px;color:#8a7f8b;margin:0}
+.ng-wifi-list,.ng-wifi-events{padding:4px 17px 13px}
+.ng-wifi-row,.ng-wifi-event{display:flex;align-items:flex-start;gap:12px;padding:14px 3px;border-bottom:1px solid #f1eef0}
+.ng-wifi-row:last-child,.ng-wifi-event:last-child{border-bottom:0}
+.ng-wifi-row__icon{display:grid;place-items:center;flex:0 0 35px;height:35px;border-radius:10px;background:#eff7f2;color:#3a7956}
+.ng-wifi-row__icon .icon{width:17px}
+.ng-wifi-row__body,.ng-wifi-event__body{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ng-wifi-row__body strong,.ng-wifi-event__body strong{font-size:11.5px;color:#403542}
+.ng-wifi-row__body small,.ng-wifi-event__body small{font-size:10px;color:#8c7f8c;word-break:break-word}
+.ng-wifi-row__status{font-size:10px;background:#eaf7ef;padding:5px 7px;border-radius:8px;color:#2c7a4b;font-weight:800}
+.ng-wifi-row__status--untrusted{color:#95415a;background:#faecf1}
+.ng-wifi-event__marker{flex:0 0 9px;height:9px;border-radius:50%;background:#5dba85;margin-top:8px}
+.ng-wifi-event--leave .ng-wifi-event__marker{background:#be6b7e}
+.ng-wifi-event__source{font-size:10px;font-weight:750;color:#7f6480}
+.ng-wifi-legend{padding:11px 18px;background:#fdfafd;font-size:10px;line-height:1.6;color:#857b88;border-top:1px solid #f0edf0}
+.ng-wifi-empty{padding:26px 16px;color:#8b808c;text-align:center;font-size:11.5px}
+@media(max-width:900px){.ng-wifi-columns{grid-template-columns:1fr}}

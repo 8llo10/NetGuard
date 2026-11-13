@@ -1,0 +1,60 @@
+{% if not wifi_supported %}
+<div class="ng-wifi-status">
+  Direct Wi-Fi association monitoring is not enabled. Go to <strong>Networks → Edit connection → Discovery source</strong> and choose <strong>OpenWrt hostapd live Wi-Fi</strong> if you own an OpenWrt router with SSH access. For other router brands, an appropriate connector is required. ARP alone cannot provide router association events.
+</div>
+{% else %}
+<div class="ng-wifi-status {{ 'ng-wifi-status--fresh' if wifi_fresh }}">
+  {% if wifi_fresh %}
+    Router snapshot received successfully · {{ wifi_scan.last_router_success_utc|replace('T',' ') }} UTC · {{ stations|length }} associated stations reported by the AP
+  {% elif wifi_scan.router_error %}
+    Router connection error. Last known station records are historical; they must NOT be interpreted as connected right now. Check SSH host key, key authentication, gateway and hostapd.
+  {% else %}
+    Waiting for the first successful OpenWrt hostapd snapshot. Entries below, if present, are saved historical evidence rather than a confirmed current connection.
+  {% endif %}
+  <div>Live event log stream: {{ 'SSH listener running' if wifi_scan.router_event_stream_connected else 'not connected' }}. An open SSH stream alone does not prove that events have been received.</div>
+</div>
+<div class="ng-wifi-columns">
+ <section class="ng-wifi-surface">
+  <header><h2>Associated Wi-Fi clients ({{ stations|length }})</h2>
+    <p>Read directly from hostapd on this OpenWrt router; wired or other mesh AP clients may not appear</p></header>
+  <div class="ng-wifi-list">
+  {% for station in stations %}
+  <div class="ng-wifi-row">
+    <span class="ng-wifi-row__icon">📶</span>
+    <div class="ng-wifi-row__body">
+      <strong>{{ station.custom_name or station.detected_name or 'Unidentified station' }}</strong>
+      <small>{{ station.mac }}</small>
+      <small>IP: {{ station.last_ip or 'Not reported by neighbor table' }} · AP: {{ station.ap_interface }}</small>
+      <small>First seen: {{ station.first_seen_utc|replace('T',' ') }} UTC</small>
+    </div>
+    <span class="ng-wifi-row__status {{ '' if station.trust_status == 'TRUSTED' and station.verified_at_utc and (station.verification_mode == 'OFF' or router.trust_policy == 'OFF_OR_FIXED') else 'ng-wifi-row__status--untrusted' }}">
+    {{ 'Trusted' if station.trust_status == 'TRUSTED' and station.verified_at_utc and (station.verification_mode == 'OFF' or router.trust_policy == 'OFF_OR_FIXED') else 'Review' }}
+    </span>
+  </div>
+  {% else %}
+  <div class="ng-wifi-empty">No associated stations in the most recent saved AP state.</div>
+  {% endfor %}
+  </div>
+  <div class="ng-wifi-legend">If the last router read is stale, this is LAST KNOWN data, not a live connection guarantee. MAC privacy and spoofing still apply.</div>
+ </section>
+ <section class="ng-wifi-surface">
+  <header><h2>Wi-Fi join / leave events</h2>
+    <p>Event source is shown explicitly; snapshot transitions have uncertain timing</p></header>
+  <div class="ng-wifi-events">
+  {% for event in wifi_events %}
+    <div class="ng-wifi-event {{ 'ng-wifi-event--leave' if event.event_type == 'DISCONNECTED' }}">
+      <span class="ng-wifi-event__marker"></span>
+      <div class="ng-wifi-event__body">
+        <strong>{{ 'Wi-Fi connected' if event.event_type == 'CONNECTED' else 'Wi-Fi disconnected' }}</strong>
+        <small>{{ event.custom_name or event.detected_name or event.mac }}</small>
+        <small>{{ event.occurred_at_utc|replace('T',' ') }} UTC (NetGuard received/observed)</small>
+        <span class="ng-wifi-event__source">{{ 'Router hostapd event' if event.source == 'HOSTAPD_LIVE_LOG' else 'Change inferred between successful AP snapshots' }}</span>
+      </div>
+    </div>
+  {% else %}
+    <div class="ng-wifi-empty">No Wi-Fi join or leave event has been observed by this installation yet.</div>
+  {% endfor %}
+  </div>
+ </section>
+</div>
+{% endif %}

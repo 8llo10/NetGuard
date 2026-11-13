@@ -30,6 +30,7 @@ from .services import active_router, device_database
 from netguard.network import active_ipv4_adapters, adapters_with_gateways
 from netguard.diagnostics import assess_profile
 from netguard.data_reset import clear_current_network, clear_everything
+from netguard.wifi_presence import connected_stations, station_events
 from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
 
 
@@ -269,6 +270,45 @@ def register_routes(app):
     def history_page():
         state = _overview(app)
         return render_template("history.html", **state, active_page="history", title="Scan history")
+
+    def _wifi_view_state():
+        state = _overview(app)
+        router = state["router"]
+        wifi = bool(router and router.get("mode") == "openwrt_ssh")
+        devices = []
+        events = []
+        if wifi:
+            with closing(connect(str(device_database(app, router)))) as con:
+                devices = connected_stations(con)
+                events = station_events(con, limit=60)
+        scan = app.extensions["netguard_scan"].state()
+        last = scan["last_router_success_utc"]
+        fresh = False
+        if last:
+            try:
+                age = (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds()
+                fresh = 0 <= age < 40 and not scan["router_error"]
+            except ValueError:
+                pass
+        return {
+            "router": router, "wifi_supported": wifi,
+            "stations": devices, "wifi_events": events,
+            "wifi_fresh": fresh, "wifi_scan": scan,
+        }
+
+    @app.get("/wifi")
+    @login_required
+    def wifi_page():
+        state = _wifi_view_state()
+        return render_template(
+            "wifi.html", **state, active_page="wifi", title="Live Wi-Fi",
+        )
+
+    @app.get("/api/wifi-fragment")
+    @login_required
+    def api_wifi_fragment():
+        state = _wifi_view_state()
+        return render_template("partials/wifi_live.html", **state)
 
     @app.get("/lab")
     @login_required

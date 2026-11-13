@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="ng-wifi-head">
+ <div><span class="ng-kicker">ROUTER-SOURCED EVIDENCE</span><h1>Live Wi-Fi</h1>
+ <p>Associated stations and AP join/leave messages · authorized OpenWrt only</p></div>
+ <a href="{{ url_for('settings_page') }}" class="ng-wifi-tag">Configure router</a>
+</div>
+<div id="wifi-live-data">
+{% include 'partials/wifi_live.html' %}
+</div>
+{% endblock %}

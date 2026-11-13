@@ -443,6 +443,27 @@
     }
   }
 
+  // Router station snapshot and hostapd events are rendered from real SQLite
+  // evidence only. Automatic refresh is presentation; no fake connections.
+  const wifiLive = document.getElementById("wifi-live-data");
+  let wifiLoading = false;
+  async function refreshWifi() {
+    if (!wifiLive || wifiLoading || document.hidden) return;
+    wifiLoading = true;
+    try {
+      const response = await fetch("/api/wifi-fragment", {
+        credentials: "same-origin", cache: "no-store",
+        headers: { Accept: "text/html" },
+      });
+      if (response.ok) wifiLive.innerHTML = await response.text();
+    } catch (_err) {
+      // Keep last known evidence with its original timestamp.
+    } finally {
+      wifiLoading = false;
+    }
+  }
+  if (wifiLive) window.setInterval(refreshWifi, 3000);
+
   window.setInterval(refreshStatus, 1000);
   refreshStatus();
 })();
