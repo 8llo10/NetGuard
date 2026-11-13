@@ -409,6 +409,8 @@ def register_routes(app):
                             interface=request.form.get("interface") or None,
                             ssid=request.form.get("ssid", ""),
                             trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
+                            ssh_user=request.form.get("ssh_user") or "root",
+                            ssh_port=request.form.get("ssh_port") or 22,
                         )
                         flash("Network profile created. NetGuard can now scan this network.", "success")
                     elif action == "select":
@@ -427,6 +429,8 @@ def register_routes(app):
                             interface=request.form.get("interface") or "",
                             ssid=request.form.get("ssid", ""),
                             trust_policy=request.form.get("trust_policy", "OFF_ONLY"),
+                            ssh_user=request.form.get("ssh_user") or "root",
+                            ssh_port=request.form.get("ssh_port") or 22,
                         )
                         flash("Profile updated.", "success")
                     else:
