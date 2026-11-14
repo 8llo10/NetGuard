@@ -186,7 +186,10 @@ def merge_observations(
                 "device_type": None, "manufacturer": None, "owner": None,
                 "name_source": None, "arp_passes_seen": 0, "evidence": "ROUTER_SNAPSHOT",
             }
-    return sorted(\n        found.values(),\n        key=lambda x: (x["ip"] is None, ipaddress.IPv4Address(x["ip"]) if x["ip"] else 0),\n    )
+    return sorted(
+        found.values(),
+        key=lambda x: (x["ip"] is None, ipaddress.IPv4Address(x["ip"]) if x["ip"] else 0),
+    )
 
 
 def ingest_scan(
