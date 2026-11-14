@@ -144,6 +144,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotIn(mac.encode(), self.client.get("/unknown").data)
         self.assertIn(mac.encode(), self.client.get("/trusted").data)
         self.assertIn(mac.encode(), self.client.get("/devices?scope=all").data)
+        self.assertIn(b"NOW TRUSTED", self.client.get("/alerts").data)
+        self.assertIn(b"View trusted", self.client.get("/alerts").data)
         with closing(connect(str(device_database(self.app)))) as con:
             ingest_scan(con, "192.168.68.0/24", [{
                 "ip": "192.168.68.77", "mac": mac,
