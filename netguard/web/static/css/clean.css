@@ -796,3 +796,34 @@ border:1px solid #e8d9e1;border-radius:12px;padding:15px 19px;color:#644254}
   .ng-ops-kpi,.ng-ops-next-actions a,.ng-ops-settings-link,
   .ng-table--devices .ng-device-mark,.ng-onboarding-actions button{transition:none!important}
 }
+
+/* Security-review presentation. Existing event data remains authoritative. */
+.ng-alert-summary{display:flex;justify-content:space-between;align-items:center;gap:18px;
+  border-radius:16px;padding:18px 21px;margin-bottom:17px;background:linear-gradient(115deg,#60304b,#79425d);
+  color:#fff;box-shadow:0 9px 24px rgba(85,37,64,.1)}
+.ng-alert-summary__lead{display:flex;align-items:center;gap:13px}
+.ng-alert-summary__lead>div{display:flex;flex-direction:column;gap:3px}
+.ng-alert-summary__lead strong{font-size:13px;font-weight:780}
+.ng-alert-summary__lead span{font-size:11px;color:#ead2df;line-height:1.6}
+.ng-alert-summary__icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;
+  border-radius:12px;background:rgba(255,255,255,.1)}
+.ng-alert-summary__icon .icon{width:21px;height:21px}
+.ng-alert-summary>a{color:#fff;display:flex;align-items:center;gap:7px;white-space:nowrap;
+  padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.24);
+  font-size:11px;font-weight:730;transition:background .2s}
+.ng-alert-summary>a:hover{background:rgba(255,255,255,.1)}
+.ng-alert-summary>a .icon{width:15px;height:15px}
+.ng-alert-workspace{overflow:hidden}
+.ng-alert-header{padding:22px 23px 12px}
+.ng-alert-header h2{margin:0 0 3px;font-size:17px;letter-spacing:-.4px}
+.ng-alert-header p{margin:0;font-size:11px;color:#988b96}
+.ng-alert-workspace .ng-event-filters{margin:0 22px 8px}
+.ng-alert-workspace .ng-event-row{transition:background .2s,border-color .2s}
+.ng-alert-workspace .ng-event-row:hover{background:#fdf9fb}
+.ng-event-source-chip{margin-left:8px;display:inline-flex;align-items:center;border:1px solid #eadbe4;
+  padding:3px 6px;border-radius:6px;background:#fff7fa;color:#874f69;font-size:8px;font-weight:820;letter-spacing:.5px}
+.ng-alert-foot{display:flex;align-items:flex-start;gap:9px;padding:16px 22px;
+  border-top:1px solid #f1e8ef;background:#fdfbfc;color:#88798a;font-size:11px;line-height:1.6}
+.ng-alert-foot .icon{width:16px;height:16px;flex:0 0 16px;color:#985e7b}
+@media(max-width:700px){.ng-alert-summary{align-items:stretch;flex-direction:column}
+.ng-alert-summary>a{align-self:flex-start}}
