@@ -33,8 +33,8 @@ Status checked: 2026-11-13. This is an evidence-based checklist, not a promise o
 
 - ARP misses non-responsive, sleeping, isolated and cross-VLAN devices; not a full list of currently connected clients.
 - MAC address randomization can cause false 'new device' classification.
-- A missed ARP scan is NOT proven disconnection; no exact connection/disconnection event tracking exists.
-- Router brand/model/gateway are stored metadata; no live router association table API has been integrated.
+- A missed ARP scan is NOT proven disconnection. Optional OpenWrt hostapd integration supplies event-sourced associations only on a supported, validated AP; ARP alone cannot prove connection/disconnection.
+- Router brand/model/gateway in generic ARP mode are only metadata. OpenWrt SSH hostapd integration is implemented in code but has not yet been validated on a physical router; other vendors need their own connector.
 - Trusted is an administrator's label, not cryptographic identity verification.
 - Local Flask runner binds localhost. No production public hosting, multi-tenant auth or enterprise-scale claim.
 - Real runtime SQLite databases are in gitignored results/ on the testing PC and must not be published.
@@ -61,7 +61,8 @@ Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab s
 - [x] Legacy trusted MAC without verification is treated as pending re-review in UI
 - [x] Copy and share device instructions; no unsupported device-control endpoint
 - [ ] Physical test: privacy mode changed on phone, new MAC matched after reconnect
-- [ ] Actual AP/router event integration for authoritative real-time association (not implemented)
+- [x] Optional OpenWrt router-originated hostapd event integration implemented in code
+- [ ] Physical OpenWrt event timing and connection/disconnection validation with two real phones
 
 ## Newly completed developer capabilities
 

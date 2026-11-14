@@ -281,7 +281,14 @@ def register_routes(app):
             with closing(connect(str(device_database(app, router)))) as con:
                 devices = connected_stations(con)
                 events = station_events(con, limit=60)
-        scan = app.extensions["netguard_scan"].state()
+        scan = dict(app.extensions["netguard_scan"].state())
+        # A recent success/error for another saved network cannot prove this
+        # AP is currently reachable. Keep per-network historical rows stale.
+        if not wifi or scan.get("router_status_profile_id") != int(router["id"]):
+            scan["last_router_success_utc"] = None
+            scan["router_station_count"] = None
+            scan["router_error"] = None
+            scan["router_event_stream_connected"] = False
         last = scan["last_router_success_utc"]
         fresh = False
         if last:

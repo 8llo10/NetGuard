@@ -237,6 +237,43 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"No Wi-Fi join or leave event", wifi.data)
         self.assertNotIn(b"192.168.68.99", wifi.data)
 
+    def test_wifi_status_is_not_inherited_after_network_switch(self):
+        self.login()
+        self.make_profile()
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "OpenWrt", "model": "Router",
+            "gateway": "192.168.68.1", "network": "192.168.68.0/24",
+            "mode": "openwrt_ssh", "ssh_user": "root", "ssh_port": "22",
+        })
+        manager = self.app.extensions["netguard_scan"]
+        with patch("netguard.web.services.read_associated_clients", return_value=[]), \
+             patch("netguard.web.services.scan_adapter", return_value={
+                 "name": "Wi-Fi", "ip": "192.168.68.124"
+             }), \
+             patch("netguard.web.services.scapy_interface", return_value=None), \
+             patch("netguard.web.services.discover", return_value=[]), \
+             patch("netguard.web.services.enrich_devices", return_value=[]):
+            manager.scan_once(rapid=True)
+        self.assertIn(b"Router snapshot received successfully",
+                      self.client.get("/wifi").data)
+
+        self.make_profile(name="Other Network", network="10.20.30.0/24",
+                          gateway="10.20.30.1")
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Other Network",
+            "new_name": "Other Network", "vendor": "OpenWrt",
+            "model": "Router", "gateway": "10.20.30.1",
+            "network": "10.20.30.0/24", "mode": "openwrt_ssh",
+            "ssh_user": "root", "ssh_port": "22",
+        })
+        wifi = self.client.get("/wifi").data
+        self.assertIn(b"Waiting for the first successful OpenWrt", wifi)
+        self.assertNotIn(b"Router snapshot received successfully", wifi)
+        self.assertIsNone(
+            self.app.extensions["netguard_scan"].state()["last_error"]
+        )
+
     def test_openwrt_live_station_events_are_separate_from_arp(self):
         self.login()
         self.make_profile()
