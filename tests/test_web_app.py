@@ -470,13 +470,13 @@ class WebIntegrationTests(unittest.TestCase):
         self.login()
         self.make_profile()
         manager = self.app.extensions["netguard_scan"]
-        with patch("netguard.web.services.threading.Thread") as factory, \\
+        with patch("netguard.web.services.threading.Thread") as factory, \
              patch.object(manager, "scan_once", side_effect=[
                  ValueError("Disconnected Wi-Fi adapter"),
                  ValueError("Disconnected Wi-Fi adapter"),
                  {"scan_id": 11, "at_utc": "2026-11-14T01:00:00+00:00"},
-             ]), \\
-             patch.object(self.app.logger, "warning") as warning, \\
+             ]), \
+             patch.object(self.app.logger, "warning") as warning, \
              patch.object(self.app.logger, "exception") as exception:
             for _ in range(3):
                 self.assertTrue(manager.start_scan(rapid=True))
