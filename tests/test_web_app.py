@@ -439,6 +439,56 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Router hostapd event", fragment.data)
         self.assertIn(b"Wi-Fi disconnected", fragment.data)
 
+    def test_scan_errors_and_success_are_scoped_to_active_network(self):
+        self.login()
+        self.make_profile()
+        from netguard.web.services import active_router
+        manager = self.app.extensions["netguard_scan"]
+        first_profile = active_router(self.app)
+        manager._scan_status_profile_id = int(first_profile["id"])
+        manager._last_error = "ValueError: Adapter disconnected on Test Network"
+        manager._last_success = "2026-11-14T01:00:00+00:00"
+        manager._last_scan_id = 9
+        visible = self.client.get("/api/status").json["scan"]
+        self.assertIn("Adapter disconnected", visible["last_error"])
+        self.assertEqual(visible["last_scan_id"], 9)
+
+        self.make_profile(name="Other Network", network="10.20.30.0/24",
+                          gateway="10.20.30.1")
+        selected = self.client.get("/api/status").json["scan"]
+        self.assertIsNone(selected["last_error"])
+        self.assertIsNone(selected["last_success_utc"])
+        self.assertIsNone(selected["last_scan_id"])
+        self.assertNotIn(b"Adapter disconnected",
+                         self.client.get("/dashboard").data)
+        # A saved network switch does not delete the historical failure on
+        # the other profile, or claim a success on the active one.
+        self.assertEqual(manager.state()["last_scan_id"], 9)
+        self.assertIn("Adapter disconnected", manager.state()["last_error"])
+
+    def test_repeated_environmental_scan_failure_logs_once_and_recovers(self):
+        self.login()
+        self.make_profile()
+        manager = self.app.extensions["netguard_scan"]
+        with patch("netguard.web.services.threading.Thread") as factory, \\
+             patch.object(manager, "scan_once", side_effect=[
+                 ValueError("Disconnected Wi-Fi adapter"),
+                 ValueError("Disconnected Wi-Fi adapter"),
+                 {"scan_id": 11, "at_utc": "2026-11-14T01:00:00+00:00"},
+             ]), \\
+             patch.object(self.app.logger, "warning") as warning, \\
+             patch.object(self.app.logger, "exception") as exception:
+            for _ in range(3):
+                self.assertTrue(manager.start_scan(rapid=True))
+                worker = factory.call_args.kwargs["target"]
+                worker()
+            self.assertEqual(warning.call_count, 1)
+            exception.assert_not_called()
+        self.assertIsNone(manager.state()["last_error"])
+        self.assertEqual(manager.state()["last_scan_id"], 11)
+        self.assertEqual(manager.state()["scan_status_profile_id"], 1)
+
+
     def test_status_reports_monitor_interval_without_faking_presence(self):
         self.login()
         self.make_profile()
