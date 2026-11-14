@@ -274,7 +274,8 @@ def ingest_scan(
 
 
 def inventory(
-    con: sqlite3.Connection, *, trust_policy: str = "OFF_OR_FIXED"
+    con: sqlite3.Connection, *, trust_policy: str = "OFF_OR_FIXED",
+    router_association_enabled: bool = True,
 ) -> list[dict[str, Any]]:
     latest = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
     rows = con.execute(
@@ -287,7 +288,7 @@ def inventory(
     has_ap_data = con.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wifi_stations'"
     ).fetchone() is not None
-    if has_ap_data:
+    if has_ap_data and router_association_enabled:
         stations = {
             station["mac"]: dict(station)
             for station in con.execute("SELECT * FROM wifi_stations")
