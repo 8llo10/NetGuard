@@ -168,6 +168,38 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(mac.encode(), self.client.get("/unknown").data)
         self.assertNotIn(mac.encode(), self.client.get("/trusted").data)
 
+    def test_label_updates_do_not_change_trust_or_alert_evidence(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan, approve_device
+        mac = "02:00:00:00:00:51"
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.51", "mac": mac,
+            }])
+            approve_device(con, mac, verification_mode="OFF",
+                           confirmed_mac=True, confirmed_reconnected=True)
+        # CSRF is required, including for seemingly cosmetic edits.
+        self.assertEqual(self.client.post("/devices/label", data={
+            "mac": mac, "name": "Office laptop",
+        }).status_code, 400)
+        response = self.client.post("/devices/label", data={
+            "_csrf": self.csrf(), "mac": mac,
+            "name": "Office laptop", "owner": "IT team", "return_view": "trusted",
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Office laptop", response.data)
+        self.assertIn(b"Trusted devices", response.data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            current = inventory(con)
+            self.assertEqual(len(current), 1)
+            self.assertEqual(current[0]["name"], "Office laptop")
+            self.assertEqual(current[0]["owner"], "IT team")
+            self.assertEqual(current[0]["trust_status"], "TRUSTED")
+            self.assertEqual(len(recent_alerts(con)), 1)
+        self.assertNotIn(mac.encode(), self.client.get("/unknown").data)
+
+
     def test_confirmed_connected_filter_is_router_only_and_fresh(self):
         self.login()
         self.make_profile()
