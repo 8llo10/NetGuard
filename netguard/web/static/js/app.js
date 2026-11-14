@@ -343,6 +343,8 @@
     document.body.dataset.alertCount || "",
     document.body.dataset.wifiEventId || "",
     document.body.dataset.confirmedCount || "",
+    document.body.dataset.trustedCount || "",
+    document.body.dataset.unknownCount || "",
   ].join("|");
   let fetching = false;
   let fragmentFetching = false;
@@ -616,6 +618,8 @@
         String(data.alert_count ?? ""),
         String(data.latest_wifi_event_id ?? ""),
         String(data.router_confirmed_count ?? ""),
+        String(data.trusted_count ?? ""),
+        String(data.unknown_count ?? ""),
       ].join("|");
       if (revision !== displayedRevision) {
         await refreshFragment(revision, current);
