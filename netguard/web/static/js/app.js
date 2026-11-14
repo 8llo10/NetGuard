@@ -158,6 +158,8 @@
       const data = await response.json();
       result.textContent = data.message;
       result.dataset.ready = data.ready_to_try_scan ? "yes" : "no";
+      document.querySelector(".ng-lab-readiness__light")?.classList.toggle(
+        "ng-lab-readiness__light--ready", Boolean(data.ready_to_try_scan));
       checks.replaceChildren();
       for (const item of data.checks) {
         const row = document.createElement("div");
