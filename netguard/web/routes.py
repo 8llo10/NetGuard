@@ -55,6 +55,7 @@ def _overview(app) -> dict:
         "alert_count": alert_count, "history": history,
         "unknown_count": sum(d["trust_status"] == "UNKNOWN" for d in devices),
         "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
+        "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
     }
 
@@ -162,12 +163,14 @@ def register_routes(app):
     def devices_page():
         state = _overview(app)
         scope = request.args.get("scope", "latest")
-        if scope not in {"latest", "all"}:
+        if scope not in {"latest", "all", "connected"}:
             abort(400, "Unsupported device scope.")
         latest = [d for d in state["devices"] if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
         return render_template(
             "devices.html", **state, active_page="devices",
-            title="Devices", records=latest if scope == "latest" else state["devices"],
+            title="Devices", records=(latest if scope == "latest"
+                                     else [d for d in state["devices"] if d["confirmed_online"]]
+                                     if scope == "connected" else state["devices"]),
             heading="Devices", description="Last scan results and saved inventory.",
             view=scope,
         )
@@ -575,12 +578,14 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "latest", "unknown", "trusted", "preview"}:
+        if view not in {"all", "latest", "connected", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app)
         rows = state["devices"]
         if view == "latest":
             rows = [d for d in rows if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
+        elif view == "connected":
+            rows = [d for d in rows if d["confirmed_online"]]
         elif view == "unknown":
             rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
         elif view == "trusted":
@@ -607,6 +612,7 @@ def register_routes(app):
             "inventory_count": len(state["devices"]),
             "unknown_count": state["unknown_count"],
             "trusted_count": state["trusted_count"],
+            "router_confirmed_count": state["router_confirmed_count"],
             "alert_count": state["alert_count"],
             "latest_scan_time": state["last_scan"]["scanned_at_utc"] if state["last_scan"] else None,
             "network": state["router"]["network"] if state["router"] else None,
