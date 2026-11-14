@@ -623,8 +623,10 @@ def register_routes(app):
         with closing(connect(str(device_database(app, state["router"])))) as con:
             items = recent_alerts(con, limit=4)
         names = {d["mac"]: d["name"] for d in state["devices"]}
+        trust = {d["mac"]: d["trust_status"] for d in state["devices"]}
         for item in items:
             item["name"] = names.get(item["mac"], "Unknown device")
+            item["currently_trusted"] = trust.get(item["mac"]) == "TRUSTED"
         return render_template("partials/recent_events.html", recent_alerts=items)
 
     @app.get("/api/recent-scans")
