@@ -515,6 +515,9 @@
         notifyDesktopUnknown(unknownAlerts - initialUnknownAlertCount);
       }
       initialUnknownAlertCount = unknownAlerts;
+      const viewCount = document.querySelector("[data-alert-view-count]");
+      if (viewCount) viewCount.textContent =
+        Math.min(150, totalAlerts) + " recent events";
       const busy = Boolean(scan.running);
       const active = Boolean(scan.monitor_enabled);
       const since = scan.last_finished_utc
