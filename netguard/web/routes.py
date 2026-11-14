@@ -96,7 +96,7 @@ def register_routes(app):
         return {
             "csrf_token": csrf_token,
             "active_router": active_router(app),
-            "scan_state": app.extensions["netguard_scan"].state(),
+            "scan_state": app.extensions["netguard_scan"].state_for_profile(active_router(app)),
         }
 
     @app.errorhandler(400)
@@ -324,7 +324,7 @@ def register_routes(app):
             with closing(connect(str(device_database(app, router)))) as con:
                 devices = connected_stations(con)
                 events = station_events(con, limit=60)
-        scan = dict(app.extensions["netguard_scan"].state())
+        scan = app.extensions["netguard_scan"].state_for_profile(router)
         # A recent success/error for another saved network cannot prove this
         # AP is currently reachable. Keep per-network historical rows stale.
         if not wifi or scan.get("router_status_profile_id") != int(router["id"]):
@@ -641,7 +641,7 @@ def register_routes(app):
     @login_required
     def api_status():
         state = _overview(app)
-        scan_state = app.extensions["netguard_scan"].state()
+        scan_state = app.extensions["netguard_scan"].state_for_profile(state["router"])
         return jsonify({
             "scan": scan_state,
             "monitor_configured": state["router"] is not None,
