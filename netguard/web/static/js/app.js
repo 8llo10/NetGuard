@@ -401,6 +401,13 @@
 
   async function refreshFragment(revision, currentScan) {
     if (fragmentFetching) return;
+    // Settings and lab pages have no live fragment. Record the revision
+    // without repeatedly attempting a refresh while a form is being edited.
+    if (!liveRows && page !== "alerts" && page !== "history") {
+      displayedScanId = currentScan;
+      displayedRevision = revision;
+      return;
+    }
     const pause = document.getElementById("device-refresh-paused");
     if (editing()) {
       if (pause) pause.hidden = false;
@@ -414,10 +421,6 @@
         url = "/api/device-rows?view=" + encodeURIComponent(view);
       } else if (page === "alerts" || page === "history") {
         url = window.location.pathname;
-      } else {
-        displayedScanId = currentScan;
-        displayedRevision = revision;
-        return;
       }
       const res = await fetch(url, {
         credentials: "same-origin",
