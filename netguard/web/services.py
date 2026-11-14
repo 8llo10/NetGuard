@@ -44,6 +44,7 @@ class ScanManager:
         self._last_success: str | None = None
         self._router_baselines: set[int] = set()
         self._last_router_success: str | None = None
+        self._router_status_profile_id: int | None = None
         self._router_station_count: int | None = None
         self._router_error: str | None = None
         self._event_thread: threading.Thread | None = None
@@ -70,6 +71,7 @@ class ScanManager:
                 "last_success_utc": self._last_success,
                 "reset_in_progress": self._maintenance,
                 "last_router_success_utc": self._last_router_success,
+                "router_status_profile_id": self._router_status_profile_id,
                 "router_station_count": self._router_station_count,
                 "router_error": self._router_error,
                 "router_event_stream_connected": self._event_stream_connected,
@@ -138,6 +140,7 @@ class ScanManager:
                 )
                 self._router_baselines.add(int(router["id"]))
                 with self._state_lock:
+                    self._router_status_profile_id = int(router["id"])
                     self._last_router_success = utc_stamp()
                     self._router_station_count = station_stats["associated_count"]
                     self._router_error = None
@@ -175,6 +178,7 @@ class ScanManager:
                     self._last_finished = utc_stamp()
                     router = active_router(self.app)
                     if router and router["mode"] == "openwrt_ssh":
+                        self._router_status_profile_id = int(router["id"])
                         self._router_error = "OpenWrt connection or AP snapshot failed"
                         self._last_router_success = None
                         self._router_station_count = None
@@ -206,6 +210,7 @@ class ScanManager:
                     self._last_success = None
                     self._last_error = None
                     self._router_baselines.clear()
+                    self._router_status_profile_id = None
                     self._last_router_success = None
                     self._router_station_count = None
                     self._router_error = None
