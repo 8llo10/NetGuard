@@ -317,6 +317,13 @@ class WebIntegrationTests(unittest.TestCase):
             ingest_scan(con, "192.168.68.0/24", [{
                 "ip": "192.168.68.43", "mac": newer, "device_name": "Newer Phone"
             }])
+            # Inventory timestamps have second precision, so establish a
+            # deterministic temporal ordering without a sleep or fake scan.
+            with con:
+                con.execute(
+                    "UPDATE devices SET last_seen_utc=? WHERE mac=?",
+                    ("2020-01-01T00:00:00+00:00", older),
+                )
         rendered = self.client.get("/api/device-rows?view=preview").data
         self.assertLess(rendered.index(b"Newer Phone"), rendered.index(b"Older Trusted"))
         self.assertIn(b"id=\"dashboard-scans\"", self.client.get("/dashboard").data)
