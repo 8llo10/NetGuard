@@ -20,6 +20,7 @@ Use this checklist with the real local installation. Automated CI is a code chec
 5. In a separate PowerShell terminal run `ipconfig`. Record the actual active Wi-Fi adapter, IPv4, subnet mask, and default IPv4 gateway (keep identifying screenshots private).
 6. In **Networks** use the profile matching that actual adapter/subnet. A saved virtual hotspot profile may be disconnected; selecting it cannot scan your current home Wi-Fi. Use **Network readiness → Check again**.
 7. Open **Real network lab → Test-session launchpad**. The readiness status is a **read-only check** of local settings, not confirmation of router reachability, installed Npcap, or detected phones.
+8. Review the unified NetGuard interface visually on the actual Windows browser: Login, Dashboard, Devices/Unknown/Trusted, Alerts, Scan history, Networks, Live Wi-Fi and Lab. Check keyboard focus, 200% browser zoom, a narrow viewport and a long device name. Use [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) as the visual acceptance baseline. The computer test, not CI, confirms visual rendering.
 
 If readiness reports a CIDR/interface mismatch, update only the authorized network profile (example: switch away from a disconnected `Local Area Connection*` hotspot adapter to the currently connected `Wi-Fi`). Do not turn off Windows firewall, router security, MAC privacy or client isolation as an unapproved workaround.
 
