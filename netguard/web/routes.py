@@ -300,8 +300,10 @@ def register_routes(app):
         with closing(connect(str(device_database(app, state["router"])))) as con:
             items = recent_alerts(con, limit=150)
             labels = {d["mac"]: d["name"] for d in state["devices"]}
+        current_trust = {d["mac"]: d["trust_status"] for d in state["devices"]}
         for item in items:
             item["name"] = labels.get(item["mac"], "Unknown")
+            item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
             "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items
         )
