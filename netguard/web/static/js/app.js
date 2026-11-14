@@ -35,9 +35,13 @@
     if (!search || !filterTable) return;
     const term = search.value.trim().toLocaleLowerCase();
     const compact = term.replace(/[^a-f0-9]/g, "");
-    const macQuery = compact.length >= 4
-      && /^[a-f0-9:.\\-]+$/i.test(term)
-      && (!/^\\d{1,3}(\\.\\d{1,3}){0,3}$/.test(term) || term.includes(":") || term.includes("-"));
+    const looksLikeIp = term.includes(".") && term.split(".").every(
+      (segment) => segment.length >= 1 && segment.length <= 3 && [...segment].every(
+        (character) => character >= "0" && character <= "9"));
+    const macQuery = compact.length >= 4 && !looksLikeIp && (
+      term.includes(":") || term.includes("-") ||
+      (term.length >= 4 && [...term].every(
+        (character) => "abcdef0123456789".includes(character))));
     let found = 0;
     const rows = filterTable.querySelectorAll("tbody tr");
     rows.forEach((row) => {
