@@ -11,6 +11,8 @@ Status checked: 2026-11-13. This is an evidence-based checklist, not a promise o
 - [x] Observed IP, MAC and best-effort name
 - [x] Unknown and Trusted workflows including revocation
 - [x] First-seen unknown MAC alert in SQLite and in-app alert notification
+- [x] OpenWrt MAC-only associated stations appear in Unknown and create first-seen alerts without invented IP addresses
+- [x] Existing SQLite scan/alert/trust history retained through nullable-IP schema upgrade
 - [x] Scan history with UTC timestamps and per-network SQLite data
 - [x] Automatic single-pass scan approx. every 10 seconds (while server running)
 - [x] Status and UI refresh every 1 second without full-page reload
