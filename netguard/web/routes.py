@@ -44,7 +44,8 @@ def _overview(app) -> dict:
     path = device_database(app, router)
     with closing(connect(str(path))) as con:
         devices = inventory(
-            con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY"
+            con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY",
+            router_association_enabled=bool(router and router.get("mode") == "openwrt_ssh"),
         )
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_count = con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
