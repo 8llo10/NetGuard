@@ -489,6 +489,54 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(manager.state()["scan_status_profile_id"], 1)
 
 
+    def test_openwrt_ssh_is_not_contacted_with_wrong_local_adapter(self):
+        self.login()
+        self.make_profile()
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "OpenWrt",
+            "gateway": "192.168.68.1", "network": "192.168.68.0/24",
+            "mode": "openwrt_ssh", "interface": "Disconnected Wi-Fi",
+        })
+        with patch("netguard.web.services.scan_adapter",
+                   side_effect=ValueError("Active adapter mismatch")) as adapter, \
+             patch("netguard.web.services.read_associated_clients") as ssh:
+            with self.assertRaisesRegex(ValueError, "Active adapter mismatch"):
+                self.app.extensions["netguard_scan"].scan_once(rapid=True)
+            adapter.assert_called_once()
+            ssh.assert_not_called()
+        with closing(connect(str(device_database(self.app)))) as con:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM scans").fetchone()[0], 0)
+
+    def test_lab_launchpad_shows_read_only_preflight_and_scan_shortcuts(self):
+        self.login()
+        self.make_profile()
+        local = [{
+            "name": "Wi-Fi", "ip": "192.168.68.124",
+            "network": "192.168.68.0/24",
+            "actual_network": "192.168.68.0/24",
+            "subnet_mask": "255.255.255.0",
+            "limited": False, "gateway": "192.168.68.1",
+        }]
+        with patch("netguard.web.routes.active_ipv4_adapters", return_value=local):
+            lab = self.client.get("/lab")
+        self.assertEqual(lab.status_code, 200)
+        self.assertIn(b"Test-session launchpad", lab.data)
+        self.assertIn(b"Local settings match this computer", lab.data)
+        self.assertIn(b"data-ready=\"yes\"", lab.data)
+        self.assertIn(b"Verify Wi-Fi &amp; CIDR", lab.data)
+        self.assertIn(b"Confirm saved trust", lab.data)
+        self.assertIn(b"Re-check adapter", lab.data)
+        self.assertEqual(
+            self.client.get("/api/status").json["inventory_count"], 0
+        )
+        # These diagnostics must not mark lab checkboxes as completed.
+        with closing(connect(str(device_database(self.app)))) as con:
+            from netguard.lab_acceptance import acceptance_report
+            report = acceptance_report(con)
+            self.assertEqual(report["operator_passed"], 0)
+
+
     def test_status_reports_monitor_interval_without_faking_presence(self):
         self.login()
         self.make_profile()
