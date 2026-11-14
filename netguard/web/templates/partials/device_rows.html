@@ -13,7 +13,7 @@
   {% endfor %}
 {% else %}
   {% for device in records %}
-  <tr data-search-row data-search-values="{{ [device.name, device.mac, device.last_ip or '', device.manufacturer or '', device.estimated_type or '', device.owner or ''] | join(' ') | lower }}" data-presence="{{ device.presence_status }}">
+  <tr data-search-row data-search-values="{{ [device.name, device.mac, device.last_ip or '', device.manufacturer or '', device.estimated_type or '', device.owner or ''] | join(' ') | lower }}" data-presence="{{ device.presence_status }}" data-mac-compact="{{ device.mac | replace(':', '') }}">
     <td data-label="Device">
       <div class="ng-table-device">
         <span class="ng-device-mark">{{ icon('devices') }}</span>
