@@ -40,6 +40,14 @@
           {% endif %}
           {% if device.owner %}<span>Owner</span><strong>{{ device.owner }}</strong>{% endif %}
         </div>
+        <form action="{{ url_for('label_device') }}" method="post" class="ng-device-label-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="mac" value="{{ device.mac }}">
+          <input type="hidden" name="return_view" value="{{ view or 'all' }}">
+          <label>Friendly name <input name="name" value="{{ device.name if device.name != 'Unknown' else '' }}" placeholder="e.g. My iPhone" maxlength="100" required></label>
+          <label>Owner <input name="owner" value="{{ device.owner or '' }}" placeholder="Optional owner" maxlength="100"></label>
+          <button type="submit" class="ng-outline-action">Save device details</button>
+        </form>
       </details>
     </td>
     <td data-label="IP address" class="mono">{{ device.last_ip or 'IP not reported' }}</td>
