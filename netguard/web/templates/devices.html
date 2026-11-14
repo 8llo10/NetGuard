@@ -1,29 +1,55 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<div class="ng-page-top">
-  <div><span class="ng-kicker">DEVICE INVENTORY</span><h1>{{ heading }}</h1><p>{{ router.name if router else 'No network configured' }} · Review what NetGuard has observed.</p></div>
+<div class="ng-page-top ng-ops-top">
+  <div>
+    <span class="ng-kicker">DEVICE INTELLIGENCE · {{ router.name if router else 'NO ACTIVE NETWORK' }}</span>
+    <h1>{{ heading }}</h1>
+    <p>{{ description }} Find a device instantly by IP, MAC, owner or vendor.</p>
+  </div>
   <span class="ng-count" data-view-count="{{ view }}">{{ records|length }} devices</span>
 </div>
-<section class="ng-surface ng-surface--table">
-  <header class="ng-device-controls">
+
+<section class="ng-inventory-intro" aria-label="Inventory and trust policy">
+  <div class="ng-inventory-intro__heading">
+    <span class="ng-inventory-intro__icon">{{ icon('shield') }}</span>
+    <div><strong>One identity per MAC address</strong>
+      <span>Approval is saved. A returning trusted MAC stays Trusted when it appears in another scan.</span>
+    </div>
+  </div>
+  <div class="ng-inventory-intro__stats">
+    <a href="{{ url_for('devices_page', scope='all') }}"><strong data-stat="inventory_count">{{ devices|length }}</strong><span>Total saved</span></a>
+    <a href="{{ url_for('trusted_page') }}"><strong data-stat="trusted_count">{{ trusted_count }}</strong><span>Trusted</span></a>
+    <a href="{{ url_for('unknown_page') }}"><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Needs review</span></a>
+  </div>
+</section>
+
+<section class="ng-surface ng-surface--table ng-inventory-surface">
+  <header class="ng-device-controls ng-device-controls--enhanced">
     <nav class="ng-tabbar" aria-label="Device filters">
-      <a href="{{ url_for('devices_page') }}" class="{{ 'is-active' if view == 'latest' }}" {% if view == 'latest' %}aria-current="page"{% endif %}>Latest scan</a>
+      <a href="{{ url_for('devices_page') }}" class="{{ 'is-active' if view == 'latest' }}" {% if view == 'latest' %}aria-current="page"{% endif %}>Latest scan <span class="ng-tab-count" data-stat="observed_count">{{ latest_seen_count }}</span></a>
       <a href="{{ url_for('devices_page', scope='all') }}" class="{{ 'is-active' if view == 'all' }}" {% if view == 'all' %}aria-current="page"{% endif %}>All saved</a>
+      {% if router and router.mode == 'openwrt_ssh' %}
+      <a href="{{ url_for('devices_page', scope='connected') }}" class="{{ 'is-active' if view == 'connected' }}" {% if view == 'connected' %}aria-current="page"{% endif %}>AP connected <span class="ng-tab-count" data-stat="router_confirmed_count">{{ router_confirmed_count }}</span></a>
+      {% endif %}
       <a href="{{ url_for('unknown_page') }}" class="{{ 'is-active' if view == 'unknown' }}" {% if view == 'unknown' %}aria-current="page"{% endif %}>Unknown <span class="ng-tab-count" data-stat="unknown_count">{{ unknown_count }}</span></a>
-      <a href="{{ url_for('trusted_page') }}" class="{{ 'is-active' if view == 'trusted' }}" {% if view == 'trusted' %}aria-current="page"{% endif %}>Trusted</a>
+      <a href="{{ url_for('trusted_page') }}" class="{{ 'is-active' if view == 'trusted' }}" {% if view == 'trusted' %}aria-current="page"{% endif %}>Trusted <span class="ng-tab-count" data-stat="trusted_count">{{ trusted_count }}</span></a>
     </nav>
-    <label class="ng-search ng-search--new">{{ icon('search') }}<span class="sr-only">Search devices</span><input type="search" data-table-search placeholder="Search devices" autocomplete="off"></label>
+    <label class="ng-search ng-search--new">{{ icon('search') }}<span class="sr-only">Search by MAC, IP, name, owner or vendor</span><input type="search" data-table-search placeholder="Search MAC / IP / name" autocomplete="off" spellcheck="false" aria-label="Search devices by MAC, IP or name"></label>
   </header>
+  <div class="ng-device-help-strip">
+    <span>{{ icon('info') }} <strong>All saved</strong> includes both Trusted and Unknown. They are mutually exclusive groups, not duplicate records.</span>
+    <span>{{ icon('radar') }} ARP scans show responses, not verified online/offline state.</span>
+  </div>
   <div class="ng-table-wrap">
     <table class="ng-table ng-table--devices" data-filter-table>
-      <thead><tr><th>Device</th><th>IP address</th><th>Last observation</th><th>Trust</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th>Device identity</th><th>Last known IP</th><th>Connection evidence</th><th>Trust</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody id="live-rows" data-live-view="{{ view }}">{% include 'partials/device_rows.html' %}</tbody>
     </table>
   </div>
-  <p class="ng-no-results" data-no-matches hidden>No matching devices.</p>
+  <p class="ng-no-results" data-no-matches hidden>No matching devices. Try a full MAC address, an IP, or a name.</p>
   <footer class="ng-table-foot">
-    <span>{{ icon('info') }} Latest scan = actual ARP replies and, when configured, OpenWrt AP associations. Neither identifies every network client.</span>
+    <span>{{ icon('info') }} Only a fresh direct OpenWrt association is labelled Connected. If an ARP scan misses a device, its connection remains unknown.</span>
     <a href="{{ url_for('history_page') }}">Scan history {{ icon('arrow-right') }}</a>
   </footer>
 </section>
