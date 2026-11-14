@@ -98,9 +98,11 @@ class ScanManager:
             # These are actual hostapd associated Wi-Fi stations. A client
             # may have no IP yet; never invent one to fit the ARP inventory.
             router_stations = read_associated_clients(router)
+            # Include verified AP MAC associations even before DHCP/neighbor
+            # resolution; the inventory stores unknown IP as NULL, never fake.
             router_clients = [
                 {"ip": item["ip"], "mac": item["mac"]}
-                for item in router_stations if item["ip"]
+                for item in router_stations
             ]
         else:
             router_clients = []
