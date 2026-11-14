@@ -109,6 +109,10 @@ class ScanManager:
         subnet = validate_network(router["network"])
         if str(subnet) != router["network"]:
             raise ValueError("Invalid configured subnet.")
+        # Verify the host's ACTUAL active adapter before touching any external
+        # router or client source. A saved, disconnected hotspot profile must
+        # never trigger OpenWrt SSH or a scan of an unrelated CIDR.
+        adapter = scan_adapter(subnet, router.get("interface") or None)
         router_stations = None
         if router["mode"] == "snapshot":
             path = router["snapshot_path"]
@@ -129,8 +133,6 @@ class ScanManager:
         else:
             router_clients = []
 
-        # Require an actual connected local interface; no remote CIDR probes.
-        adapter = scan_adapter(subnet, router.get("interface") or None)
         selected_iface = scapy_interface(adapter)  # None means Scapy route auto-select
         # Quick-monitor scans are deliberately bounded: one broadcast ARP
         # sweep, not three full sweeps every ten seconds. UI polling is
