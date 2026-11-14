@@ -1,6 +1,6 @@
 # NetGuard | Graduation Project Delivery Gate
 
-Status checked: 2026-11-13. This is an evidence-based checklist, not a promise of 100% online-client coverage.
+Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an evidence-based checklist, not a promise of 100% online-client coverage.
 
 ## Code and web features
 
@@ -16,6 +16,10 @@ Status checked: 2026-11-13. This is an evidence-based checklist, not a promise o
 - [x] Scan history with UTC timestamps and per-network SQLite data
 - [x] Automatic single-pass scan approx. every 10 seconds (while server running)
 - [x] Status and UI refresh every 1 second without full-page reload
+- [x] Scan errors and last success scoped to the selected profile; repeated missing-adapter exceptions deduplicated in terminal logs
+- [x] Validate an actual connected local adapter before any optional OpenWrt SSH read
+- [x] Real network lab launchpad with read-only active-adapter readiness and six operator shortcuts
+- [x] Physical test runbook with real phones, trusted/unknown checks, MAC/IP search, exports and failure notes
 - [x] Latest scan observations and historical inventory clearly separated
 - [x] Five editable Mermaid diagrams in PROJECT-DIAGRAMS.md
 - [x] Automated cross-platform tests (CI); see GitHub Actions for latest count
