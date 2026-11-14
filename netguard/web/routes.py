@@ -368,8 +368,12 @@ def register_routes(app):
         if state["router"]:
             with closing(connect(str(device_database(app, state["router"])))) as con:
                 report = acceptance_report(con)
+        adapters = active_ipv4_adapters()
+        if not app.config["TESTING"]:
+            adapters = adapters_with_gateways(adapters)
+        preflight = assess_profile(state["router"], adapters)
         return render_template(
-            "lab.html", **state, report=report,
+            "lab.html", **state, report=report, preflight=preflight,
             active_page="lab", title="Real network lab",
         )
 
