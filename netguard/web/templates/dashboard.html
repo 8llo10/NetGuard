@@ -1,32 +1,55 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<div class="ng-page-top">
+<div class="ng-page-top ng-ops-top">
   <div>
-    <span class="ng-kicker">COMMAND CENTER</span>
+    <span class="ng-kicker">NETWORK OPERATIONS · LOCAL WORKSPACE</span>
     <h1>Network overview</h1>
     <p>{{ router.name if router else 'No network configured' }}{% if router %}<span class="ng-separator">·</span><span class="mono">{{ router.network }}</span>{% endif %}</p>
   </div>
-  {% if not router %}<a class="button button--primary" href="{{ url_for('settings_page') }}">Connect network {{ icon('arrow-right') }}</a>{% endif %}
+  <a class="ng-ops-settings-link" href="{{ url_for('settings_page') }}">{{ icon('settings') }} {{ 'Network configuration' if router else 'Connect network' }} {{ icon('arrow-right') }}</a>
 </div>
 
-<section class="ng-command" aria-label="Network status">
-  <div class="ng-command-primary">
-    <span class="ng-command-tag"><span class="ng-command-pulse {% if not scan_state.monitor_enabled %}ng-command-pulse--idle{% endif %}"></span> NETWORK DISCOVERY</span>
-    <div class="ng-command-reading"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>identifiers observed<br>in the last scan</span></div>
-    <div class="ng-command-bottom">
-      <span id="monitor-state">{% if not router %}No network configured{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous scanning enabled{% else %}Manual mode{% endif %}</span>
-      <span class="ng-command-divider"></span>
-      <span>Last scan: <strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace("T", " ") if last_scan else 'Not yet' }}</strong></span>
-    </div>
-    <div id="scan-error" class="ng-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
+<section class="ng-ops-hero" aria-label="Live network command surface">
+  <div class="ng-ops-hero-main">
+    <div class="ng-command-tag"><span class="ng-command-pulse {{ 'ng-command-pulse--idle' if not scan_state.monitor_enabled }}"></span> NETWORK DISCOVERY <span class="ng-ops-soft-tag">MONITORING</span></div>
+    <div class="ng-ops-big-stat"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><div><span>Real identifiers</span><small>Observed in the latest scan, not necessarily online now</small></div></div>
+    <div class="ng-ops-status-line"><span id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual mode{% endif %}</span><span class="ng-ops-separator"></span><span>Last scan: <strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else 'Not yet' }}</strong></span></div>
+    <div id="scan-error" class="ng-error ng-ops-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
   </div>
-  <div class="ng-command-facts">
-    <a href="{{ url_for('devices_page', scope='all') }}" class="ng-command-fact"><span>Saved devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong>{{ icon('arrow-right') }}</a>
-    <a href="{{ url_for('unknown_page') }}" class="ng-command-fact ng-command-fact--priority"><span>Needs review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong>{{ icon('arrow-right') }}</a>
-    <a href="{{ url_for('trusted_page') }}" class="ng-command-fact"><span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
+  <div class="ng-ops-radar" aria-hidden="true">
+    <div class="ng-ops-ring ng-ops-ring--one"></div>
+    <div class="ng-ops-ring ng-ops-ring--two"></div>
+    <div class="ng-ops-ring ng-ops-ring--three"></div>
+    <div class="ng-ops-beacon ng-ops-beacon--a"></div>
+    <div class="ng-ops-beacon ng-ops-beacon--b"></div>
+    <div class="ng-ops-beacon ng-ops-beacon--c"></div>
+    <div class="ng-ops-radar-core">{{ icon('shield') }}</div>
+  </div>
+  <div class="ng-ops-hero-details">
+    <div><span>ACTIVE NETWORK</span><strong>{{ router.name if router else 'Not configured' }}</strong></div>
+    <div><span>GATEWAY</span><strong class="mono">{{ router.gateway if router else '—' }}</strong></div>
+    <div><span>SUBNET</span><strong class="mono">{{ router.network if router else '—' }}</strong></div>
+    <div><span>DISCOVERY SOURCE</span><strong>{{ 'OpenWrt AP + partial ARP' if router and router.mode == 'openwrt_ssh' else 'ARP · partial visibility' if router else 'Not configured' }}</strong></div>
   </div>
 </section>
+
+<section class="ng-ops-kpis" aria-label="Inventory and review counts">
+  <a href="{{ url_for('devices_page', scope='all') }}" class="ng-ops-kpi"><span>Saved identifiers</span><strong data-stat="inventory_count">{{ devices|length }}</strong><small>Unique MACs on this profile</small>{{ icon('arrow-right') }}</a>
+  <a href="{{ url_for('trusted_page') }}" class="ng-ops-kpi ng-ops-kpi--trusted"><span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong><small>Persisted admin approvals</small>{{ icon('arrow-right') }}</a>
+  <a href="{{ url_for('unknown_page') }}" class="ng-ops-kpi ng-ops-kpi--review"><span>Requires review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><small>Unapproved or re-verification</small>{{ icon('arrow-right') }}</a>
+  {% if router and router.mode == 'openwrt_ssh' %}
+  <a href="{{ url_for('devices_page', scope='connected') }}" class="ng-ops-kpi ng-ops-kpi--ap"><span>AP-connected now</span><strong data-stat="router_confirmed_count">{{ router_confirmed_count }}</strong><small>Fresh router evidence only</small>{{ icon('arrow-right') }}</a>
+  {% else %}
+  <a href="{{ url_for('wifi_page') }}" class="ng-ops-kpi ng-ops-kpi--disabled"><span>Live AP presence</span><strong class="ng-ops-kpi-status">Not linked</strong><small>Requires supported router connector</small>{{ icon('arrow-right') }}</a>
+  {% endif %}
+</section>
+
+<div class="ng-ops-evidence-notice">
+  {{ icon('info') }}
+  <span><strong>Evidence confidence:</strong> With standard ARP (including TP-Link Deco without a compatible integration), "seen in latest scan" is not proof of being currently connected. A missed reply is not a disconnection. Approval and connection state are independent.</span>
+  <a href="{{ url_for('devices_page', scope='all') }}">Review inventory {{ icon('arrow-right') }}</a>
+</div>
 
 {% if router and router.mode == 'openwrt_ssh' %}
 <a class="ng-wifi-quicklink" href="{{ url_for('wifi_page') }}">
@@ -37,11 +60,11 @@
 </a>
 {% endif %}
 
-<section class="ng-content-grid" aria-label="Network activity">
+<section class="ng-ops-grid" aria-label="Network operations detail">
   <article class="ng-surface ng-surface--devices">
     <header class="ng-surface-head">
-      <div><h2>Recent devices</h2><p>Last known ARP or OpenWrt AP observations</p></div>
-      <a class="ng-subtle-link" href="{{ url_for('devices_page', scope='all') }}">All devices {{ icon('arrow-right') }}</a>
+      <div><span class="ng-ops-section-tag">INVENTORY</span><h2>Recent devices</h2><p>Actual observations, newest first</p></div>
+      <a class="ng-subtle-link" href="{{ url_for('devices_page', scope='all') }}">Explore inventory {{ icon('arrow-right') }}</a>
     </header>
     <div id="live-rows" data-live-view="preview" class="ng-mini-list">
       {% with records=recent_devices, preview=true %}{% include 'partials/device_rows.html' %}{% endwith %}
@@ -49,13 +72,33 @@
   </article>
   <article class="ng-surface ng-surface--activity">
     <header class="ng-surface-head">
-      <div><h2>Recent alerts</h2><p>New identifiers and trust changes</p></div>
-      <a class="ng-subtle-link" href="{{ url_for('alerts_page') }}">View all {{ icon('arrow-right') }}</a>
+      <div><span class="ng-ops-section-tag">SECURITY QUEUE</span><h2>Recent alerts</h2><p>New MACs and trust decisions</p></div>
+      <a class="ng-subtle-link" href="{{ url_for('alerts_page') }}">Review queue {{ icon('arrow-right') }}</a>
     </header>
     <div id="dashboard-events" class="ng-event-preview">
       {% include 'partials/recent_events.html' %}
     </div>
-    <div class="ng-quiet-note">{{ icon('info') }} Missing an ARP reply does not prove a device disconnected.</div>
+    <div class="ng-quiet-note">{{ icon('info') }} Approving an existing MAC will not create another first-seen alert.</div>
+  </article>
+</section>
+
+<section class="ng-ops-bottom" aria-label="Scan audit and administrator actions">
+  <article class="ng-surface ng-ops-scan-log">
+    <header class="ng-surface-head"><div><span class="ng-ops-section-tag">AUDIT FEED</span><h2>Latest scan activity</h2><p>Real stored scans · no sample data</p></div><a class="ng-subtle-link" href="{{ url_for('history_page') }}">Full history {{ icon('arrow-right') }}</a></header>
+    <div class="ng-ops-activity-list">
+      {% for scan in recent_history %}
+      <div class="ng-ops-activity-row"><span class="ng-ops-step-dot"></span><strong>#{{ scan.id }}</strong><span class="mono">{{ scan.network }}</span><span>{{ scan.observed_count }} observed · {{ scan.arp_count }} ARP</span><time data-time-utc="{{ scan.scanned_at_utc }}">{{ scan.scanned_at_utc | replace('T',' ') }}</time></div>
+      {% else %}
+      <div class="ng-empty ng-empty--quiet">{{ icon('scan') }}<strong>No scans yet</strong><p>Run your first authorized scan to begin the audit trail.</p></div>
+      {% endfor %}
+    </div>
+  </article>
+  <article class="ng-ops-next-actions">
+    <span class="ng-ops-section-tag">OPERATOR SHORTCUTS</span>
+    <h2>What needs attention?</h2>
+    <a href="{{ url_for('unknown_page') }}"><span>{{ icon('shield') }} Review unknown identifiers</span>{{ icon('arrow-right') }}</a>
+    <a href="{{ url_for('trusted_page') }}"><span>{{ icon('check') }} Audit trusted devices</span>{{ icon('arrow-right') }}</a>
+    <a href="{{ url_for('lab_page') }}"><span>{{ icon('scan') }} Record physical lab evidence</span>{{ icon('arrow-right') }}</a>
   </article>
 </section>
 {% endblock %}
