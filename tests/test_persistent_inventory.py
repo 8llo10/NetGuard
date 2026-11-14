@@ -97,7 +97,7 @@ class InventoryTests(unittest.TestCase):
         device = inventory(self.con)[0]
         self.assertFalse(device["confirmed_online"])
         self.assertEqual(device["presence_status"], "SEEN_IN_SCAN")
-        self.assertIn("not necessarily", "not necessarily online".lower())
+        self.assertIn("unverified", device["presence_detail"].lower())
         ingest_scan(self.con, self.network, [])
         device = inventory(self.con)[0]
         self.assertFalse(device["confirmed_online"])
