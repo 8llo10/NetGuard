@@ -4,8 +4,8 @@
   <div class="ng-device-list-item">
     <span class="ng-device-mark">{{ icon('devices') }}</span>
     <div class="ng-device-list-main"><strong>{{ device.name }}</strong><small>{{ device.last_ip or 'IP not reported' }} <span aria-hidden="true">·</span> {{ device.mac }}</small></div>
-    <span class="ng-observation {{ 'ng-observation--seen' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'ng-observation--missed' }}">
-      <i aria-hidden="true"></i>{{ 'Observed' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'Not observed' }}
+    <span class="ng-presence ng-presence--{{ device.presence_status | lower | replace('_','-') }}" title="{{ device.presence_detail }}">
+      <i aria-hidden="true"></i>{{ device.presence_label }}
     </span>
   </div>
   {% else %}
@@ -13,7 +13,7 @@
   {% endfor %}
 {% else %}
   {% for device in records %}
-  <tr data-search-row>
+  <tr data-search-row data-search-values="{{ [device.name, device.mac, device.last_ip or '', device.manufacturer or '', device.estimated_type or '', device.owner or ''] | join(' ') | lower }}" data-presence="{{ device.presence_status }}">
     <td data-label="Device">
       <div class="ng-table-device">
         <span class="ng-device-mark">{{ icon('devices') }}</span>
@@ -31,6 +31,8 @@
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
           <span>First seen</span><strong>{{ device.first_seen_utc | replace('T', ' ') }}</strong>
           <span>Last seen</span><strong>{{ device.last_seen_utc | replace('T', ' ') }}</strong>
+          <span>Last evidence</span><strong>{{ device.last_evidence | replace('_', ' ') }}</strong>
+          <span>Presence confidence</span><strong>{{ device.presence_detail }}</strong>
           <span>MAC category</span><strong>{{ 'Possibly private / locally administered' if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' else 'Vendor assigned or other' }}</strong>
           {% if device.verified_at_utc %}
           <span>Approved after check</span><strong>{{ device.verified_at_utc | replace('T', ' ') }} ({{ device.verification_mode }})</strong>
@@ -42,8 +44,8 @@
     </td>
     <td data-label="IP address" class="mono">{{ device.last_ip or 'IP not reported' }}</td>
     <td data-label="Last observation">
-      <span class="ng-observation {{ 'ng-observation--seen' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'ng-observation--missed' }}">
-        <i aria-hidden="true"></i>{{ 'Observed' if device.observation_state == 'OBSERVED_LATEST_SCAN' else 'No reply' }}
+      <span class="ng-presence ng-presence--{{ device.presence_status | lower | replace('_','-') }}" title="{{ device.presence_detail }}">
+        <i aria-hidden="true"></i>{{ device.presence_label }}
       </span>
       <small class="ng-time" data-time-utc="{{ device.last_seen_utc }}" title="{{ device.last_seen_utc }}">{{ device.last_seen_utc | replace('T',' ') }}</small>
     </td>
@@ -65,7 +67,15 @@
             <a target="_blank" rel="noopener noreferrer" href="https://support.google.com/android/answer/9654714?hl=en">Android</a>
             <a target="_blank" rel="noopener noreferrer" href="https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-wi-fi-network-in-windows">Windows</a>
           </div>
-          <button type="button" class="ng-copy-guide" data-copy-mac-steps="{{ device.mac }}" data-network-name="{{ router.ssid or router.name if router else 'this Wi-Fi' }}">Copy device instructions</button>
+          <div class="ng-onboarding-tools">
+            <span class="ng-onboarding-title">Help the device owner verify their Wi-Fi MAC</span>
+            <div class="ng-onboarding-actions">
+              <button type="button" data-share-device-guide="ios" data-guide-mac="{{ device.mac }}" data-network-name="{{ router.ssid or router.name if router else 'this Wi-Fi' }}">Share iPhone steps</button>
+              <button type="button" data-share-device-guide="android" data-guide-mac="{{ device.mac }}" data-network-name="{{ router.ssid or router.name if router else 'this Wi-Fi' }}">Share Android steps</button>
+              <button type="button" class="ng-copy-guide" data-copy-mac-steps="{{ device.mac }}" data-network-name="{{ router.ssid or router.name if router else 'this Wi-Fi' }}">Copy full guide</button>
+            </div>
+            <small>Share uses your device's share sheet when available; otherwise it copies steps for manual sending. No silent push or remote phone setting changes.</small>
+          </div>
           <label class="ng-check-row"><input type="checkbox" name="confirmed_mac" value="yes" required><span>MAC in device Wi-Fi settings matches <code>{{ device.mac }}</code>.</span></label>
           <label class="ng-check-row"><input type="checkbox" name="confirmed_reconnected" value="yes" required><span>Device reconnected to this Wi-Fi after checking its address mode.</span></label>
           <label>Private / Random MAC setting
