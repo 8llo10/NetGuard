@@ -61,6 +61,7 @@ GitHub Actions tests the local program on Windows Python 3.14 and Linux Python 3
 - [Five required architecture diagrams](docs/PROJECT-DIAGRAMS.md)
 - [Real Wi-Fi/phone acceptance criteria](docs/REAL-NETWORK-LAB-ACCEPTANCE.md)
 - [Physical test session: ready-to-run checklist for Windows and two phones](docs/PHYSICAL-TEST-SESSION.md)
+- [NetGuard unified visual identity and interface rules](docs/DESIGN-SYSTEM.md)
 - [Detailed local web requirements and behavior](docs/WEB-MVP-SETUP.md)
 
 ## Scope and limitations
