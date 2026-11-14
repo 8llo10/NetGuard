@@ -11,6 +11,49 @@
   <div><strong>No simulated evidence.</strong> The numbers below come from local SQLite scans. PASS/FAIL statuses are statements made by a signed-in operator after testing actual consenting devices. They are not automatically verified by NetGuard. Missing ARP replies do not prove disconnection.</div>
 </div>
 
+<section class="ng-lab-launchpad" aria-label="Network testing launchpad">
+  <header class="ng-lab-launchpad__top">
+    <div>
+      <span class="ng-kicker">BEFORE THE FIRST PHYSICAL SCAN</span>
+      <h2>Test-session launchpad</h2>
+      <p>Check the active adapter, then use two consenting phones. These checks do not run a scan or mark a result as PASS.</p>
+    </div>
+    <a href="{{ url_for('settings_page') }}" class="ng-outline-action">Network settings {{ icon('arrow-right') }}</a>
+  </header>
+  {% if preflight.configured %}
+  <div class="ng-lab-readiness">
+    <div class="ng-lab-readiness__title">
+      <span class="ng-lab-readiness__light {{ 'ng-lab-readiness__light--ready' if preflight.ready_to_try_scan }}"></span>
+      <strong>Local adapter readiness</strong>
+      <button type="button" id="preflight-refresh" class="ng-outline-action">Re-check adapter</button>
+    </div>
+    <p id="preflight-result" data-ready="{{ 'yes' if preflight.ready_to_try_scan else 'no' }}">{{ preflight.message }}</p>
+    <div id="preflight-checks" class="ng-lab-readiness__checks">
+      {% for check in preflight.checks %}
+      <div class="ng-preflight-check ng-preflight-check--{{ check.status }}">
+        <span class="ng-preflight-mark" aria-hidden="true">{{ '✓' if check.status == 'passed' else '!' if check.status == 'failed' else '·' }}</span>
+        <div><strong>{{ check.title }}</strong><p>{{ check.detail }}</p></div>
+      </div>
+      {% endfor %}
+    </div>
+    <small>Readiness checks settings only; they do not verify Npcap, Wi-Fi associations or real ARP responses.</small>
+  </div>
+  {% else %}
+  <div class="ng-lab-readiness ng-lab-readiness--missing">
+    <strong>No selected network profile</strong><p>Open Networks, add an authorized real network, and select its actual Wi-Fi adapter before scanning.</p>
+  </div>
+  {% endif %}
+  <nav class="ng-lab-session-steps" aria-label="Physical test shortcuts">
+    <a href="{{ url_for('settings_page') }}"><span>01</span><strong>Verify Wi-Fi & CIDR</strong><small>Actual gateway and adapter</small></a>
+    <a href="{{ url_for('devices_page') }}"><span>02</span><strong>Scan & identify a phone</strong><small>Match IP and Wi-Fi MAC</small></a>
+    <a href="{{ url_for('unknown_page') }}"><span>03</span><strong>Review unapproved</strong><small>Verify on the physical device</small></a>
+    <a href="{{ url_for('trusted_page') }}"><span>04</span><strong>Confirm saved trust</strong><small>Rescan; check no duplicate</small></a>
+    <a href="{{ url_for('alerts_page') }}"><span>05</span><strong>Verify first-seen alert</strong><small>Historical event stays recorded</small></a>
+    <a href="{{ url_for('history_page') }}"><span>06</span><strong>Export scan history</strong><small>Actual evidence only</small></a>
+  </nav>
+  <p class="ng-lab-launchpad__note">{{ icon('info') }} In ARP mode, a missing response does not prove that a phone disconnected. A trusted MAC stays trusted even when it is not observed in a later scan. If private MAC mode changes, the phone can appear as a new MAC and must be reverified.</p>
+</section>
+
 {% if not report %}
   <section class="ng-surface"><div class="ng-empty">{{ icon('router') }}
     <strong>Connect an authorized network first</strong>

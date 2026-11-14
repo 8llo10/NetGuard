@@ -78,7 +78,7 @@ The latest local interface groups the seven required pages into four prominent s
 - **Latest scan** shows only replies to the most recently completed ARP scan; **All saved** retains past records even if the phone stops replying.
 - Device rows show MAC, IP, last response, trust status, and expandable metadata. Review and approve a verified device directly within its row.
 - Alerts can be filtered by first-seen devices or revoked trust, and recent alerts appear on Overview.
-- The UI fetches status every 1 second without replacing an expanded device review form. Automatic ARP runs approximately every 10 seconds **while the local process is open**.
+- The UI fetches status every 1 second without replacing an expanded device review form. Automatic ARP runs approximately every 10 seconds **while the local process is open**. Scan successes and errors are scoped to the selected network profile; a stale disconnected-hotspot error must not appear as if it belonged to another active Wi-Fi profile.
 - **Scan now** starts a manual scan without redirecting away from the user's current view (with a native form fallback if JavaScript is off).
 - Network setup lists detected local adapters; selecting one fills adapter and CIDR but does not guess gateway IP.
 - Keyboard navigation has visible focus states and a skip link. Mobile device tables become stacked cards. No third-party CDN or simulated production data is required.
@@ -127,11 +127,11 @@ Selecting a detected Windows adapter now fills **Host IPv4**, **Network CIDR**, 
 6. Disconnect one phone and repeat the scan. The app should show `Not observed` after a missed reply, **not** assume a physical disconnection; the saved inventory retains its history.
 7. Export real scan history CSV and collect actual screenshots for final submission.
 
-**Not yet implemented:** an AP/router-specific association-event connector. Without a documented, authorized API and confirmed router model, NetGuard cannot claim exact Wi-Fi join/leave timestamps. ARP remains the live on-LAN discovery source.
+**Optional connector:** an OpenWrt hostapd/SSH AP association feed is implemented for supported, authorized OpenWrt routers, but still requires genuine on-device validation. Generic TP-Link Deco and other unsupported router models remain ARP-only; exact Wi-Fi join/leave timestamps cannot be claimed from ARP. Do not select OpenWrt mode for an incompatible router.
 
 ## Physical acceptance page (Real network lab)
 
-Open **Real network lab** from the left navigation after signing into the local app. This is an operator-attested acceptance register; no remote live router association API is implied.
+Open **Real network lab** from the left navigation after signing into the local app. Its **Test-session launchpad** shows local adapter readiness and shortcuts to the real inventory/review pages, and updates the read-only preflight on demand. This is an operator-attested acceptance register; no remote live router association API is implied. Follow the [physical test session runbook](PHYSICAL-TEST-SESSION.md).
 
 - First create/select the real authorized network under Networks and confirm Network readiness. The lab loads data solely from this active network's SQLite file.
 - Four numeric tiles are calculated from actual local data: saved scans, recorded MAC identifiers, first-seen MAC alerts and saved MAC verification records. These counters **do not** imply that every connected phone was detected.

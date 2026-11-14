@@ -42,6 +42,8 @@ class ScanManager:
         self._maintenance = False
         self._last_attempt: str | None = None
         self._last_success: str | None = None
+        self._scan_status_profile_id: int | None = None
+        self._repeated_error_count = 0
         self._router_baselines: set[int] = set()
         self._last_router_success: str | None = None
         self._router_status_profile_id: int | None = None
@@ -65,6 +67,7 @@ class ScanManager:
             return {
                 "running": self._running,
                 "last_error": self._last_error,
+                "scan_status_profile_id": self._scan_status_profile_id,
                 "last_finished_utc": self._last_finished,
                 "last_scan_id": self._last_scan_id,
                 "last_attempt_utc": self._last_attempt,
@@ -79,6 +82,25 @@ class ScanManager:
                 "monitor_interval_seconds": self.interval_seconds,
             }
 
+    def state_for_profile(self, router: dict | None) -> dict[str, Any]:
+        """Expose only status evidence attributable to the selected network.
+
+        Different saved profiles have separate SQLite inventories and must not
+        inherit a previous network's successful scan or failure indicator.
+        """
+        state = self.state()
+        selected = int(router["id"]) if router is not None else None
+        if selected != state["scan_status_profile_id"]:
+            for key in ("last_error", "last_finished_utc", "last_scan_id",
+                        "last_attempt_utc", "last_success_utc"):
+                state[key] = None
+        if selected != state["router_status_profile_id"]:
+            state["last_router_success_utc"] = None
+            state["router_station_count"] = None
+            state["router_error"] = None
+            state["router_event_stream_connected"] = False
+        return state
+
     def scan_once(self, *, rapid: bool = False) -> dict[str, Any]:
         """A single explicit scan. Tests mock the ARP adapter; no fake results."""
         router = active_router(self.app)
@@ -87,6 +109,10 @@ class ScanManager:
         subnet = validate_network(router["network"])
         if str(subnet) != router["network"]:
             raise ValueError("Invalid configured subnet.")
+        # Verify the host's ACTUAL active adapter before touching any external
+        # router or client source. A saved, disconnected hotspot profile must
+        # never trigger OpenWrt SSH or a scan of an unrelated CIDR.
+        adapter = scan_adapter(subnet, router.get("interface") or None)
         router_stations = None
         if router["mode"] == "snapshot":
             path = router["snapshot_path"]
@@ -107,8 +133,6 @@ class ScanManager:
         else:
             router_clients = []
 
-        # Require an actual connected local interface; no remote CIDR probes.
-        adapter = scan_adapter(subnet, router.get("interface") or None)
         selected_iface = scapy_interface(adapter)  # None means Scapy route auto-select
         # Quick-monitor scans are deliberately bounded: one broadcast ARP
         # sweep, not three full sweeps every ten seconds. UI polling is
@@ -154,12 +178,24 @@ class ScanManager:
         }
 
     def start_scan(self, *, rapid: bool = False) -> bool:
+        # Capture which saved profile this scan request belongs to. The
+        # monitoring UI must never reuse a different profile's scan status.
+        router_for_attempt = active_router(self.app)
+        attempt_profile_id = int(router_for_attempt["id"]) if router_for_attempt else None
         with self._state_lock:
             if self._running or self._maintenance:
                 return False
+            if self._scan_status_profile_id != attempt_profile_id:
+                self._last_error = None
+                self._last_success = None
+                self._last_finished = None
+                self._last_scan_id = None
+                self._repeated_error_count = 0
+            self._scan_status_profile_id = attempt_profile_id
             self._running = True
             self._last_attempt = utc_stamp()
-            self._last_error = None
+            # Keep a failed readiness reason visible during retries, instead
+            # of clearing/reappearing every ten seconds.
 
         def worker():
             try:
@@ -174,17 +210,33 @@ class ScanManager:
                         self._last_scan_id = result["scan_id"]
                         self._last_finished = result["at_utc"]
                         self._last_success = result["at_utc"]
+                        self._last_error = None
+                        self._repeated_error_count = 0
             except Exception as exc:
+                error_message = f"{type(exc).__name__}: {exc}"
                 with self._state_lock:
-                    self._last_error = f"{type(exc).__name__}: {exc}"
+                    repeated = error_message == self._last_error
+                    self._repeated_error_count = (
+                        self._repeated_error_count + 1 if repeated else 1
+                    )
+                    should_log = self._repeated_error_count == 1 or (
+                        self._repeated_error_count % 30 == 0
+                    )
+                    self._last_error = error_message
                     self._last_finished = utc_stamp()
-                    router = active_router(self.app)
-                    if router and router["mode"] == "openwrt_ssh":
-                        self._router_status_profile_id = int(router["id"])
+                    if router_for_attempt and router_for_attempt["mode"] == "openwrt_ssh":
+                        self._router_status_profile_id = attempt_profile_id
                         self._router_error = "OpenWrt connection or AP snapshot failed"
                         self._last_router_success = None
                         self._router_station_count = None
-                self.app.logger.exception("Network scan failed")
+                if should_log:
+                    if isinstance(exc, ValueError):
+                        self.app.logger.warning(
+                            "Network scan blocked by connection or configuration: %s. "
+                            "Monitoring will retry; check Networks → Readiness.", exc
+                        )
+                    else:
+                        self.app.logger.exception("Network scan failed")
             finally:
                 with self._state_lock:
                     self._running = False
@@ -211,6 +263,8 @@ class ScanManager:
                     self._last_finished = None
                     self._last_success = None
                     self._last_error = None
+                    self._scan_status_profile_id = None
+                    self._repeated_error_count = 0
                     self._router_baselines.clear()
                     self._router_status_profile_id = None
                     self._last_router_success = None
