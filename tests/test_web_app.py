@@ -119,6 +119,81 @@ class WebIntegrationTests(unittest.TestCase):
         settings = self.client.get("/settings")
         self.assertIn(b"Detected network adapters", settings.data)
 
+    def test_device_review_moves_between_exclusive_groups_and_survives_scan(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        mac = "02:00:00:00:00:49"
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.49", "mac": mac,
+                "device_name": "Real lab phone"
+            }])
+        self.assertIn(mac.encode(), self.client.get("/unknown").data)
+        details = self.client.get("/unknown").data
+        self.assertIn(b"data-mac-compact", details)
+        self.assertIn(b"data-search-values", details)
+        self.assertIn(b"Share iPhone steps", details)
+        self.assertIn(b"Share Android steps", details)
+        posted = self.client.post("/devices/approve", data={
+            "_csrf": self.csrf(), "mac": mac, "name": "Verified Phone",
+            "verification_mode": "OFF", "confirmed_mac": "yes",
+            "confirmed_reconnected": "yes",
+        }, follow_redirects=True)
+        self.assertEqual(posted.status_code, 200)
+        self.assertNotIn(mac.encode(), self.client.get("/unknown").data)
+        self.assertIn(mac.encode(), self.client.get("/trusted").data)
+        self.assertIn(mac.encode(), self.client.get("/devices?scope=all").data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.77", "mac": mac,
+                "device_name": "temporary hostname"
+            }])
+            self.assertEqual(con.execute(
+                "SELECT COUNT(*) FROM devices WHERE mac=?", (mac,)
+            ).fetchone()[0], 1)
+            self.assertEqual(len(recent_alerts(con)), 1)
+        status = self.client.get("/api/status").json
+        self.assertEqual(status["trusted_count"], 1)
+        self.assertEqual(status["unknown_count"], 0)
+        self.assertEqual(status["router_confirmed_count"], 0)
+        self.assertIn(b"192.168.68.77", self.client.get("/trusted").data)
+        self.assertIn(b"Seen in latest scan", self.client.get("/trusted").data)
+        self.assertNotIn(b"Connected \xc2\xb7 AP verified", self.client.get("/trusted").data)
+
+        revoked = self.client.post("/devices/untrust", data={
+            "_csrf": self.csrf(), "mac": mac,
+        }, follow_redirects=True)
+        self.assertEqual(revoked.status_code, 200)
+        self.assertIn(mac.encode(), self.client.get("/unknown").data)
+        self.assertNotIn(mac.encode(), self.client.get("/trusted").data)
+
+    def test_confirmed_connected_filter_is_router_only_and_fresh(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        from netguard.wifi_presence import record_snapshot
+        mac = "8a:6c:fd:f1:fc:84"
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [],
+                        [{"ip": None, "mac": mac}])
+            record_snapshot(con, [{"mac": mac, "ip": None, "ap_interface": "wlan0"}],
+                            baseline=True, subnet="192.168.68.0/24")
+        connected = self.client.get("/devices?scope=connected")
+        self.assertEqual(connected.status_code, 200)
+        self.assertIn(mac.encode(), connected.data)
+        self.assertEqual(self.client.get("/api/status").json["router_confirmed_count"], 1)
+        self.assertIn(b"Connected", connected.data)
+        with closing(connect(str(device_database(self.app)))) as con:
+            con.execute(
+                "UPDATE wifi_stations SET last_seen_utc='2020-01-01T00:00:00+00:00'"
+            )
+            con.commit()
+        refreshed = self.client.get("/devices?scope=connected")
+        self.assertNotIn(mac.encode(), refreshed.data)
+        self.assertEqual(self.client.get("/api/status").json["router_confirmed_count"], 0)
+
+
     def test_recent_events_api_requires_login_and_displays_real_alerts(self):
         self.assertEqual(self.client.get("/api/recent-events").status_code, 302)
         self.login()
