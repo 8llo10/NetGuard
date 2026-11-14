@@ -433,9 +433,9 @@
       if (liveLabel) {
         liveLabel.textContent = !configured ? "No network"
           : scan.reset_in_progress ? "Resetting data"
+          : busy ? "Scanning..."
           : isRouterMode && scan.router_error ? "OpenWrt unavailable"
           : scan.last_error ? "Scan error"
-          : busy ? "Scanning..."
           : isRouterMode && routerFresh ? "Wi-Fi · " + Math.round(routerSuccessAge) + "s ago"
           : monitorHealthy ? "ARP scan · " + Math.max(0,Math.round(successAge)) + "s ago"
           : isRouterMode ? "Waiting for router" 
@@ -448,12 +448,15 @@
         : "Manual scanning";
       const mode = document.getElementById("monitor-settings-mode");
       if (mode) mode.textContent = !configured ? "No network"
+        : busy ? "Scanning local network"
         : scan.last_error ? "Scan error"
         : monitorHealthy ? "Monitoring active"
         : active ? "Waiting for first successful scan" : "Manual mode";
       const lastSuccess = document.getElementById("monitor-last-success");
       if (lastSuccess) lastSuccess.textContent = scan.last_success_utc
         ? textForTime(scan.last_success_utc) : "None yet";
+      const recovery = document.getElementById("scan-error-action");
+      if (recovery) recovery.hidden = !scan.last_error;
       const error = document.getElementById("scan-error");
       if (error) {
         error.hidden = !scan.last_error;
