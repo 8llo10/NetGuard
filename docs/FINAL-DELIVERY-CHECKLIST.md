@@ -16,6 +16,11 @@ Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an 
 - [x] Scan history with UTC timestamps and per-network SQLite data
 - [x] Automatic single-pass scan approx. every 10 seconds (while server running)
 - [x] Status and UI refresh every 1 second without full-page reload
+- [x] Dashboard recent scan feed and resolved first-seen events refresh with actual database updates
+- [x] Event-aware dashboard/alert/device refresh, including alert changes without a new scan ID
+- [x] Optional consent-based browser notifications for new unknown identifiers (administrator browser only, no phone push)
+- [x] Open review forms protect unsaved input and explicitly display when the device list is paused
+
 - [x] Scan errors and last success scoped to the selected profile; repeated missing-adapter exceptions deduplicated in terminal logs
 - [x] Validate an actual connected local adapter before any optional OpenWrt SSH read
 - [x] Real network lab launchpad with read-only active-adapter readiness and six operator shortcuts

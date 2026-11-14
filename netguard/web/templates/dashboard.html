@@ -86,12 +86,8 @@
 <section class="ng-ops-bottom" aria-label="Scan audit and administrator actions">
   <article class="ng-surface ng-ops-scan-log">
     <header class="ng-surface-head"><div><span class="ng-ops-section-tag">AUDIT FEED</span><h2>Latest scan activity</h2><p>Real stored scans · no sample data</p></div><a class="ng-subtle-link" href="{{ url_for('history_page') }}">Full history {{ icon('arrow-right') }}</a></header>
-    <div class="ng-ops-activity-list">
-      {% for scan in recent_history %}
-      <div class="ng-ops-activity-row"><span class="ng-ops-step-dot"></span><strong>#{{ scan.id }}</strong><span class="mono">{{ scan.network }}</span><span>{{ scan.observed_count }} observed · {{ scan.arp_count }} ARP</span><time data-time-utc="{{ scan.scanned_at_utc }}">{{ scan.scanned_at_utc | replace('T',' ') }}</time></div>
-      {% else %}
-      <div class="ng-empty ng-empty--quiet">{{ icon('scan') }}<strong>No scans yet</strong><p>Run your first authorized scan to begin the audit trail.</p></div>
-      {% endfor %}
+    <div class="ng-ops-activity-list" id="dashboard-scans">
+      {% include 'partials/recent_scans.html' %}
     </div>
   </article>
   <article class="ng-ops-next-actions">

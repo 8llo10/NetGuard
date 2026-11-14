@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/clean.css') }}">
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}">
+<body data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}" data-profile-id="{{ active_router.id if active_router else '' }}" data-alert-count="{{ alert_count if alert_count is defined else '' }}" data-unknown-alert-count="{{ unknown_alert_count if unknown_alert_count is defined else '' }}" data-wifi-event-id="{{ latest_wifi_event_id if latest_wifi_event_id is defined else '' }}" data-confirmed-count="{{ router_confirmed_count if router_confirmed_count is defined else '' }}" data-trusted-count="{{ trusted_count if trusted_count is defined else '' }}" data-unknown-count="{{ unknown_count if unknown_count is defined else '' }}">
 {% from 'macros.html' import icon %}
 {% if g.user %}
 <a class="ng-skip-link" href="#main-content">Skip to content</a>

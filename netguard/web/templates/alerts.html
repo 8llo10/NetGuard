@@ -3,7 +3,7 @@
 {% block content %}
 <div class="ng-page-top ng-ops-top">
   <div><span class="ng-kicker">SECURITY REVIEW · AUDITABLE EVIDENCE</span><h1>Alerts</h1><p>New identifiers and trust changes, backed by stored evidence.</p></div>
-  <span class="ng-count">{{ alerts|length }} recent events</span>
+  <span class="ng-count" data-alert-view-count>{{ alerts|length }} recent events</span>
 </div>
 <div class="ng-alert-summary">
   <div class="ng-alert-summary__lead">
@@ -12,6 +12,14 @@
   </div>
   <a href="{{ url_for('unknown_page') }}">Review unknown devices {{ icon('arrow-right') }}</a>
 </div>
+<section class="ng-desktop-alert-settings" aria-label="Optional notifications for this computer">
+  <div>
+    <strong>{{ icon('bell') }} Optional browser notifications</strong>
+    <p>Get an alert on this computer when NetGuard observes a <em>new unknown MAC</em>. Requires your permission and an open NetGuard browser tab. It does not notify the unknown phone or prove Wi-Fi association.</p>
+    <small id="desktop-alerts-state" role="status">Notifications are off until you opt in.</small>
+  </div>
+  <button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable on this computer</button>
+</section>
 <section class="ng-surface ng-surface--events ng-alert-workspace">
   <header class="ng-alert-header">
     <div><span class="ng-ops-section-tag">EVENT TIMELINE</span><h2>Network activity</h2><p>Based on recorded scan evidence and administrator actions, not guessed joins or departures.</p></div>

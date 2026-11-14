@@ -87,6 +87,9 @@ A locally administered MAC may be an iPhone/Android private address, virtual ada
 - Search by MAC with or without separators, last-known IP, friendly name, vendor and owner. The All saved tab remains inclusive; unknown and trusted counts are distinct.
 - From **Unknown → Review**, administrators can share device-specific iPhone/Android MAC privacy instructions using the browser's native share sheet, or copy them for sending through a channel they choose. Browsers cannot silently send messages to previously unknown phones, open another device's system settings, or enforce MAC privacy remotely. Approval requires manual verification of the actual phone address.
 - Visual summaries reflect SQLite evidence only. UI updates use small motion with reduced-motion support; the radar motif is decorative, not a simulated network scanner.
+- Dashboard inventory rows, alerts and the scan audit list refresh when relevant saved evidence changes, including a first-seen alert or trust revocation without a new scan ID. A device review/details panel pauses that list's replacement until closed so form inputs are never discarded. Browser counters and last-seen ages continue updating.
+- On the Alerts page the administrator may **opt in** to native desktop notifications for newly recorded UNKNOWN MAC identifiers. This is a browser-session option that requires explicit OS/browser permission, a running NetGuard server and an open tab (background timers may be throttled). It does not send push notifications to unknown devices or prove the phone just connected; desktop notification text intentionally excludes MAC/IP values.
+
 - On generic TP-Link Deco or other routers without a compatible supported connector, use ARP inventory and the physical-device MAC comparison. The Live Wi-Fi AP association page remains unavailable without authorized router-side integration.
 
 ## Real physical acceptance workflow

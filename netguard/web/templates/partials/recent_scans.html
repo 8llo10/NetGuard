@@ -1,0 +1,12 @@
+{% from 'macros.html' import icon %}
+{% for scan in recent_history %}
+<div class="ng-ops-activity-row">
+  <span class="ng-ops-step-dot"></span>
+  <strong>#{{ scan.id }}</strong>
+  <span class="mono">{{ scan.network }}</span>
+  <span>{{ scan.observed_count }} observed · {{ scan.arp_count }} ARP</span>
+  <time data-time-utc="{{ scan.scanned_at_utc }}" title="{{ scan.scanned_at_utc }}">{{ scan.scanned_at_utc | replace('T',' ') }}</time>
+</div>
+{% else %}
+<div class="ng-empty ng-empty--quiet">{{ icon('scan') }}<strong>No scans yet</strong><p>Run your first authorized scan to begin the audit trail.</p></div>
+{% endfor %}
