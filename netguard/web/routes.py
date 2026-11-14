@@ -44,7 +44,8 @@ def _overview(app) -> dict:
     path = device_database(app, router)
     with closing(connect(str(path))) as con:
         devices = inventory(
-            con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY"
+            con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY",
+            router_association_enabled=bool(router and router.get("mode") == "openwrt_ssh"),
         )
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_count = con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
@@ -55,6 +56,7 @@ def _overview(app) -> dict:
         "alert_count": alert_count, "history": history,
         "unknown_count": sum(d["trust_status"] == "UNKNOWN" for d in devices),
         "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
+        "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
     }
 
@@ -162,12 +164,14 @@ def register_routes(app):
     def devices_page():
         state = _overview(app)
         scope = request.args.get("scope", "latest")
-        if scope not in {"latest", "all"}:
+        if scope not in {"latest", "all", "connected"}:
             abort(400, "Unsupported device scope.")
         latest = [d for d in state["devices"] if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
         return render_template(
             "devices.html", **state, active_page="devices",
-            title="Devices", records=latest if scope == "latest" else state["devices"],
+            title="Devices", records=(latest if scope == "latest"
+                                     else [d for d in state["devices"] if d["confirmed_online"]]
+                                     if scope == "connected" else state["devices"]),
             heading="Devices", description="Last scan results and saved inventory.",
             view=scope,
         )
@@ -222,6 +226,43 @@ def register_routes(app):
                 flash("Device added to Trusted.", "success")
         return redirect(url_for("unknown_page"))
 
+    @app.post("/devices/label")
+    @login_required
+    def label_device():
+        """Edit a device label without modifying trust or fabricating evidence."""
+        router = active_router(app)
+        if router is None:
+            abort(400, "No active network.")
+        try:
+            mac = normalize_mac(request.form.get("mac", ""))
+            name = request.form.get("name", "").strip()
+            owner = request.form.get("owner", "").strip()
+            if not (1 <= len(name) <= 100):
+                raise ValueError("Device name must be 1–100 characters.")
+            if len(owner) > 100:
+                raise ValueError("Device owner name must be at most 100 characters.")
+            with closing(connect(str(device_database(app, router)))) as con:
+                with con:
+                    updated = con.execute(
+                        "UPDATE devices SET custom_name=?,owner=? WHERE mac=?",
+                        (name, owner or None, mac),
+                    ).rowcount
+            flash("Device label updated." if updated else "Device not found.",
+                  "success" if updated else "error")
+        except ValueError as exc:
+            flash(str(exc), "error")
+
+        view = request.form.get("return_view", "all")
+        if view == "trusted":
+            return redirect(url_for("trusted_page"))
+        if view == "unknown":
+            return redirect(url_for("unknown_page"))
+        if view == "latest":
+            return redirect(url_for("devices_page"))
+        if view == "connected":
+            return redirect(url_for("devices_page", scope="connected"))
+        return redirect(url_for("devices_page", scope="all"))
+
     @app.post("/devices/untrust")
     @login_required
     def untrust():
@@ -259,8 +300,10 @@ def register_routes(app):
         with closing(connect(str(device_database(app, state["router"])))) as con:
             items = recent_alerts(con, limit=150)
             labels = {d["mac"]: d["name"] for d in state["devices"]}
+        current_trust = {d["mac"]: d["trust_status"] for d in state["devices"]}
         for item in items:
             item["name"] = labels.get(item["mac"], "Unknown")
+            item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
             "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items
         )
@@ -575,12 +618,14 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "latest", "unknown", "trusted", "preview"}:
+        if view not in {"all", "latest", "connected", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app)
         rows = state["devices"]
         if view == "latest":
             rows = [d for d in rows if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
+        elif view == "connected":
+            rows = [d for d in rows if d["confirmed_online"]]
         elif view == "unknown":
             rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
         elif view == "trusted":
@@ -589,7 +634,7 @@ def register_routes(app):
             rows = rows[:8]
         return render_template(
             "partials/device_rows.html", records=rows,
-            preview=view == "preview", router=state["router"],
+            preview=view == "preview", router=state["router"], view=view,
         )
 
     @app.get("/api/status")
@@ -607,6 +652,7 @@ def register_routes(app):
             "inventory_count": len(state["devices"]),
             "unknown_count": state["unknown_count"],
             "trusted_count": state["trusted_count"],
+            "router_confirmed_count": state["router_confirmed_count"],
             "alert_count": state["alert_count"],
             "latest_scan_time": state["last_scan"]["scanned_at_utc"] if state["last_scan"] else None,
             "network": state["router"]["network"] if state["router"] else None,

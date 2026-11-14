@@ -274,13 +274,39 @@ def ingest_scan(
 
 
 def inventory(
-    con: sqlite3.Connection, *, trust_policy: str = "OFF_OR_FIXED"
+    con: sqlite3.Connection, *, trust_policy: str = "OFF_OR_FIXED",
+    router_association_enabled: bool = True,
 ) -> list[dict[str, Any]]:
     latest = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
     rows = con.execute(
         """SELECT * FROM devices
         ORDER BY trust_status ASC, last_seen_utc DESC, last_ip ASC"""
     ).fetchall()
+    # Only a fresh direct AP association can establish Wi-Fi presence.
+    # An ARP reply proves a recent response, never an association or departure.
+    stations: dict[str, dict[str, Any]] = {}
+    has_ap_data = con.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wifi_stations'"
+    ).fetchone() is not None
+    if has_ap_data and router_association_enabled:
+        stations = {
+            station["mac"]: dict(station)
+            for station in con.execute("SELECT * FROM wifi_stations")
+        }
+    current = datetime.now(timezone.utc)
+
+    def recent(timestamp: str | None, seconds: int = 40) -> bool:
+        if not timestamp:
+            return False
+        try:
+            instant = datetime.fromisoformat(timestamp)
+            if instant.tzinfo is None:
+                return False
+            age = (current - instant).total_seconds()
+            return 0 <= age < seconds
+        except (TypeError, ValueError, OverflowError):
+            return False
+
     output: list[dict[str, Any]] = []
     for row in rows:
         device = dict(row)
@@ -306,6 +332,26 @@ def inventory(
             "OBSERVED_LATEST_SCAN" if device["last_seen_scan_id"] == latest
             else "NOT_OBSERVED_LATEST_SCAN"
         )
+        station = stations.get(device["mac"])
+        device["confirmed_online"] = False
+        if station and bool(station["associated"]) and recent(station["last_seen_utc"]):
+            device["presence_status"] = "ROUTER_ASSOCIATED"
+            device["presence_label"] = "Connected · AP verified"
+            device["presence_detail"] = "Recent direct router association"
+            device["confirmed_online"] = True
+        elif (station and not bool(station["associated"]) and
+              recent(station["last_change_utc"])):
+            device["presence_status"] = "ROUTER_DISCONNECTED"
+            device["presence_label"] = "Disconnected · AP reported"
+            device["presence_detail"] = "Recent router event or complete association snapshot"
+        elif device["observation_state"] == "OBSERVED_LATEST_SCAN":
+            device["presence_status"] = "SEEN_IN_SCAN"
+            device["presence_label"] = "Seen in latest scan"
+            device["presence_detail"] = "ARP response or imported evidence; current connection unverified"
+        else:
+            device["presence_status"] = "NOT_VERIFIED"
+            device["presence_label"] = "Not seen in latest scan"
+            device["presence_detail"] = "Current connection unknown; an absent ARP reply is not an offline event"
         output.append(device)
     return output
 

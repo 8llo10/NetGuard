@@ -67,6 +67,79 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(d["owner"], "Team")
         self.assertEqual(len(recent_alerts(self.con)), 1)
 
+    def test_trusted_identity_is_unique_across_repeated_scans_and_ip_changes(self):
+        known = "02:00:00:00:00:45"
+        other = "02:00:00:00:00:46"
+        ingest_scan(self.con, self.network, [arp("192.168.68.45", known)])
+        approve_device(self.con, known, name="Verified Phone",
+                       verification_mode="OFF", confirmed_mac=True,
+                       confirmed_reconnected=True)
+        ingest_scan(self.con, self.network, [
+            arp("192.168.68.70", known), arp("192.168.68.46", other)
+        ])
+        ingest_scan(self.con, self.network, [arp("192.168.68.71", known)])
+        devices = inventory(self.con)
+        trusted = {d["mac"] for d in devices if d["trust_status"] == "TRUSTED"}
+        unknown = {d["mac"] for d in devices if d["trust_status"] == "UNKNOWN"}
+        self.assertEqual(len(devices), 2)
+        self.assertEqual(trusted, {known})
+        self.assertEqual(unknown, {other})
+        self.assertFalse(trusted & unknown)
+        self.assertEqual(
+            next(d for d in devices if d["mac"] == known)["last_ip"],
+            "192.168.68.71"
+        )
+        self.assertEqual(len(recent_alerts(self.con)), 2)
+
+    def test_arp_scan_observations_are_never_called_online_or_offline(self):
+        mac = "02:00:00:00:00:47"
+        ingest_scan(self.con, self.network, [arp("192.168.68.47", mac)])
+        device = inventory(self.con)[0]
+        self.assertFalse(device["confirmed_online"])
+        self.assertEqual(device["presence_status"], "SEEN_IN_SCAN")
+        self.assertIn("unverified", device["presence_detail"].lower())
+        ingest_scan(self.con, self.network, [])
+        device = inventory(self.con)[0]
+        self.assertFalse(device["confirmed_online"])
+        self.assertEqual(device["presence_status"], "NOT_VERIFIED")
+        self.assertIn("unknown", device["presence_detail"].lower())
+
+    def test_router_fresh_join_and_leave_distinguish_real_ap_presence(self):
+        from netguard.wifi_presence import record_snapshot, record_hostapd_event
+        mac = "8a:6c:fd:f1:fc:84"
+        ingest_scan(self.con, self.network, [], [{"mac": mac, "ip": None}])
+        record_snapshot(self.con, [
+            {"mac": mac, "ip": None, "authenticated": True, "ap_interface": "wlan0"}
+        ], baseline=True, subnet=self.network)
+        device = inventory(self.con)[0]
+        self.assertTrue(device["confirmed_online"])
+        self.assertEqual(device["presence_status"], "ROUTER_ASSOCIATED")
+
+        record_hostapd_event(self.con, {
+            "mac": mac, "event_type": "DISCONNECTED",
+            "source": "HOSTAPD_LIVE_LOG", "ap_interface": "wlan0",
+        })
+        device = inventory(self.con)[0]
+        self.assertFalse(device["confirmed_online"])
+        self.assertEqual(device["presence_status"], "ROUTER_DISCONNECTED")
+        self.assertEqual(device["trust_status"], "UNKNOWN")
+
+    def test_stale_router_evidence_cannot_assert_current_connection(self):
+        from netguard.wifi_presence import record_snapshot
+        mac = "8a:6c:fd:f1:fc:84"
+        ingest_scan(self.con, self.network, [], [{"mac": mac, "ip": None}])
+        record_snapshot(self.con, [{"mac": mac, "ip": None}],
+                        baseline=True, subnet=self.network)
+        with self.con:
+            self.con.execute(
+                "UPDATE wifi_stations SET last_seen_utc=?,last_change_utc=? WHERE mac=?",
+                ("2020-01-01T00:00:00+00:00", "2020-01-01T00:00:00+00:00", mac)
+            )
+        device = inventory(self.con)[0]
+        self.assertFalse(device["confirmed_online"])
+        self.assertNotEqual(device["presence_status"], "ROUTER_ASSOCIATED")
+
+
     def test_approval_requires_manual_mac_checks_and_policy(self):
         mac = "02:00:00:00:00:39"
         ingest_scan(self.con, self.network, [arp("192.168.68.39", mac)])

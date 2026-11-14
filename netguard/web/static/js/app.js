@@ -1,5 +1,6 @@
 /* NetGuard local UI. One-second status polling; ARP scanning is independent.
-   Trust comes from admin actions, presence only from actual recent ARP evidence. */
+   Trust comes from admin verification. Router AP presence and partial ARP
+   observations have different confidence levels. */
 (() => {
   "use strict";
   const shell = document.getElementById("app-shell");
@@ -33,6 +34,14 @@
   const applyFilter = () => {
     if (!search || !filterTable) return;
     const term = search.value.trim().toLocaleLowerCase();
+    const compact = term.replace(/[^a-f0-9]/g, "");
+    const looksLikeIp = term.includes(".") && term.split(".").every(
+      (segment) => segment.length >= 1 && segment.length <= 3 && [...segment].every(
+        (character) => character >= "0" && character <= "9"));
+    const macQuery = compact.length >= 4 && !looksLikeIp && (
+      term.includes(":") || term.includes("-") ||
+      (term.length >= 4 && [...term].every(
+        (character) => "abcdef0123456789".includes(character))));
     let found = 0;
     const rows = filterTable.querySelectorAll("tbody tr");
     rows.forEach((row) => {
@@ -40,7 +49,9 @@
         row.hidden = Boolean(term);
         return;
       }
-      const match = row.textContent.toLocaleLowerCase().includes(term);
+      const searchable = row.dataset.searchValues || row.textContent.toLocaleLowerCase();
+      const match = !term || searchable.includes(term)
+        || (macQuery && (row.dataset.macCompact || "").includes(compact));
       row.hidden = !match;
       if (match) found++;
     });
@@ -93,6 +104,41 @@
       button.textContent = "Instructions copied";
     } catch (_error) {
       button.textContent = "Copy unavailable in this browser";
+    }
+  });
+
+  // Owner-initiated setup sharing; a desktop browser cannot silently push
+  // a notification to an unknown phone or open the phone's settings.
+  function phoneMacGuide(platform, mac, network) {
+    const steps = platform === "ios"
+      ? "iPhone/iPad: Settings > Wi-Fi > (i) beside " + network +
+        " > Private Wi-Fi Address. Set to Off or Fixed ONLY if the owner agrees and the administrator's network policy permits. Reconnect after changing it."
+      : "Android: Settings > Wi-Fi / Internet > current network > Network details > Privacy / MAC address type. If required by policy, choose Device MAC / Phone MAC. Names vary by Android manufacturer. Reconnect after changing it.";
+    return "NetGuard · device verification for " + network + "\n\n" +
+      steps + "\n\n" +
+      "Then check the Wi-Fi MAC displayed by this phone and compare it with: " + mac + "\n" +
+      "Only the network administrator can approve the matching identity in NetGuard. " +
+      "This message does not grant network access or change phone settings.";
+  }
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-share-device-guide]");
+    if (!button) return;
+    const platform = button.dataset.shareDeviceGuide;
+    if (!["ios", "android"].includes(platform)) return;
+    const mac = button.dataset.guideMac || "";
+    const network = button.dataset.networkName || "this Wi-Fi";
+    const message = phoneMacGuide(platform, mac, network);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "NetGuard · device verification", text: message });
+        button.textContent = "Share sheet opened";
+      } else {
+        await navigator.clipboard.writeText(message);
+        button.textContent = "Copied · send to device owner";
+      }
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      button.textContent = "Unable to share · use Copy full guide";
     }
   });
 
@@ -391,7 +437,7 @@
           : scan.last_error ? "Scan error"
           : busy ? "Scanning..."
           : isRouterMode && routerFresh ? "Wi-Fi · " + Math.round(routerSuccessAge) + "s ago"
-          : monitorHealthy ? "Live · " + Math.max(0,Math.round(successAge)) + "s ago"
+          : monitorHealthy ? "ARP scan · " + Math.max(0,Math.round(successAge)) + "s ago"
           : isRouterMode ? "Waiting for router" 
           : active ? "Waiting for successful scan" : "Manual mode";
       }
@@ -424,7 +470,7 @@
       }
       lastReportedError = scan.last_error || "";
 
-      const keys = ["inventory_count", "observed_count", "unknown_count", "trusted_count"];
+      const keys = ["inventory_count", "observed_count", "unknown_count", "trusted_count", "router_confirmed_count"];
       keys.forEach((key) => {
         document.querySelectorAll('[data-stat="' + key + '"]').forEach((node) => {
           node.textContent = String(data[key] ?? 0);
@@ -434,6 +480,7 @@
       if (total) {
         const view = total.dataset.viewCount;
         const number = view === "latest" ? data.observed_count
+          : view === "connected" ? data.router_confirmed_count
           : view === "unknown" ? data.unknown_count
           : view === "trusted" ? data.trusted_count : data.inventory_count;
         total.textContent = number + " devices";

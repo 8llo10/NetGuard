@@ -65,7 +65,7 @@ GitHub Actions tests the local program on Windows Python 3.14 and Linux Python 3
 ## Scope and limitations
 
 - Only RFC1918 IPv4 networks no wider than /24, with real local adapter validation.
-- ARP shows only **responding** devices. Wi-Fi client isolation, VLANs, sleeping phones, randomized MACs and Npcap restrictions can cause incomplete inventory. The "Connected Devices" page represents **devices previously observed**, not a guaranteed list of all online devices.
+- ARP shows only **responding** devices. Wi-Fi client isolation, VLANs, sleeping phones, randomized MACs and Npcap restrictions can cause incomplete inventory. **Devices** includes latest-scan and saved-inventory views; neither guarantees that all devices are online.
 - Trusted = administrator approved that MAC, not cryptographic device identity.
 - Entering a router vendor/model is descriptive metadata, **not a live authenticated router API**. Optional manually captured JSON snapshots are labeled as such. No device blocking or intrusion prevention.
 - Built-in Flask server binds only to localhost and is not a public commercial web server. Commercial production requires a security audit, installer, router-specific support and license review.
@@ -77,6 +77,16 @@ All user credentials, MAC lists, private scan results and the app secret remain 
 The local MVP now includes a per-network **MAC stability policy**: Off only (default) or Off/Fixed. Before a device is labeled Trusted, the admin must confirm the device's current Wi-Fi MAC, rejoin/check the network after changing privacy mode, and select the verified mode. Review metadata persists in SQLite. Old approved entries lacking this verification are displayed as requiring re-review.
 
 A locally administered MAC may be an iPhone/Android private address, virtual adapter or managed system; NetGuard labels it *possibly private*, never definitively randomized. Rotating addresses cannot be permanently recognized by a single-MAC inventory. **No phone settings are changed remotely**, and the app can't prove Wi-Fi disconnection down to the second using ARP alone. Use a compatible router/controller association feed for that capability.
+
+## Device trust and network-operator workflow
+
+- **Devices → Latest scan** shows actual scan observations. **All saved** is the union of the two mutually exclusive trust categories, not a second copy of a MAC. **Trusted** and **Unknown** each show only their respective identities within the selected network profile.
+- Device identity is the normalized MAC; a renewed scan or changing IP updates one existing record. Admin approval, verification mode, friendly name and owner remain stored across scans and restarts unless explicitly revoked/reset. Use **Details → Save device details** to edit name/owner without changing trust or creating an alert.
+- **Connection evidence** on each row is deliberately graded: a fresh OpenWrt association is router-confirmed; a router-reported departure is stated only when recent; an ARP-only device is **Seen in latest scan** or **Not seen in latest scan**, never automatically "Connected" or "Offline". The AP-connected filter appears only for an enabled compatible router integration.
+- Search by MAC with or without separators, last-known IP, friendly name, vendor and owner. The All saved tab remains inclusive; unknown and trusted counts are distinct.
+- From **Unknown → Review**, administrators can share device-specific iPhone/Android MAC privacy instructions using the browser's native share sheet, or copy them for sending through a channel they choose. Browsers cannot silently send messages to previously unknown phones, open another device's system settings, or enforce MAC privacy remotely. Approval requires manual verification of the actual phone address.
+- Visual summaries reflect SQLite evidence only. UI updates use small motion with reduced-motion support; the radar motif is decorative, not a simulated network scanner.
+- On generic TP-Link Deco or other routers without a compatible supported connector, use ARP inventory and the physical-device MAC comparison. The Live Wi-Fi AP association page remains unavailable without authorized router-side integration.
 
 ## Real physical acceptance workflow
 

@@ -1,8 +1,21 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<div class="ng-page-top"><div><span class="ng-kicker">SECURITY ACTIVITY</span><h1>Alerts</h1><p>New identifiers and changes to device trust.</p></div><span class="ng-count">{{ alerts|length }} recent events</span></div>
-<section class="ng-surface ng-surface--events">
+<div class="ng-page-top ng-ops-top">
+  <div><span class="ng-kicker">SECURITY REVIEW · AUDITABLE EVIDENCE</span><h1>Alerts</h1><p>New identifiers and trust changes, backed by stored evidence.</p></div>
+  <span class="ng-count">{{ alerts|length }} recent events</span>
+</div>
+<div class="ng-alert-summary">
+  <div class="ng-alert-summary__lead">
+    <span class="ng-alert-summary__icon">{{ icon('bell') }}</span>
+    <div><strong>Security review queue</strong><span>New devices require physical MAC verification. No event automatically grants trust.</span></div>
+  </div>
+  <a href="{{ url_for('unknown_page') }}">Review unknown devices {{ icon('arrow-right') }}</a>
+</div>
+<section class="ng-surface ng-surface--events ng-alert-workspace">
+  <header class="ng-alert-header">
+    <div><span class="ng-ops-section-tag">EVENT TIMELINE</span><h2>Network activity</h2><p>Based on recorded scan evidence and administrator actions, not guessed joins or departures.</p></div>
+  </header>
   <div class="ng-event-filters" data-event-filters>
     <button type="button" data-event-filter="all" class="is-active" aria-pressed="true">All events</button>
     <button type="button" data-event-filter="NEW_UNKNOWN_DEVICE" aria-pressed="false">New devices</button>
@@ -13,18 +26,23 @@
     <article class="ng-event-row" data-event-type="{{ alert.event_type }}">
       <span class="ng-event-icon">{{ icon('alert') }}</span>
       <div class="ng-event-info">
-        <strong>{{ 'New unknown device' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}</strong>
+        <strong>{{ 'New unknown device' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}
+          <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type == 'NEW_UNKNOWN_DEVICE' and alert.current_trust == 'TRUSTED' else 'FIRST SEEN' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'ADMIN ACTION' }}</span>
+        </strong>
         <span>{{ alert.name }}</span>
-        <small>{{ alert.details }}</small>
         <small class="mono">{{ alert.mac }}</small>
+        <small>{{ alert.details }}</small>
       </div>
-      <div class="ng-event-meta"><time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>
-        <a href="{{ url_for('unknown_page') }}" class="ng-event-link">Review {{ icon('arrow-right') }}</a></div>
+      <div class="ng-event-meta">
+        <time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>
+        <a href="{{ url_for('trusted_page') if alert.event_type == 'NEW_UNKNOWN_DEVICE' and alert.current_trust == 'TRUSTED' else url_for('unknown_page') }}" class="ng-event-link">{{ 'View trusted' if alert.event_type == 'NEW_UNKNOWN_DEVICE' and alert.current_trust == 'TRUSTED' else 'Review' }} {{ icon('arrow-right') }}</a>
+      </div>
     </article>
     {% else %}
-    <div class="ng-empty">{{ icon('check') }}<strong>No alerts yet</strong><p>New MAC addresses will be recorded here.</p></div>
+    <div class="ng-empty">{{ icon('check') }}<strong>No alerts yet</strong><p>Previously unseen MACs will be recorded here after genuine scans.</p></div>
     {% endfor %}
   </div>
   <p class="ng-no-results" data-no-events hidden>No events match this filter.</p>
+  <footer class="ng-alert-foot">{{ icon('info') }} To share iPhone/Android MAC verification steps, open the device under Unknown and use its Share guide buttons. NetGuard cannot silently message a phone without an installed agent or supported router integration.</footer>
 </section>
 {% endblock %}
