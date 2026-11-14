@@ -889,3 +889,25 @@ border:1px solid #e8d9e1;border-radius:12px;padding:15px 19px;color:#644254}
   font-size:11px;font-weight:740;transition:background .18s}
 .ng-scan-recovery-link:hover{background:rgba(255,255,255,.17)}
 .ng-scan-recovery-link .icon{width:14px;height:14px}
+
+/* Explicit, consent-based admin notifications and non-destructive live review. */
+.ng-desktop-alert-settings{display:flex;align-items:center;justify-content:space-between;
+  gap:18px;padding:16px 21px;margin:0 0 17px;background:#fff;
+  border:1px solid #ece3eb;border-radius:15px;box-shadow:0 4px 18px rgba(50,30,44,.03)}
+.ng-desktop-alert-settings>div{flex:1;min-width:0}
+.ng-desktop-alert-settings strong{display:flex;align-items:center;gap:8px;
+  font-size:12.5px;color:#573b4c}
+.ng-desktop-alert-settings strong>.icon{width:16px;height:16px;color:#9b5976}
+.ng-desktop-alert-settings p{font-size:11px;line-height:1.6;margin:4px 0;
+  color:#877987}
+.ng-desktop-alert-settings small{font-size:10px;color:#7b4d63;font-weight:650}
+.ng-desktop-alert-settings button{flex:0 0 auto;cursor:pointer}
+.ng-desktop-alert-settings button:disabled{opacity:.65;cursor:not-allowed}
+.ng-live-paused{display:flex;align-items:center;gap:10px;padding:11px 18px;
+  background:#fff7ee;border-bottom:1px solid #f1dcc2;color:#805b37;
+  font-size:10.8px;line-height:1.5}
+.ng-live-paused .icon{width:16px;height:16px;flex:0 0 16px}
+@media(max-width:700px){
+  .ng-desktop-alert-settings{align-items:stretch;flex-direction:column}
+  .ng-desktop-alert-settings button{align-self:flex-start}
+}
