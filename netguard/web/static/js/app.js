@@ -414,6 +414,7 @@
         url = window.location.pathname;
       } else {
         displayedScanId = currentScan;
+        displayedRevision = revision;
         return;
       }
       const res = await fetch(url, {
