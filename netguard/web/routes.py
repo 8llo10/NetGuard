@@ -423,7 +423,7 @@ def register_routes(app):
         writer = csv.writer(stream)
         writer.writerow([
             "scan_id", "scanned_at_utc", "network_cidr", "arp_sweeps",
-            "arp_responses", "imported_snapshot_records", "observed_identifiers",
+            "arp_responses", "router_records_including_mac_only", "observed_identifiers",
             "new_unknown_alerts",
         ])
         for item in rows:
