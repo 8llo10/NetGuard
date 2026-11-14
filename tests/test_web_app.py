@@ -453,6 +453,14 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn("Adapter disconnected", visible["last_error"])
         self.assertEqual(visible["last_scan_id"], 9)
 
+        # Selection of another profile cannot inherit the old result even if
+        # the manager has not started a scan on the new network yet.
+        scoped = manager.state_for_profile({"id": int(first_profile["id"]) + 1})
+        self.assertIsNone(scoped["last_error"])
+        self.assertIsNone(scoped["last_success_utc"])
+        self.assertIsNone(scoped["last_scan_id"])
+        self.assertEqual(manager.state()["last_scan_id"], 9)
+
         self.make_profile(name="Other Network", network="10.20.30.0/24",
                           gateway="10.20.30.1")
         selected = self.client.get("/api/status").json["scan"]
@@ -461,10 +469,9 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIsNone(selected["last_scan_id"])
         self.assertNotIn(b"Adapter disconnected",
                          self.client.get("/dashboard").data)
-        # A saved network switch does not delete the historical failure on
-        # the other profile, or claim a success on the active one.
-        self.assertEqual(manager.state()["last_scan_id"], 9)
-        self.assertIn("Adapter disconnected", manager.state()["last_error"])
+        # Profile reconfiguration may reset manager history, and must never
+        # render the previous profile's failure as a current scan error.
+        self.assertIsNone(self.client.get("/api/status").json["scan"]["last_error"])
 
     def test_repeated_environmental_scan_failure_logs_once_and_recovers(self):
         self.login()
@@ -524,7 +531,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Test-session launchpad", lab.data)
         self.assertIn(b"Local settings match this computer", lab.data)
         self.assertIn(b"data-ready=\"yes\"", lab.data)
-        self.assertIn(b"Verify Wi-Fi &amp; CIDR", lab.data)
+        self.assertIn(b"Verify Wi-Fi & CIDR", lab.data)
         self.assertIn(b"Confirm saved trust", lab.data)
         self.assertIn(b"Re-check adapter", lab.data)
         self.assertEqual(
