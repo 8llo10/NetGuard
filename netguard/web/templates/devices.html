@@ -17,13 +17,13 @@
   </header>
   <div class="ng-table-wrap">
     <table class="ng-table ng-table--devices" data-filter-table>
-      <thead><tr><th>Device</th><th>IP address</th><th>Last response</th><th>Trust</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th>Device</th><th>IP address</th><th>Last observation</th><th>Trust</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody id="live-rows" data-live-view="{{ view }}">{% include 'partials/device_rows.html' %}</tbody>
     </table>
   </div>
   <p class="ng-no-results" data-no-matches hidden>No matching devices.</p>
   <footer class="ng-table-foot">
-    <span>{{ icon('info') }} Latest scan = ARP replies, not a verified list of every connected device.</span>
+    <span>{{ icon('info') }} Latest scan = actual ARP replies and, when configured, OpenWrt AP associations. Neither identifies every network client.</span>
     <a href="{{ url_for('history_page') }}">Scan history {{ icon('arrow-right') }}</a>
   </footer>
 </section>
