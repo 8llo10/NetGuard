@@ -106,6 +106,8 @@ Both actions require an exact typed confirmation and the current administrator p
 
 NetGuard now has an **OpenWrt hostapd over SSH** connector, separate from its generic ARP mode. It connects only to an explicitly saved, authorized gateway in the configured private IPv4 subnet. On a compatible OpenWrt AP:
 
+A verified AP association with no IP/neighbor mapping is still saved in **Devices → Unknown** with a null IP and a first-seen alert. Administrators can approve it only after the existing device-side MAC verification steps. Later ARP/DHCP enrichment updates its stored last-known IP without a second first-seen alert. Existing local SQLite databases upgrade in place while retaining scan, alert and approval history; back up `results/` privately before updating.
+
 - `ubus list 'hostapd.*'` discovers the router's actual AP objects.
 - `ubus call hostapd.<interface> get_clients` reads **currently associated Wi-Fi MACs directly from the AP**, even without DHCP or an ARP reply.
 - `ip -4 neigh show` supplies an IP only when the router actually has an in-subnet neighbor mapping. A station without an IP is displayed with **IP not reported**, not a fake value.
