@@ -122,6 +122,145 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(inventory(self.con)[0]["name"], "Phone")
         self.assertEqual(inventory(self.con)[0]["last_evidence"], "ROUTER_SNAPSHOT")
 
+    def test_mac_only_ap_station_gets_unknown_alert_and_merges_later_ip(self):
+        mac = "8a:6c:fd:f1:fc:84"
+        first, observed = ingest_scan(self.con, self.network, [],
+                                      [{"ip": None, "mac": mac}])
+        self.assertEqual(observed[0]["ip"], None)
+        self.assertEqual(observed[0]["evidence"], "ROUTER_SNAPSHOT")
+        self.assertEqual(inventory(self.con)[0]["last_ip"], None)
+        self.assertEqual(inventory(self.con)[0]["trust_status"], "UNKNOWN")
+        self.assertEqual(len(recent_alerts(self.con)), 1)
+        row = self.con.execute(
+            "SELECT ip,evidence FROM observations WHERE scan_id=?", (first,)
+        ).fetchone()
+        self.assertIsNone(row["ip"])
+        self.assertEqual(row["evidence"], "ROUTER_SNAPSHOT")
+        ingest_scan(self.con, self.network, [], [{"ip": None, "mac": mac}])
+        self.assertEqual(len(recent_alerts(self.con)), 1)
+
+        with self.assertRaisesRegex(ValueError, "Verify the MAC"):
+            approve_device(self.con, mac, verification_mode="OFF")
+        approve_device(self.con, mac, name="Verified Lab Phone",
+                       verification_mode="OFF", confirmed_mac=True,
+                       confirmed_reconnected=True, reviewed_by="admin")
+        ingest_scan(self.con, self.network,
+                    [arp("192.168.68.42", mac)], [{"ip": None, "mac": mac}])
+        device = inventory(self.con)[0]
+        self.assertEqual(device["last_ip"], "192.168.68.42")
+        self.assertEqual(device["trust_status"], "TRUSTED")
+        self.assertEqual(device["name"], "Verified Lab Phone")
+        self.assertEqual(len(recent_alerts(self.con)), 1)
+
+        # A missing new IP must not overwrite a real previously observed IP.
+        ingest_scan(self.con, self.network, [], [{"ip": None, "mac": mac}])
+        self.assertEqual(inventory(self.con)[0]["last_ip"], "192.168.68.42")
+        self.assertIsNone(
+            self.con.execute(
+                "SELECT ip FROM observations ORDER BY id DESC LIMIT 1"
+            ).fetchone()["ip"]
+        )
+
+    def test_reopen_old_sqlite_schema_keeps_scan_trust_alert_and_foreign_keys(self):
+        self.con.close()
+        import sqlite3
+        legacy = sqlite3.connect(self.path)
+        legacy.executescript("""
+            DROP TABLE IF EXISTS observations;
+            DROP TABLE IF EXISTS alerts;
+            DROP TABLE IF EXISTS devices;
+            DROP TABLE IF EXISTS scans;
+            CREATE TABLE devices (
+                mac TEXT PRIMARY KEY, last_ip TEXT NOT NULL,
+                detected_name TEXT, detected_name_source TEXT,
+                custom_name TEXT, manufacturer TEXT, estimated_type TEXT,
+                owner TEXT,
+                trust_status TEXT NOT NULL DEFAULT 'UNKNOWN'
+                  CHECK (trust_status IN ('UNKNOWN','TRUSTED')),
+                first_seen_utc TEXT NOT NULL, last_seen_utc TEXT NOT NULL,
+                last_seen_scan_id INTEGER NOT NULL,
+                last_evidence TEXT NOT NULL,
+                last_arp_passes_seen INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE scans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scanned_at_utc TEXT NOT NULL, network TEXT NOT NULL,
+                arp_sweeps INTEGER NOT NULL, arp_count INTEGER NOT NULL,
+                router_snapshot_count INTEGER NOT NULL,
+                observed_count INTEGER NOT NULL
+            );
+            CREATE TABLE observations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id INTEGER NOT NULL REFERENCES scans(id),
+                mac TEXT NOT NULL REFERENCES devices(mac),
+                ip TEXT NOT NULL, evidence TEXT NOT NULL,
+                observed_at_utc TEXT NOT NULL, UNIQUE(scan_id,mac)
+            );
+            CREATE TABLE alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id INTEGER NOT NULL REFERENCES scans(id),
+                mac TEXT NOT NULL REFERENCES devices(mac),
+                event_type TEXT NOT NULL,
+                created_at_utc TEXT NOT NULL, details TEXT NOT NULL
+            );
+        """)
+        stamp = "2026-11-13T14:00:00+00:00"
+        mac = "02:00:00:00:00:33"
+        with legacy:
+            legacy.execute(
+                "INSERT INTO scans VALUES (1, ?, ?, 3, 1, 0, 1)",
+                (stamp, self.network)
+            )
+            legacy.execute(
+                """INSERT INTO devices (
+                   mac,last_ip,trust_status,first_seen_utc,last_seen_utc,
+                   last_seen_scan_id,last_evidence,last_arp_passes_seen
+                   ) VALUES (?,?,'TRUSTED',?,?,1,'ARP',2)""",
+                (mac, "192.168.68.33", stamp, stamp)
+            )
+            legacy.execute(
+                "INSERT INTO observations VALUES (1,1,?,'192.168.68.33','ARP',?)",
+                (mac, stamp)
+            )
+            legacy.execute(
+                "INSERT INTO alerts VALUES (1,1,?,'NEW_UNKNOWN_DEVICE',?,'Legacy')",
+                (mac, stamp)
+            )
+        legacy.close()
+        self.con = connect(self.path)
+        self.assertEqual(
+            self.con.execute("PRAGMA foreign_key_check").fetchall(), []
+        )
+        self.assertEqual(
+            self.con.execute("SELECT COUNT(*) FROM scans").fetchone()[0], 1
+        )
+        self.assertEqual(
+            self.con.execute(
+                "SELECT trust_status,last_ip FROM devices WHERE mac=?", (mac,)
+            ).fetchone()["trust_status"], "TRUSTED"
+        )
+        self.assertEqual(len(recent_alerts(self.con)), 1)
+        self.assertEqual(
+            self.con.execute("SELECT ip FROM observations WHERE id=1").fetchone()[0],
+            "192.168.68.33"
+        )
+        # Old approval without review metadata stays pending re-verification.
+        self.assertTrue(inventory(self.con)[0]["legacy_trust"])
+        ingest_scan(self.con, self.network, [],
+                    [{"mac": "8a:6c:fd:f1:fc:84", "ip": None}])
+        self.assertEqual(
+            self.con.execute("SELECT COUNT(*) FROM observations").fetchone()[0],
+            2
+        )
+        self.assertEqual(len(recent_alerts(self.con)), 2)
+        self.con.close()
+        self.con = connect(self.path)
+        self.assertEqual(
+            self.con.execute("PRAGMA foreign_key_check").fetchall(), []
+        )
+        self.assertEqual(len(inventory(self.con)), 2)
+
+
     def test_reject_observation_outside_subnet(self):
         with self.assertRaises(ValueError):
             ingest_scan(self.con, self.network, [arp("192.168.3.22", "02:00:00:00:00:22")])

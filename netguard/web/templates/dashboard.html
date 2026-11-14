@@ -13,7 +13,7 @@
 <section class="ng-command" aria-label="Network status">
   <div class="ng-command-primary">
     <span class="ng-command-tag"><span class="ng-command-pulse {% if not scan_state.monitor_enabled %}ng-command-pulse--idle{% endif %}"></span> NETWORK DISCOVERY</span>
-    <div class="ng-command-reading"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>devices responded<br>to the last scan</span></div>
+    <div class="ng-command-reading"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>identifiers observed<br>in the last scan</span></div>
     <div class="ng-command-bottom">
       <span id="monitor-state">{% if not router %}No network configured{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous scanning enabled{% else %}Manual mode{% endif %}</span>
       <span class="ng-command-divider"></span>
@@ -31,8 +31,8 @@
 {% if router and router.mode == 'openwrt_ssh' %}
 <a class="ng-wifi-quicklink" href="{{ url_for('wifi_page') }}">
   <span>{{ icon('router') }} OpenWrt direct Wi-Fi</span>
-  <strong>{{ scan_state.router_station_count if scan_state.router_station_count is not none else '—' }} associated stations</strong>
-  <small>{{ 'Last router read: ' ~ scan_state.last_router_success_utc if scan_state.last_router_success_utc else 'Awaiting first successful router connection' }}</small>
+  <strong>{{ scan_state.router_station_count if scan_state.router_status_profile_id == router.id and scan_state.router_station_count is not none else '—' }} associated stations</strong>
+  <small>{{ 'Last router read: ' ~ scan_state.last_router_success_utc if scan_state.router_status_profile_id == router.id and scan_state.last_router_success_utc else 'Awaiting first successful router connection' }}</small>
   {{ icon('arrow-right') }}
 </a>
 {% endif %}
@@ -40,7 +40,7 @@
 <section class="ng-content-grid" aria-label="Network activity">
   <article class="ng-surface ng-surface--devices">
     <header class="ng-surface-head">
-      <div><h2>Recent devices</h2><p>Last known ARP observations</p></div>
+      <div><h2>Recent devices</h2><p>Last known ARP or OpenWrt AP observations</p></div>
       <a class="ng-subtle-link" href="{{ url_for('devices_page', scope='all') }}">All devices {{ icon('arrow-right') }}</a>
     </header>
     <div id="live-rows" data-live-view="preview" class="ng-mini-list">

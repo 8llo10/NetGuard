@@ -295,14 +295,22 @@ class WebIntegrationTests(unittest.TestCase):
              patch("netguard.web.services.discover", return_value=[]), \
              patch("netguard.web.services.enrich_devices", return_value=[]):
             first = manager.scan_once(rapid=True)
-        self.assertEqual(first["router_snapshot_count"], 0)
+        self.assertEqual(first["router_snapshot_count"], 1)
         wifi = self.client.get("/wifi")
         self.assertIn(b"8a:6c:fd:f1:fc:84", wifi.data)
         self.assertIn(b"Not reported by neighbor table", wifi.data)
         self.assertIn(b"Associated Wi-Fi clients (1)", wifi.data)
+        unknown = self.client.get("/unknown")
+        self.assertIn(b"8a:6c:fd:f1:fc:84", unknown.data)
+        self.assertIn(b"IP not reported", unknown.data)
+        self.assertEqual(self.client.get("/api/status").json["unknown_count"], 1)
+        self.assertIn(b"Router reported a new associated MAC without an IP",
+                      self.client.get("/alerts").data)
         with closing(connect(str(device_database(self.app)))) as con:
-            self.assertEqual(con.execute("SELECT COUNT(*) FROM devices").fetchone()[0], 0)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM devices").fetchone()[0], 1)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM wifi_events").fetchone()[0], 0)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0], 1)
+            self.assertIsNone(con.execute("SELECT last_ip FROM devices").fetchone()[0])
             record_hostapd_event(con, {
                 "mac": "8a:6c:fd:f1:fc:84",
                 "event_type": "DISCONNECTED", "source": "HOSTAPD_LIVE_LOG",

@@ -15,6 +15,7 @@
       <div class="ng-event-info">
         <strong>{{ 'New unknown device' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}</strong>
         <span>{{ alert.name }}</span>
+        <small>{{ alert.details }}</small>
         <small class="mono">{{ alert.mac }}</small>
       </div>
       <div class="ng-event-meta"><time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>

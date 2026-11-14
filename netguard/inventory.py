@@ -26,6 +26,57 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _migrate_nullable_ips(con: sqlite3.Connection) -> None:
+    """One-time transactional SQLite migration, retaining original records.
+
+    A router can authoritatively report an associated MAC before it has an IP.
+    Older NetGuard databases required an IP on devices and observations; their
+    rows and existing foreign keys must survive this schema upgrade.
+    """
+    changes = []
+    for table, column in (("devices", "last_ip"), ("observations", "ip")):
+        info = {row["name"]: row for row in con.execute(f"PRAGMA table_info({table})")}
+        if info[column]["notnull"]:
+            changes.append((table, column))
+    if not changes:
+        return
+    con.commit()
+    con.execute("PRAGMA foreign_keys=OFF")
+    try:
+        with con:
+            for table, column in changes:
+                original = con.execute(
+                    "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+                    (table,)
+                ).fetchone()[0]
+                upgrade_name = f"{table}_nullable_ip_upgrade"
+                definition = re.sub(
+                    rf'^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?'
+                    rf'(?:["\x60]?{table}["\x60]?)\s*\(',
+                    f"CREATE TABLE {upgrade_name} (",
+                    original, count=1, flags=re.IGNORECASE
+                )
+                definition = re.sub(
+                    rf'\b{column}\s+TEXT\s+NOT\s+NULL\b',
+                    f"{column} TEXT", definition, count=1, flags=re.IGNORECASE
+                )
+                if definition == original or "TEXT NOT NULL" in definition.split(column, 1)[1][:20]:
+                    raise sqlite3.OperationalError(f"Cannot migrate {table}.{column} safely.")
+                con.execute(definition)
+                con.execute(
+                    f'INSERT INTO "{upgrade_name}" SELECT * FROM "{table}"'
+                )
+                con.execute(f'DROP TABLE "{table}"')
+                con.execute(f'ALTER TABLE "{upgrade_name}" RENAME TO "{table}"')
+            con.execute(
+                "CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id)"
+            )
+            if con.execute("PRAGMA foreign_key_check").fetchone():
+                raise sqlite3.IntegrityError("Inventory migration violates foreign keys.")
+    finally:
+        con.execute("PRAGMA foreign_keys=ON")
+
+
 def connect(path: str) -> sqlite3.Connection:
     location = Path(path)
     location.parent.mkdir(parents=True, exist_ok=True)
@@ -36,7 +87,7 @@ def connect(path: str) -> sqlite3.Connection:
     con.executescript("""
         CREATE TABLE IF NOT EXISTS devices (
             mac TEXT PRIMARY KEY,
-            last_ip TEXT NOT NULL,
+            last_ip TEXT,
             detected_name TEXT,
             detected_name_source TEXT,
             custom_name TEXT,
@@ -67,7 +118,7 @@ def connect(path: str) -> sqlite3.Connection:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             scan_id INTEGER NOT NULL REFERENCES scans(id),
             mac TEXT NOT NULL REFERENCES devices(mac),
-            ip TEXT NOT NULL,
+            ip TEXT,
             evidence TEXT NOT NULL,
             observed_at_utc TEXT NOT NULL,
             UNIQUE(scan_id,mac)
@@ -90,6 +141,7 @@ def connect(path: str) -> sqlite3.Connection:
         if field not in fields:
             con.execute(f"ALTER TABLE devices ADD COLUMN {field} TEXT")
     con.commit()
+    _migrate_nullable_ips(con)
     return con
 
 
@@ -134,7 +186,10 @@ def merge_observations(
                 "device_type": None, "manufacturer": None, "owner": None,
                 "name_source": None, "arp_passes_seen": 0, "evidence": "ROUTER_SNAPSHOT",
             }
-    return sorted(found.values(), key=lambda x: ipaddress.IPv4Address(str(x["ip"])))
+    return sorted(
+        found.values(),
+        key=lambda x: (x["ip"] is None, ipaddress.IPv4Address(x["ip"]) if x["ip"] else 0),
+    )
 
 
 def ingest_scan(
@@ -149,7 +204,7 @@ def ingest_scan(
     network_obj = ipaddress.IPv4Network(network, strict=True)
     records = merge_observations(arp, router)
     for item in records:
-        if ipaddress.IPv4Address(str(item["ip"])) not in network_obj:
+        if item["ip"] is not None and ipaddress.IPv4Address(str(item["ip"])) not in network_obj:
             raise ValueError(f"Observation outside approved subnet: {item['ip']}")
     stamp = utc_now()
     with con:
@@ -185,12 +240,15 @@ def ingest_scan(
                 con.execute(
                     """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details)
                     VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?)""",
-                    (scan_id,mac,stamp,"Previously unseen MAC; requires admin review"),
+                    (scan_id,mac,stamp,
+                     "Router reported a new associated MAC without an IP; admin review required"
+                     if item["ip"] is None else
+                     "Previously unseen MAC; requires admin review"),
                 )
             else:
                 con.execute(
                     """UPDATE devices SET
-                    last_ip=?,
+                    last_ip=COALESCE(?,last_ip),
                     detected_name=COALESCE(?,detected_name),
                     detected_name_source=CASE WHEN ? IS NOT NULL
                         THEN ? ELSE detected_name_source END,
