@@ -37,7 +37,7 @@ A mobile hotspot is a genuine AP/router for a cellular-data WLAN, but enterprise
 
 If you have permission to use an existing router **without modifying its configuration**, connect the NetGuard laptop and phones to the same permitted LAN, confirm IP/gateway/CIDR, run the existing local scan and document results. Prior tests on \`192.168.68.0/24\` proved actual ARP responses but counts varied widely; **this is not evidence of complete live client coverage**.
 
-For an accurate, authoritative client list, integrate and validate a **model-supported authenticated router/AP client API** (e.g. selected RouterOS v7/OpenWrt devices), not merely an IP/address profile. The current NetGuard Settings screen does **not** implement this vendor API. Therefore the current MVP must explicitly label ARP coverage *Partial*. Some enterprise networks additionally require per-VLAN sensors or controller access.
+For an accurate, authoritative client list, integrate and validate a **model-supported authenticated router/AP client API** (e.g. selected RouterOS v7/OpenWrt devices), not merely an IP/address profile. An optional read-only OpenWrt hostapd SSH connector is implemented, but it is **not yet physically validated** and does not support arbitrary router brands. Generic ARP coverage must still be explicitly labeled *Partial*. Some enterprise networks additionally require per-VLAN sensors or controller access.
 
 ## Acceptance matrix — do not mark pass without actual evidence
 
