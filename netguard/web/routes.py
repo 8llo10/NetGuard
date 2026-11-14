@@ -48,12 +48,27 @@ def _overview(app) -> dict:
             router_association_enabled=bool(router and router.get("mode") == "openwrt_ssh"),
         )
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
-        alert_count = con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
+        alert_totals = con.execute(
+            """SELECT COUNT(*) AS all_count,
+                      COUNT(CASE WHEN event_type='NEW_UNKNOWN_DEVICE' THEN 1 END)
+                        AS new_unknown_count
+               FROM alerts"""
+        ).fetchone()
+        wifi_events_available = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wifi_events'"
+        ).fetchone() is not None
+        latest_wifi_event_id = (
+            con.execute("SELECT COALESCE(MAX(id), 0) FROM wifi_events").fetchone()[0]
+            if wifi_events_available else 0
+        )
         history = _table_rows(con, "SELECT * FROM scans ORDER BY id DESC LIMIT 60")
     return {
         "router": router, "devices": devices,
         "last_scan": dict(last) if last is not None else None,
-        "alert_count": alert_count, "history": history,
+        "alert_count": alert_totals["all_count"],
+        "unknown_alert_count": alert_totals["new_unknown_count"],
+        "latest_wifi_event_id": latest_wifi_event_id,
+        "history": history,
         "unknown_count": sum(d["trust_status"] == "UNKNOWN" for d in devices),
         "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
         "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
@@ -612,6 +627,16 @@ def register_routes(app):
             item["name"] = names.get(item["mac"], "Unknown device")
         return render_template("partials/recent_events.html", recent_alerts=items)
 
+    @app.get("/api/recent-scans")
+    @login_required
+    def api_recent_scans():
+        """Return a fragment containing only real, saved scans for the dashboard."""
+        state = _overview(app)
+        return render_template(
+            "partials/recent_scans.html",
+            recent_history=state["history"][:5],
+        )
+
     @app.get("/api/device-rows")
     @login_required
     def api_device_rows():
@@ -635,7 +660,7 @@ def register_routes(app):
         elif view == "trusted":
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
         if view == "preview":
-            rows = rows[:8]
+            rows = sorted(rows, key=lambda d: d["last_seen_utc"], reverse=True)[:7]
         return render_template(
             "partials/device_rows.html", records=rows,
             preview=view == "preview", router=state["router"], view=view,
@@ -648,6 +673,7 @@ def register_routes(app):
         scan_state = app.extensions["netguard_scan"].state_for_profile(state["router"])
         return jsonify({
             "scan": scan_state,
+            "profile_id": state["router"]["id"] if state["router"] else None,
             "monitor_configured": state["router"] is not None,
             "monitor_running": bool(state["router"] and scan_state["monitor_enabled"]),
             "router_mode": state["router"]["mode"] if state["router"] else None,
@@ -658,6 +684,8 @@ def register_routes(app):
             "trusted_count": state["trusted_count"],
             "router_confirmed_count": state["router_confirmed_count"],
             "alert_count": state["alert_count"],
+            "unknown_alert_count": state["unknown_alert_count"],
+            "latest_wifi_event_id": state["latest_wifi_event_id"],
             "latest_scan_time": state["last_scan"]["scanned_at_utc"] if state["last_scan"] else None,
             "network": state["router"]["network"] if state["router"] else None,
             "coverage": ("OPENWRT_AP_HOSTAPD_PLUS_PARTIAL_ARP"
