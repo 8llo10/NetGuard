@@ -855,3 +855,93 @@ button, a, summary, input, select, textarea { -webkit-tap-highlight-color: trans
   .topbar, .sidebar { display: none !important; }
   .page-wrap { max-width: none; margin: 0; padding: 0; }
 }
+
+
+/* 10 — Settings completion and compact top-bar ergonomics. */
+.ng-card, .ng-network-setup .ng-card {
+  background: var(--ng-surface);
+  border: 1px solid var(--ng-border);
+  border-radius: var(--ng-radius-md);
+  box-shadow: var(--ng-shadow);
+}
+.ng-live-monitor p, .ng-reset-option>p,
+.ng-quiet-note, .ng-wifi-quicklink>small {
+  color: var(--ng-text-secondary);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.ng-live-monitor h2 { color: var(--ng-text-primary); font-size: 18px; font-weight: 710; }
+.ng-monitor-icon { background: var(--ng-success-bg); color: var(--ng-success); }
+.ng-monitor-mode {
+  color: var(--ng-text-secondary);
+  background: var(--ng-surface-muted);
+  border: 1px solid var(--ng-border);
+  border-radius: var(--ng-radius-pill);
+  font-size: 11.5px;
+}
+.ng-danger-zone { border-color: #eccacc; }
+.ng-danger-zone .ng-surface-head h2, .ng-reset-option--all>summary { color: var(--ng-danger); }
+.ng-reset-option { border-color: var(--ng-border); }
+.ng-reset-option>summary { color: var(--ng-text-primary); font-size: 13px; min-height: 42px; }
+.ng-reset-form { background: var(--ng-surface-subtle); border-color: var(--ng-border); }
+.ng-reset-form label { color: var(--ng-text-primary); font-size: 12px; }
+.ng-delete-button {
+  min-height: 44px;
+  padding: 11px 15px;
+  color: #fff;
+  background: var(--ng-danger);
+  border: 1px solid var(--ng-danger);
+  border-radius: var(--ng-radius-sm);
+  font-size: 12px;
+}
+.ng-delete-button:hover { color: #fff; background: #8f232d; }
+.ng-lab-form textarea { min-height: 95px; }
+.ng-lab-footer, .ng-lab-footer a { color: var(--ng-text-secondary); font-size: 12px; }
+.ng-wifi-quicklink {
+  background: var(--ng-surface);
+  border: 1px solid var(--ng-border);
+  color: var(--ng-text-primary);
+  border-radius: var(--ng-radius-md);
+  box-shadow: var(--ng-shadow);
+}
+.ng-wifi-quicklink>span, .ng-wifi-quicklink>strong { color: var(--ng-text-primary); font-size: 13px; }
+.ng-wifi-quicklink>.icon { color: var(--ng-text-tertiary); }
+.ng-live-paused { background: var(--ng-warning-bg); color: var(--ng-warning); border-color: #ead9bd; font-size: 12px; }
+.ng-mac-warning { color: var(--ng-warning); background: var(--ng-warning-bg); border-color: #ead9bd; }
+
+@media (max-width: 440px) {
+  .topbar .scan-form .button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 8px;
+  }
+  .topbar-network {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+  }
+  .topbar-network span, .topbar-network .icon:last-child { display: none; }
+  .topbar .live-badge {
+    font-size: 11px;
+    padding: 7px 9px;
+    min-height: 39px;
+    max-width: 136px;
+  }
+  .topbar .live-badge span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ng-ops-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ng-tabbar { gap: 5px; }
+}
+@media (max-width: 360px) {
+  .topbar { padding: 9px 11px; gap: 7px; }
+  .topbar-right { gap: 5px; }
+  .topbar .live-badge { max-width: 112px; }
+  .ng-ops-big-stat>strong { font-size: 56px; }
+}
