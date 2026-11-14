@@ -632,7 +632,7 @@ def register_routes(app):
             rows = rows[:8]
         return render_template(
             "partials/device_rows.html", records=rows,
-            preview=view == "preview", router=state["router"],
+            preview=view == "preview", router=state["router"], view=view,
         )
 
     @app.get("/api/status")
