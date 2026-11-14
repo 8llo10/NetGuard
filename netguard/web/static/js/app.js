@@ -221,6 +221,72 @@
   const monitor = document.getElementById("monitor-state");
   const scanButtons = document.querySelectorAll("[data-scan-trigger]");
 
+  // Browser notifications are explicitly opted in by the local admin.
+  // They report new UNKNOWN identifiers, never claim a Wi-Fi association
+  // and cannot silently message the detected phone.
+  const desktopAlertsButton = document.getElementById("desktop-alerts-toggle");
+  const desktopAlertsState = document.getElementById("desktop-alerts-state");
+  const desktopAlertsKey = "netguard-desktop-unknown-alerts";
+  const supportsDesktopAlerts = "Notification" in window && window.isSecureContext;
+  function desktopAlertsOptedIn() {
+    try {
+      return supportsDesktopAlerts && window.sessionStorage.getItem(desktopAlertsKey) === "enabled"
+        && window.Notification.permission === "granted";
+    } catch (_error) {
+      return false;
+    }
+  }
+  function displayDesktopAlertState() {
+    if (!desktopAlertsButton || !desktopAlertsState) return;
+    const enabled = desktopAlertsOptedIn();
+    const denied = supportsDesktopAlerts && window.Notification.permission === "denied";
+    desktopAlertsButton.disabled = !supportsDesktopAlerts || denied;
+    desktopAlertsButton.textContent = enabled ? "Turn off browser alerts"
+      : denied ? "Blocked in browser settings"
+      : supportsDesktopAlerts ? "Enable on this computer" : "Not supported";
+    desktopAlertsState.textContent = enabled
+      ? "Enabled for this browser tab. Alerts require an open NetGuard page."
+      : denied ? "This browser has blocked notifications. Change permission in browser settings."
+      : supportsDesktopAlerts ? "Off. You decide whether to enable this optional feature."
+      : "This browser does not support desktop notifications here.";
+  }
+  desktopAlertsButton?.addEventListener("click", async () => {
+    if (!supportsDesktopAlerts) return;
+    try {
+      if (desktopAlertsOptedIn()) {
+        window.sessionStorage.removeItem(desktopAlertsKey);
+      } else {
+        const permission = window.Notification.permission === "granted"
+          ? "granted" : await window.Notification.requestPermission();
+        if (permission === "granted") {
+          window.sessionStorage.setItem(desktopAlertsKey, "enabled");
+        }
+      }
+    } catch (_error) {
+      if (desktopAlertsState) desktopAlertsState.textContent = "Notification permission unavailable.";
+    }
+    displayDesktopAlertState();
+  });
+  displayDesktopAlertState();
+
+  function notifyDesktopUnknown(delta) {
+    if (!desktopAlertsOptedIn() || delta <= 0) return;
+    try {
+      const notice = new window.Notification("NetGuard · new unknown MAC observed", {
+        body: delta === 1
+          ? "One new MAC identifier needs administrator verification."
+          : delta + " new MAC identifiers need administrator verification.",
+        tag: "netguard-unknown-review",
+      });
+      notice.onclick = () => {
+        window.focus();
+        window.location.href = "/unknown";
+      };
+    } catch (_error) {
+      // Permission can be revoked at any time. In-page alert remains available.
+    }
+  }
+
   function showScanNotice(message, isError = false) {
     const container = document.querySelector(".page-wrap");
     if (!container) return;
@@ -268,12 +334,25 @@
   });
   const liveRows = document.getElementById("live-rows");
   const recentEvents = document.getElementById("dashboard-events");
+  const recentScans = document.getElementById("dashboard-scans");
+  const mountedProfileId = document.body.dataset.profileId || "";
   let displayedScanId = document.body.dataset.scanId || "";
+  let displayedRevision = [
+    mountedProfileId,
+    displayedScanId,
+    document.body.dataset.alertCount || "",
+    document.body.dataset.wifiEventId || "",
+    document.body.dataset.confirmedCount || "",
+  ].join("|");
   let fetching = false;
   let fragmentFetching = false;
   let lastReportedError = "";
-  let initialAlertCount = null;
-  let alertNetwork = null;
+  let initialAlertCount = document.body.dataset.alertCount
+    ? Number(document.body.dataset.alertCount) : null;
+  let initialUnknownAlertCount = document.body.dataset.unknownAlertCount
+    ? Number(document.body.dataset.unknownAlertCount) : null;
+  let alertNetwork = mountedProfileId;
+  let lastHiddenStatusPoll = 0;
   function notifySecurityEvent(delta) {
     const root = document.querySelector(".page-wrap");
     if (!root || delta <= 0) return;
@@ -318,8 +397,13 @@
       || Boolean(document.querySelector("form.settings-form:focus-within"));
   }
 
-  async function refreshFragment(currentScan) {
-    if (fragmentFetching || editing()) return;
+  async function refreshFragment(revision, currentScan) {
+    if (fragmentFetching) return;
+    const pause = document.getElementById("device-refresh-paused");
+    if (editing()) {
+      if (pause) pause.hidden = false;
+      return;
+    }
     fragmentFetching = true;
     try {
       let url;
@@ -354,6 +438,15 @@
             updateAge();
           }
         }
+        if (recentScans) {
+          const scansResponse = await fetch("/api/recent-scans", {
+            credentials: "same-origin", cache: "no-store",
+            headers: { Accept: "text/html" },
+          });
+          if (!scansResponse.ok) return;
+          recentScans.innerHTML = await scansResponse.text();
+          updateAge();
+        }
       } else {
         const doc = new DOMParser().parseFromString(responseText, "text/html");
         const next = doc.querySelector(".ng-dynamic");
@@ -365,7 +458,9 @@
         }
       }
       displayedScanId = currentScan;
+      displayedRevision = revision;
       document.body.dataset.scanId = currentScan;
+      if (pause) pause.hidden = true;
     } catch (_err) {
       // Retry on the next status poll; do not replace evidence with dummy rows.
     } finally {
@@ -380,7 +475,11 @@
   }
 
   async function refreshStatus() {
-    if (fetching || document.hidden) return;
+    if (fetching) return;
+    if (document.hidden) {
+      if (Date.now() - lastHiddenStatusPoll < 10000) return;
+      lastHiddenStatusPoll = Date.now();
+    }
     fetching = true;
     try {
       const response = await fetch("/api/status", {
@@ -389,19 +488,32 @@
       });
       if (!response.ok) throw new Error("Status unavailable");
       const data = await response.json();
+      const selectedProfileId = data.profile_id == null ? "" : String(data.profile_id);
+      // A second browser tab may switch the selected profile. Reload rather
+      // than leave the old title and actions pointed at a different network.
+      if (selectedProfileId !== mountedProfileId) {
+        window.location.reload();
+        return;
+      }
       const scan = data.scan || {};
       const pulse = document.querySelector(".ng-command-pulse");
       if (pulse) pulse.classList.toggle("ng-command-pulse--idle",
         !scan.monitor_enabled || Boolean(scan.last_error));
-      if (alertNetwork !== data.network) {
-        alertNetwork = data.network;
+      if (alertNetwork !== selectedProfileId) {
+        alertNetwork = selectedProfileId;
         initialAlertCount = null;
+        initialUnknownAlertCount = null;
       }
       const totalAlerts = Number(data.alert_count || 0);
       if (initialAlertCount !== null && totalAlerts > initialAlertCount) {
         notifySecurityEvent(totalAlerts - initialAlertCount);
       }
       initialAlertCount = totalAlerts;
+      const unknownAlerts = Number(data.unknown_alert_count || 0);
+      if (initialUnknownAlertCount !== null && unknownAlerts > initialUnknownAlertCount) {
+        notifyDesktopUnknown(unknownAlerts - initialUnknownAlertCount);
+      }
+      initialUnknownAlertCount = unknownAlerts;
       const busy = Boolean(scan.running);
       const active = Boolean(scan.monitor_enabled);
       const since = scan.last_finished_utc
@@ -494,7 +606,16 @@
       if (scanLabel) scanLabel.textContent = textForTime(data.latest_scan_time);
 
       const current = data.last_scan?.id == null ? "" : String(data.last_scan.id);
-      if (current && current !== displayedScanId) await refreshFragment(current);
+      const revision = [
+        selectedProfileId,
+        current,
+        String(data.alert_count ?? ""),
+        String(data.latest_wifi_event_id ?? ""),
+        String(data.router_confirmed_count ?? ""),
+      ].join("|");
+      if (revision !== displayedRevision) {
+        await refreshFragment(revision, current);
+      }
       updateAge();
     } catch (_err) {
       if (badge) badge.classList.add("live-badge--stale");
