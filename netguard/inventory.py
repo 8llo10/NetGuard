@@ -240,7 +240,10 @@ def ingest_scan(
                 con.execute(
                     """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details)
                     VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?)""",
-                    (scan_id,mac,stamp,\n                     "Router reported a new associated MAC without an IP; admin review required"\n                     if item["ip"] is None else\n                     "Previously unseen MAC; requires admin review"),
+                    (scan_id,mac,stamp,
+                     "Router reported a new associated MAC without an IP; admin review required"
+                     if item["ip"] is None else
+                     "Previously unseen MAC; requires admin review"),
                 )
             else:
                 con.execute(
