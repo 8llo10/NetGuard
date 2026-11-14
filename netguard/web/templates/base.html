@@ -56,7 +56,7 @@
         <span class="topbar-product">NetGuard <span>/</span> <strong>{{ title or 'Overview' }}</strong></span>
       </div>
       <div class="topbar-right">
-        <a class="topbar-network" href="{{ url_for('settings_page') }}" title="Select or edit network">
+        <a class="topbar-network" href="{{ url_for('settings_page') }}" title="Select or edit network" aria-label="Open Network settings. Active network: {{ active_router.name if active_router else 'none' }}">
           {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>{{ icon('chevron-down') }}
         </a>
         <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every second; ARP network sweeps run separately">
