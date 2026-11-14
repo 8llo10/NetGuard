@@ -16,6 +16,7 @@
     <div class="ng-ops-big-stat"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><div><span>Real identifiers</span><small>Observed in the latest scan, not necessarily online now</small></div></div>
     <div class="ng-ops-status-line"><span id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual mode{% endif %}</span><span class="ng-ops-separator"></span><span>Last scan: <strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else 'Not yet' }}</strong></span></div>
     <div id="scan-error" class="ng-error ng-ops-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
+    <a id="scan-error-action" class="ng-scan-recovery-link" href="{{ url_for('settings_page') }}" {% if not scan_state.last_error %}hidden{% endif %}>Check the active Wi-Fi adapter and network profile {{ icon('arrow-right') }}</a>
   </div>
   <div class="ng-ops-radar" aria-hidden="true">
     <div class="ng-ops-ring ng-ops-ring--one"></div>
