@@ -28,6 +28,10 @@ Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an 
 - [x] Latest scan observations and historical inventory clearly separated
 - [x] Five editable Mermaid diagrams in PROJECT-DIAGRAMS.md
 - [x] Automated cross-platform tests (CI); see GitHub Actions for latest count
+- [x] Canonical UI design tokens, system font and consistent NetGuard identity across all core pages
+- [x] Shared accessible focus, state colors, responsive layouts and reduced-motion preferences
+- [x] CI checks stylesheet contract and login-route integration
+- [ ] On-device visual acceptance: review every screen at 320/375/430 and 1280/1440 widths, plus keyboard and zoom
 
 ## Pending mandatory physical acceptance evidence (not verifiable by CI)
 
