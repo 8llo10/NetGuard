@@ -226,6 +226,43 @@ def register_routes(app):
                 flash("Device added to Trusted.", "success")
         return redirect(url_for("unknown_page"))
 
+    @app.post("/devices/label")
+    @login_required
+    def label_device():
+        """Edit a device label without modifying trust or fabricating evidence."""
+        router = active_router(app)
+        if router is None:
+            abort(400, "No active network.")
+        try:
+            mac = normalize_mac(request.form.get("mac", ""))
+            name = request.form.get("name", "").strip()
+            owner = request.form.get("owner", "").strip()
+            if not (1 <= len(name) <= 100):
+                raise ValueError("Device name must be 1–100 characters.")
+            if len(owner) > 100:
+                raise ValueError("Device owner name must be at most 100 characters.")
+            with closing(connect(str(device_database(app, router)))) as con:
+                with con:
+                    updated = con.execute(
+                        "UPDATE devices SET custom_name=?,owner=? WHERE mac=?",
+                        (name, owner or None, mac),
+                    ).rowcount
+            flash("Device label updated." if updated else "Device not found.",
+                  "success" if updated else "error")
+        except ValueError as exc:
+            flash(str(exc), "error")
+
+        view = request.form.get("return_view", "all")
+        if view == "trusted":
+            return redirect(url_for("trusted_page"))
+        if view == "unknown":
+            return redirect(url_for("unknown_page"))
+        if view == "latest":
+            return redirect(url_for("devices_page"))
+        if view == "connected":
+            return redirect(url_for("devices_page", scope="connected"))
+        return redirect(url_for("devices_page", scope="all"))
+
     @app.post("/devices/untrust")
     @login_required
     def untrust():
