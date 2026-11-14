@@ -51,13 +51,13 @@ def _migrate_nullable_ips(con: sqlite3.Connection) -> None:
                 ).fetchone()[0]
                 upgrade_name = f"{table}_nullable_ip_upgrade"
                 definition = re.sub(
-                    rf'^CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?'
-                    rf'(?:["\\x60]?{table}["\\x60]?)\\s*\\(',
+                    rf'^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?'
+                    rf'(?:["\x60]?{table}["\x60]?)\s*\(',
                     f"CREATE TABLE {upgrade_name} (",
                     original, count=1, flags=re.IGNORECASE
                 )
                 definition = re.sub(
-                    rf'\\b{column}\\s+TEXT\\s+NOT\\s+NULL\\b',
+                    rf'\b{column}\s+TEXT\s+NOT\s+NULL\b',
                     f"{column} TEXT", definition, count=1, flags=re.IGNORECASE
                 )
                 if definition == original or "TEXT NOT NULL" in definition.split(column, 1)[1][:20]:
