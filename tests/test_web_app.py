@@ -179,6 +179,16 @@ class WebIntegrationTests(unittest.TestCase):
                         [{"ip": None, "mac": mac}])
             record_snapshot(con, [{"mac": mac, "ip": None, "ap_interface": "wlan0"}],
                             baseline=True, subnet="192.168.68.0/24")
+        # Saving an AP event is not permission to label it connected if the
+        # active profile is ARP-only (as on a generic TP-Link Deco).
+        self.assertEqual(self.client.get("/api/status").json["router_confirmed_count"], 0)
+        self.assertNotIn(mac.encode(), self.client.get("/devices?scope=connected").data)
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
+            "new_name": "Test Network", "vendor": "OpenWrt", "model": "Lab AP",
+            "gateway": "192.168.68.1", "network": "192.168.68.0/24",
+            "mode": "openwrt_ssh", "ssh_user": "root", "ssh_port": "22",
+        })
         connected = self.client.get("/devices?scope=connected")
         self.assertEqual(connected.status_code, 200)
         self.assertIn(mac.encode(), connected.data)
