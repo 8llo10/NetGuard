@@ -294,6 +294,12 @@ class WebIntegrationTests(unittest.TestCase):
 
         self.make_profile(name="Second Network", gateway="10.30.50.1",
                           network="10.30.50.0/24")
+        # Adding a saved network does not select it automatically; the
+        # administrator must explicitly activate the second profile.
+        selected = self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "select", "name": "Second Network",
+        }, follow_redirects=True)
+        self.assertEqual(selected.status_code, 200)
         second = self.client.get("/api/status").json
         self.assertNotEqual(first["profile_id"], second["profile_id"])
         self.assertEqual(second["alert_count"], 0)
