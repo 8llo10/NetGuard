@@ -32,7 +32,7 @@
   <div class="ng-event-rows ng-dynamic">
     {% for alert in alerts %}
     <article class="ng-event-row" data-event-type="{{ alert.event_type }}">
-      <span class="ng-event-icon">{{ icon('alert') }}</span>
+      <span class="ng-event-icon {{ 'ng-event-icon--approved' if alert.event_type == 'NEW_UNKNOWN_DEVICE' and alert.current_trust == 'TRUSTED' else 'ng-event-icon--unknown' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'ng-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if alert.event_type == 'NEW_UNKNOWN_DEVICE' and alert.current_trust == 'TRUSTED' else 'device-unknown' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'trust-revoked') }}</span>
       <div class="ng-event-info">
         <strong>{{ 'New unknown device' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}
           <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type == 'NEW_UNKNOWN_DEVICE' and alert.current_trust == 'TRUSTED' else 'FIRST SEEN' if alert.event_type == 'NEW_UNKNOWN_DEVICE' else 'ADMIN ACTION' }}</span>
@@ -47,7 +47,7 @@
       </div>
     </article>
     {% else %}
-    <div class="ng-empty">{{ icon('check') }}<strong>No alerts yet</strong><p>Previously unseen MACs will be recorded here after genuine scans.</p></div>
+    <div class="ng-empty ng-empty--alerts">{{ icon('empty-alerts') }}<strong>No alerts yet</strong><p>Previously unseen MACs will be recorded here after genuine scans.</p></div>
     {% endfor %}
   </div>
   <p class="ng-no-results" data-no-events hidden>No events match this filter.</p>
