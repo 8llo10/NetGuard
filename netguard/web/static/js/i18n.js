@@ -473,7 +473,34 @@
     "Local settings match this computer. A real scan is still required.": "إعدادات الشبكة تطابق هذا الكمبيوتر، لكن يلزم إجراء Scan فعلي.",
     "Fix the reported local network settings before scanning.": "أصلح مشاكل إعدادات الشبكة المعروضة قبل Scan.",
     "Copied · send to device owner": "تم النسخ · أرسله لصاحب الجهاز",
-    "ARP scan": "ARP Scan"
+    "ARP scan": "ARP Scan",
+    "· Local monitoring workspace": "· لوحة المراقبة المحلية",
+    "recent events": "أحداث حديثة",
+    "recent scans": "عمليات Scan حديثة",
+    "networks": "شبكات",
+    "devices": "أجهزة",
+    "Read-only checks for": "فحص جاهزية للقراءة فقط للشبكة",
+    ". No packets are sent.": ". لا يتم إرسال أي حزم.",
+    "Removes": "يحذف",
+    "all saved network profiles": "جميع ملفات الشبكات المحفوظة",
+    "and clears devices, trusted records, alerts, history and lab results from all local network databases. Monitoring cannot scan again until a new network is configured.": "ويمسح الأجهزة وقرارات Trusted وAlerts وسجل Scan ونتائج Real network lab من جميع قواعد البيانات المحلية. تتوقف المراقبة حتى إضافة شبكة جديدة.",
+    "Your administrator login and password are kept.": "يبقى حساب المسؤول وكلمة مروره محفوظين.",
+    "Any separately imported JSON source files are not erased.": "لا تُحذف ملفات JSON المستوردة بشكل منفصل.",
+    "The numbers below come from local SQLite scans. PASS/FAIL statuses are statements made by a signed-in operator after testing actual consenting devices. They are not automatically verified by NetGuard. Missing ARP replies do not prove disconnection.": "الأرقام التالية مأخوذة من نتائج Scan الفعلية في SQLite. حالات PASS وFAIL أدخلها مسؤول بعد اختبار أجهزة وافق أصحابها. لا يتحقق NetGuard منها تلقائيًا، وعدم استجابة ARP لا يثبت الانفصال.",
+    "In ARP mode, a missing response does not prove that a phone disconnected. A trusted MAC stays trusted even when it is not observed in a later scan. If private MAC mode changes, the phone can appear as a new MAC and must be reverified.": "في وضع ARP لا يعني غياب الاستجابة انفصال الجوال. يظل MAC المعتمد Trusted حتى لو لم يظهر في Scan لاحق. تغيير Private MAC قد يجعله يظهر كعنوان جديد ويحتاج إلى إعادة التحقق.",
+    "All tests marked PASS by the operator; supervisor approval and independent evidence review are still separate.": "سجّل المشغّل جميع الاختبارات PASS، لكن موافقة المشرف ومراجعة الأدلة المستقلة ما زالت مطلوبة.",
+    "No final acceptance is claimed until real tests and independent evidence are reviewed.": "لا يعتبر التسليم معتمدًا قبل مراجعة الاختبارات والأدلة الفعلية بشكل مستقل.",
+    "Direct Wi-Fi association monitoring is not enabled. Go to": "مراقبة اتصال Wi-Fi المباشر غير مفعّلة. انتقل إلى",
+    "Networks → Edit connection → Discovery source": "Networks → Edit connection → Discovery source",
+    "and choose": "واختر",
+    "if you own an OpenWrt router with SSH access. For other router brands, an appropriate connector is required. ARP alone cannot provide router association events.": "إذا كان لديك Router يعمل بـOpenWrt ولديك صلاحية SSH. تحتاج الراوترات الأخرى إلى Connector متوافق. لا يستطيع ARP وحده تسجيل أحداث اتصال AP.",
+    "First seen:": "أول ظهور:",
+    "Live event log stream:": "تدفق أحداث Router المباشر:",
+    "SSH listener running": "مستمع SSH يعمل",
+    "not connected": "غير متصل",
+    "An open SSH stream alone does not prove that events have been received.": "بقاء SSH مفتوحًا لا يثبت استقبال أي أحداث.",
+    "associated stations reported by the AP": "جهازًا مرتبطًا ورد في AP Snapshot",
+    "UTC (NetGuard received/observed)": "UTC (استلمها / رصدها NetGuard)"
   });
 
   const preserveSelectors = [
@@ -499,6 +526,10 @@
     if (Object.prototype.hasOwnProperty.call(AR, value)) return AR[value];
     let m;
     if ((m = /^(\d+) new Unknown MACs require review\.$/.exec(value))) return m[1] + " عناوين MAC جديدة في Unknown تحتاج مراجعة.";
+    if ((m = /^Router snapshot received successfully · (.+) UTC · (\d+) associated stations reported by the AP$/.exec(value)))
+      return "تم استلام Snapshot من Router بنجاح · " + m[1] + " UTC · " + m[2] + " جهازًا مرتبطًا حسب AP";
+    if ((m = /^Live event log stream: (.+)\. An open SSH stream alone does not prove that events have been received\.$/.exec(value)))
+      return "تدفق أحداث Router: " + lookupEnglish(m[1]) + ". بقاء SSH مفتوحًا لا يثبت استقبال أي أحداث.";
     if ((m = /^(\d+)(s|m|h|d) ago$/.exec(value))) {
       const units = { s: "ثانية", m: "دقيقة", h: "ساعة", d: "يوم" };
       return "قبل " + m[1] + " " + units[m[2]];
