@@ -26,7 +26,9 @@ All pages use the same shell and canonical design tokens:
 - Primary actions say what they do: **Scan now**, **Verify device**, **Mark as trusted**, **Save changes**. Icon-only actions must have an accessible label and browser title.
 - Only one high-priority call to action appears in a region; repeated metrics and permanent explanations are compressed or shown on demand.
 - Unknown and Trusted are mutually exclusive views of one MAC-based inventory. All saved intentionally includes both. The device can remain trusted even when it is not seen in the latest scan.
-- Preserve open verification forms while monitoring updates; never erase entered input automatically.
+- The Devices toolbar provides a clearable search by IP/MAC/name and a simple sort selector (recently seen, numeric IP, name). Press **/** to jump to the device search unless a text field or modal is already active.
+- Device details and manual trust verification open in a native, keyboard-accessible dialog, with a close button and Escape support. This keeps forms out of dense data-table cells; an inline disclosure remains available as the no-JavaScript fallback.
+- Preserve open verification forms while monitoring updates; never erase entered input automatically. Sorting and search remain in place as new scan data arrives.
 - Destructive data reset remains behind explicit disclosure, confirmation text and the administrator password.
 
 ### Motion
