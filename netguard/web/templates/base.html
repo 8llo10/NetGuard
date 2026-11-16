@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/clean.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261117-ux') }}">
+  <script src="{{ url_for('static', filename='js/i18n.js', v='20261117-1') }}" defer></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}" data-profile-id="{{ active_router.id if active_router else '' }}" data-alert-count="{{ alert_count if alert_count is defined else '' }}" data-unknown-alert-count="{{ unknown_alert_count if unknown_alert_count is defined else '' }}" data-wifi-event-id="{{ latest_wifi_event_id if latest_wifi_event_id is defined else '' }}" data-confirmed-count="{{ router_confirmed_count if router_confirmed_count is defined else '' }}" data-trusted-count="{{ trusted_count if trusted_count is defined else '' }}" data-unknown-count="{{ unknown_count if unknown_count is defined else '' }}">
@@ -37,6 +38,10 @@
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-bottom">
+      <div class="ng-lang-switch" role="group" aria-label="Interface language">
+        <button type="button" data-ui-language="en" aria-pressed="true">English</button>
+        <button type="button" data-ui-language="ar" aria-pressed="false" lang="ar">العربية</button>
+      </div>
       <span class="sidebar-local"><i aria-hidden="true"></i> Local installation</span>
       <div class="user-card">
         <div class="avatar">{{ g.user['username'][0]|upper }}</div>
