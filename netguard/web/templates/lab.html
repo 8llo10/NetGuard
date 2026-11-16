@@ -74,7 +74,7 @@
       </div>
     </header>
 
-    <div class="ng-lab-picker" data-lab-wizard>
+    <div class="ng-lab-picker" data-lab-wizard hidden>
       <label for="ng-lab-check-picker">Choose an acceptance test</label>
       <select id="ng-lab-check-picker" data-lab-picker>
         {% for item in report.checks %}
@@ -129,7 +129,7 @@
       </article>
       {% endfor %}
     </div>
-    <div class="ng-lab-wizard-nav" data-lab-wizard>
+    <div class="ng-lab-wizard-nav" data-lab-wizard hidden>
       <button type="button" class="ng-outline-action" data-lab-previous>{{ icon('arrow-right') }} Previous test</button>
       <button type="button" class="button button--primary" data-lab-next>Next test {{ icon('arrow-right') }}</button>
     </div>
