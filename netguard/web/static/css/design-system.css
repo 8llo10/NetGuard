@@ -1750,3 +1750,36 @@ html[dir="rtl"] :where(.ng-device-dialog__identity,.ng-wifi-row__body small) {
 @media(prefers-reduced-motion:reduce) {
   .ng-lang-switch button { transition:none; }
 }
+
+/* In-page security notices: clear event meaning without pretending a LAN join. */
+.ng-new-alert {
+  display:flex;align-items:center;gap:11px;
+  padding:12px 14px;margin:0 0 14px;
+  background:#fff6e6;color:#76551b;border:1px solid #ebd5a8;
+  border-radius:12px;box-shadow:none;
+}
+.ng-new-alert > .icon {
+  flex:0 0 27px;width:27px;height:27px;
+  color:#856016;
+}
+.ng-new-alert > span { flex:1;min-width:0;font-size:12.5px;font-weight:670; }
+.ng-new-alert > a {
+  color:inherit;font-size:12px;font-weight:770;
+  text-decoration:underline;text-underline-offset:3px;white-space:nowrap;
+}
+.ng-new-alert > button {
+  display:grid;place-items:center;
+  width:35px;height:35px;flex:0 0 35px;
+  padding:0;font-size:21px;color:inherit;
+  border:0;border-radius:8px;background:transparent;cursor:pointer;
+}
+.ng-new-alert > button:hover { background:#ffffff84; }
+.ng-new-alert--revoked {
+  background:#fff0ed;color:#963f40;border-color:#edcdca;
+}
+.ng-new-alert--revoked > .icon { color:#a13e3e; }
+@media(max-width:520px) {
+  .ng-new-alert { flex-wrap:wrap; }
+  .ng-new-alert > span { flex-basis:calc(100% - 85px); }
+  .ng-new-alert > a { margin-inline-start:38px; }
+}
