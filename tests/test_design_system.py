@@ -4,6 +4,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from netguard.web import create_app
 
@@ -92,6 +93,59 @@ class UnifiedDesignSystemTests(unittest.TestCase):
                     ".ng-device-dialog__content", ".ng-device-sort {",
                     "@media(prefers-reduced-motion:reduce)"):
             self.assertIn(key, css)
+
+    def test_bilingual_ui_switch_and_local_identifiers_contract(self):
+        shell = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        login = (TEMPLATES / "login.html").read_text(encoding="utf-8")
+        js = (ROOT / "netguard" / "web" / "static" / "js" / "i18n.js").read_text(
+            encoding="utf-8"
+        )
+        css = DESIGN.read_text(encoding="utf-8")
+        self.assertIn('<html lang="en" dir="ltr">', shell)
+        self.assertLess(shell.index("js/i18n.js"), shell.index("js/app.js"))
+        for markup in (shell, login):
+            self.assertIn('data-ui-language="en"', markup)
+            self.assertIn('data-ui-language="ar"', markup)
+            self.assertIn('aria-pressed="false"', markup)
+        for key in (
+            "netguard-interface-language", "window.localStorage",
+            "document.documentElement.lang",
+            "document.documentElement.dir",
+            "MutationObserver", "NodeFilter.SHOW_TEXT",
+            ".mono", ".ng-table-device-text strong",
+            ".ng-network-info strong", ".ng-device-dialog__identity",
+            '"Review unknown devices"', '"Unknown"',
+            '"New unknown MACs require administrator verification before approval."',
+        ):
+            with self.subTest(key=key):
+                self.assertIn(key, js)
+        for selector in ('.ng-lang-switch {', 'html[dir="rtl"] .sidebar',
+                         'html[dir="rtl"] .ng-table th',
+                         'html[dir="rtl"] .mono',
+                         'html[dir="rtl"] input[name="gateway"]'):
+            self.assertIn(selector, css)
+
+    def test_security_event_images_mean_different_things(self):
+        path = ROOT / "netguard" / "web" / "static" / "img" / "icons.svg"
+        root = ET.fromstring(path.read_text(encoding="utf-8"))
+        icons = [element.get("id") for element in root.iter()
+                 if element.tag.endswith("symbol")]
+        self.assertEqual(len(icons), len(set(icons)))
+        for icon in ("device-unknown", "device-approved", "trust-revoked",
+                     "notice-error", "notice-success", "notice-warning",
+                     "empty-alerts"):
+            self.assertIn(icon, icons)
+        alerts = (TEMPLATES / "alerts.html").read_text(encoding="utf-8")
+        recent = (TEMPLATES / "partials" / "recent_events.html").read_text(
+            encoding="utf-8"
+        )
+        for page in (alerts, recent):
+            for icon in ("device-unknown", "device-approved", "trust-revoked",
+                         "empty-alerts"):
+                self.assertIn(icon, page)
+        shell = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        for icon in ("notice-success", "notice-error", "notice-warning"):
+            self.assertIn(icon, shell)
 
     def test_canonical_stylesheet_serves_offline_and_login_includes_it(self):
         with tempfile.TemporaryDirectory() as temp:
