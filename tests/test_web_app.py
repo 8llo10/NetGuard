@@ -276,7 +276,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="dashboard-scans"', dashboard.data)
         self.assertIn(b"data-unknown-alert-count=\"0\"", dashboard.data)
         self.assertIn(b"data-profile-id", dashboard.data)
-        self.assertIn(b"Optional browser notifications", self.client.get("/alerts").data)
+        self.assertIn(b"Browser notifications (optional)", self.client.get("/alerts").data)
 
         mac = "02:00:00:00:00:65"
         with closing(connect(str(device_database(self.app)))) as con:
