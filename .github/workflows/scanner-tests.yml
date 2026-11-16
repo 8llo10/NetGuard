@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check netguard/web/static/js/app.js
           node --check netguard/web/static/js/i18n.js
+          node --check netguard/web/static/js/ux-live.js
       - name: Unit and Flask integration tests
         run: python -m unittest discover -s tests -v
       - name: Windows adapter preflight smoke test
