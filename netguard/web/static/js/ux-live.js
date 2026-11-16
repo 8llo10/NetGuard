@@ -21,7 +21,7 @@
     waiting: ["Ready for first Scan", "No scan results yet. Use Scan now to test your authorized network."],
     idle: ["Manual Scan mode", "No Scan is currently running. Saved results remain available."]
   };
-  let previousStage = "";
+
   function updateLive(data) {
     if (!live || !state || !desc) return;
     const scan = data.scan || {};
@@ -60,7 +60,7 @@
         updateChart();
       }
     }
-    previousStage = phase;
+
   }
 
   async function updateChart() {
@@ -117,8 +117,7 @@
         previous.disabled = selected === 0;
         next.disabled = selected === steps.length - 1;
         next.textContent = selected === steps.length - 1 ? "Last test" : "Next test →";
-        const active = steps[selected];
-        active.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+        // The step remains in the same panel; do not unexpectedly jump the page.
       };
       picker.addEventListener("change", () => show(Number(picker.value)));
       previous.addEventListener("click", () => show(selected - 1));
