@@ -45,6 +45,9 @@ class UnifiedDesignSystemTests(unittest.TestCase):
         self.assertNotIn("@import", css)
         self.assertNotIn("@font-face", css)
         self.assertIn("color-scheme: light;", css)
+        for theme_token in ("--ng-charcoal: #202522", "--ng-deep-olive: #354a37",
+                            "--ng-lime: #c4d878", "--ng-warm-paper: #e9e5d9"):
+            self.assertIn(theme_token, css)
 
     def test_shared_interaction_and_accessibility_rules(self):
         css = DESIGN.read_text(encoding="utf-8")
@@ -61,6 +64,11 @@ class UnifiedDesignSystemTests(unittest.TestCase):
             with self.subTest(rule=rule):
                 self.assertIn(rule, css)
         self.assertNotIn("animation: ngSignal", css)
+        for bento_rule in (".ng-bento-board {", ".ng-bento-feature {",
+                           ".ng-bento-review {", ".ng-bento-activity {",
+                           ".ng-bento-shortcuts {",
+                           "@media (max-width:660px)"):
+            self.assertIn(bento_rule, css)
 
     def test_canonical_stylesheet_serves_offline_and_login_includes_it(self):
         with tempfile.TemporaryDirectory() as temp:
