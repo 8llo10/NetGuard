@@ -33,6 +33,33 @@
   const noMatch = document.querySelector("[data-no-matches]");
   const clearSearch = document.querySelector("[data-clear-search]");
   const searchFeedback = document.querySelector("[data-matches-count]");
+  const deviceSort = document.querySelector("[data-device-sort]");
+  const ipNumber = (value) => {
+    const parts = String(value || "").split(".").map(Number);
+    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255))
+      return Infinity;
+    return parts.reduce((total, part) => total * 256 + part, 0);
+  };
+  const sortInventory = () => {
+    if (!deviceSort || !filterTable) return;
+    const tbody = filterTable.querySelector("tbody");
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll("tr[data-search-row]"));
+    if (rows.length < 2) return;
+    const mode = deviceSort.value;
+    rows.sort((left, right) => {
+      const byRecent = (right.dataset.deviceSeen || "").localeCompare(left.dataset.deviceSeen || "");
+      if (mode === "name") {
+        return (left.dataset.deviceName || "").localeCompare(right.dataset.deviceName || "") || byRecent;
+      }
+      if (mode === "ip") {
+        return ipNumber(left.dataset.deviceIp) - ipNumber(right.dataset.deviceIp) || byRecent;
+      }
+      return byRecent;
+    });
+    rows.forEach((row) => tbody.append(row));
+  };
+  deviceSort?.addEventListener("change", sortInventory);
   const applyFilter = () => {
     if (!search || !filterTable) return;
     const term = search.value.trim().toLocaleLowerCase();
@@ -512,6 +539,7 @@
       if (liveRows) {
         // This HTML has already been escaped by our server-side Jinja templates.
         liveRows.innerHTML = responseText;
+        sortInventory();
         applyFilter();
         updateAge();
         if (recentEvents) {
