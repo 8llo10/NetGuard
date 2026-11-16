@@ -19,7 +19,7 @@ class UnifiedDesignSystemTests(unittest.TestCase):
         self.assertEqual(html.count("design-system.css"), 1)
         self.assertLess(html.index("app.css"), html.index("clean.css"))
         self.assertLess(html.index("clean.css"), html.index("design-system.css"))
-        self.assertIn('<meta name="theme-color" content="#f5f5f7">', html)
+        self.assertIn('<meta name="theme-color" content="#354a37">', html)
         for name in (
             "login.html", "dashboard.html", "devices.html",
             "alerts.html", "history.html", "settings.html",
@@ -72,7 +72,7 @@ class UnifiedDesignSystemTests(unittest.TestCase):
             client = app.test_client()
             stylesheet = client.get("/static/css/design-system.css")
             self.assertEqual(stylesheet.status_code, 200)
-            self.assertIn(b"--ng-accent: #70445b", stylesheet.data)
+            self.assertIn(b"--ng-accent: #385033", stylesheet.data)
             self.assertIn("text/css", stylesheet.content_type)
             login = client.get("/login")
             self.assertEqual(login.status_code, 200)
