@@ -133,6 +133,7 @@
       if (event.target === dialog) dialog.close();
     });
     dialog.addEventListener("close", () => {
+      document.documentElement.classList.remove("ng-dialog-open");
       if (!movedDetails || !returnMarker) return;
       movedDetails.open = false;
       returnMarker.replaceWith(movedDetails);
@@ -162,6 +163,7 @@
       title.textContent = details.classList.contains("review-details") ? "Verify device" : "Device details";
       identity.textContent = deviceName + (mac ? " · " + mac : "");
       dialog.showModal();
+      document.documentElement.classList.add("ng-dialog-open");
       dialog.querySelector(".ng-device-dialog__close").focus();
     });
   }
