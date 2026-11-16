@@ -28,7 +28,14 @@
       <a href="{{ url_for('unknown_page') }}" class="{{ 'is-active' if view == 'unknown' }}" {% if view == 'unknown' %}aria-current="page"{% endif %}>Unknown <span class="ng-tab-count" data-stat="unknown_count">{{ unknown_count }}</span></a>
       <a href="{{ url_for('trusted_page') }}" class="{{ 'is-active' if view == 'trusted' }}" {% if view == 'trusted' %}aria-current="page"{% endif %}>Trusted <span class="ng-tab-count" data-stat="trusted_count">{{ trusted_count }}</span></a>
     </nav>
-    <label class="ng-search ng-search--new">{{ icon('search') }}<span class="sr-only">Search by MAC, IP, name, owner or vendor</span><input type="search" data-table-search placeholder="Search MAC / IP / name" autocomplete="off" spellcheck="false" aria-label="Search devices by MAC, IP or name"></label>
+    <div class="ng-device-search">
+      <div class="ng-search ng-search--new">
+        {{ icon('search') }}
+        <input type="search" data-table-search placeholder="Search by MAC, IP or name" autocomplete="off" spellcheck="false" aria-keyshortcuts="/" aria-label="Search devices by MAC, IP, name, owner or vendor">
+        <button type="button" class="ng-search-clear" data-clear-search aria-label="Clear device search" title="Clear search" hidden>&times;</button>
+      </div>
+      <output class="ng-search-feedback" data-matches-count role="status" aria-live="polite"></output>
+    </div>
   </header>
   <details class="ng-context-help">
     <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
