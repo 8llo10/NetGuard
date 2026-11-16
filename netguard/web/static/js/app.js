@@ -3,6 +3,7 @@
    observations have different confidence levels. */
 (() => {
   "use strict";
+  const uiText = (value) => window.NetGuardI18n?.translate(value) || value;
   const shell = document.getElementById("app-shell");
   const menu = document.getElementById("menu-toggle");
   const backdrop = document.getElementById("sidebar-backdrop");
@@ -23,7 +24,7 @@
   });
   document.addEventListener("submit", (event) => {
     const form = event.target.closest("form[data-confirm]");
-    if (form && !window.confirm(form.dataset.confirm || "Are you sure?")) {
+    if (form && !window.confirm(uiText(form.dataset.confirm || "Are you sure?"))) {
       event.preventDefault();
     }
   });
@@ -381,10 +382,10 @@
   function notifyDesktopUnknown(delta) {
     if (!desktopAlertsOptedIn() || delta <= 0) return;
     try {
-      const notice = new window.Notification("NetGuard · new unknown MAC observed", {
-        body: delta === 1
+      const notice = new window.Notification(uiText("NetGuard · new unknown MAC observed"), {
+        body: uiText(delta === 1
           ? "One new MAC identifier needs administrator verification."
-          : delta + " new MAC identifiers need administrator verification.",
+          : delta + " new MAC identifiers need administrator verification."),
         tag: "netguard-unknown-review",
       });
       notice.onclick = () => {
@@ -464,26 +465,34 @@
     ? Number(document.body.dataset.unknownAlertCount) : null;
   let alertNetwork = mountedProfileId;
   let lastHiddenStatusPoll = 0;
-  function notifySecurityEvent(delta) {
+  function notifySecurityEvent(delta, newUnknown) {
     const root = document.querySelector(".page-wrap");
     if (!root || delta <= 0) return;
     root.querySelector(".ng-new-alert")?.remove();
     const box = document.createElement("div");
-    box.className = "ng-new-alert";
+    box.className = "ng-new-alert " + (newUnknown > 0 ? "ng-new-alert--unknown" : "ng-new-alert--revoked");
     box.setAttribute("role", "alert");
-    const text = document.createElement("span");
-    text.textContent = delta === 1
-      ? "New network alert detected."
-      : delta + " new network alerts detected.";
+    const graphic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    graphic.setAttribute("class", "icon");
+    graphic.setAttribute("aria-hidden", "true");
+    const symbol = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    symbol.setAttribute("href", "/static/img/icons.svg#" +
+      (newUnknown > 0 ? "device-unknown" : "trust-revoked"));
+    graphic.append(symbol);
+    const copy = document.createElement("span");
+    copy.textContent = newUnknown > 0
+      ? (newUnknown === 1 ? "New Unknown MAC requires review."
+        : newUnknown + " new Unknown MACs require review.")
+      : "Device trust change recorded.";
     const link = document.createElement("a");
-    link.href = "/alerts";
-    link.textContent = "Review alerts";
+    link.href = newUnknown > 0 ? "/unknown" : "/alerts";
+    link.textContent = newUnknown > 0 ? "Review Unknown" : "View Alerts";
     const close = document.createElement("button");
     close.type = "button";
     close.setAttribute("aria-label", "Dismiss alert");
     close.textContent = "×";
     close.addEventListener("click", () => box.remove());
-    box.append(text, link, close);
+    box.append(graphic, copy, link, close);
     root.prepend(box);
   }
 
@@ -621,11 +630,13 @@
         initialUnknownAlertCount = null;
       }
       const totalAlerts = Number(data.alert_count || 0);
+      const unknownAlerts = Number(data.unknown_alert_count || 0);
       if (initialAlertCount !== null && totalAlerts > initialAlertCount) {
-        notifySecurityEvent(totalAlerts - initialAlertCount);
+        const unknownDelta = initialUnknownAlertCount === null ? 0
+          : Math.max(0, unknownAlerts - initialUnknownAlertCount);
+        notifySecurityEvent(totalAlerts - initialAlertCount, unknownDelta);
       }
       initialAlertCount = totalAlerts;
-      const unknownAlerts = Number(data.unknown_alert_count || 0);
       if (initialUnknownAlertCount !== null && unknownAlerts > initialUnknownAlertCount) {
         notifyDesktopUnknown(unknownAlerts - initialUnknownAlertCount);
       }
