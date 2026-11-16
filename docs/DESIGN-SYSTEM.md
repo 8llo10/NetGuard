@@ -1,8 +1,8 @@
 # NetGuard — Unified visual identity & interface rules
 
-**Status:** v1.0 · 14 November 2026
+**Status:** v2.0 · 16 November 2026 · Olive / Lime Bento
 
-NetGuard uses an independent, calm, light-mode visual identity. Its approach is **informed by** Apple's published Human Interface Guidelines (clarity, simplicity, familiarity, accessibility, adaptive layouts), but it is not affiliated with Apple and does not copy Apple brand marks, screenshots, proprietary fonts or platform-owned controls.
+NetGuard uses a distinct **olive / lime Bento** visual identity inspired by the dashboard reference supplied for this project: charcoal navigation, a warm-paper workspace, lime accents, asymmetric rounded panels, bold type and compact evidence-driven controls. It continues to follow platform accessibility principles; it is not affiliated with Apple or the author of the visual reference, and copies no logos, proprietary assets, photography or fonts.
 
 Sources for design principles:
 - [Apple HIG — Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles/)
@@ -19,48 +19,52 @@ Load sequence (in `netguard/web/templates/base.html`):
 2. `clean.css` — existing NetGuard feature styles and responsive layout
 3. **`design-system.css` — canonical colors, typography, surfaces, interaction, accessibility and responsive overrides**
 
-All pages, including Login, Overview, Devices, Unknown, Trusted, Alerts, Live Wi-Fi, Scan history, Networks and Real network lab, share the same visual tokens. Future UI changes should use **`--ng-*` tokens** from the canonical stylesheet, not invent a new burgundy hue, font size, shadow, card shape, or layout standard. Avoid adding yet another overriding CSS file.
+All pages, including Login, Overview, Devices, Unknown, Trusted, Alerts, Live Wi-Fi, Scan history, Networks and Real network lab, share the same visual tokens. Future UI changes should use **`--ng-*` tokens** from the canonical stylesheet, not invent unrelated accent colors, font sizes, shadows, card shapes or layout standards. Avoid adding another overriding CSS file. The asymmetric Dashboard uses real database values; its orbit graphic is explicitly marked decorative.
 
 ## Core design tokens
 
 | Role | Token | Value | Use |
 |---|---|---|---|
-| Canvas | `--ng-canvas` | `#F5F5F7` | App background |
-| Surface | `--ng-surface` | `#FFFFFF` | Cards, input fields, tables |
-| Secondary surface | `--ng-surface-subtle` | `#FAFAFB` | Evidence notes, table headers, inactive groupings |
-| Primary text | `--ng-text-primary` | `#1D1D1F` | Headlines, IP/MAC, primary labels |
-| Secondary text | `--ng-text-secondary` | `#515158` | Explanations, metadata |
-| Border | `--ng-border` | `#E5E5EA` | Hairlines, lists, cards |
-| Brand accent | `--ng-accent` | `#70445B` | NetGuard active navigation, primary actions |
-| Accent subtle | `--ng-accent-subtle` | `#F4EDF1` | Active tabs and restrained emphasis |
-| Success | `--ng-success` | `#216D4A` | Verified trust and fresh AP evidence |
-| Warning | `--ng-warning` | `#845B23` | Uncertain / caution states |
-| Error | `--ng-danger` | `#AD333A` | Errors and destructive actions |
+| Canvas | `--ng-canvas` | `#E9E5D9` | Warm-paper workspace |
+| Surface | `--ng-surface` | `#FFFCF6` | Cards, input fields, tables |
+| Secondary surface | `--ng-surface-subtle` | `#F2F0E7` | Evidence notes, table headers |
+| Primary text | `--ng-text-primary` | `#182019` | Headlines, IP/MAC, primary labels |
+| Secondary text | `--ng-text-secondary` | `#465148` | Explanations, metadata |
+| Border | `--ng-border` | `#D8DACD` | Hairlines, lists, cards |
+| Brand accent | `--ng-accent` | `#385033` | NetGuard selection and approvals |
+| Accent subtle | `--ng-accent-subtle` | `#E6ECCD` | Active tabs and restrained emphasis |
+| Success | `--ng-success` | `#285B36` | Verified trust and fresh AP evidence |
+| Warning | `--ng-warning` | `#7D5626` | Uncertain / caution states |
+| Error | `--ng-danger` | `#A0373A` | Errors and destructive actions |
 
-Color carries *consistent meaning*: neutral for ordinary information; burgundy for NetGuard selection/actions; green for verified/successful outcomes; amber for warnings; red for failures. Don't use green for unverified ARP replies or a missing device and don't use color alone to explain connection evidence.
+| Charcoal | `--ng-charcoal` | `#202522` | Navigation and dark feature tiles |
+| Exterior olive | `--ng-deep-olive` | `#354A37` | Desktop frame |
+| Lime | `--ng-lime` | `#C4D878` | Bento review tile and main scan action |
+
+Color carries *consistent meaning*: olive and lime establish brand and selection, while text and labels distinguish actual statuses. Green labels mean verified/successful outcomes; amber indicates uncertainty and red means failure. The lime review tile is an attention-catching navigation feature, **not** a claim of device safety. Do not use an ARP response to imply confirmed online state.
 
 ## Typography and spacing
 
 - Base font: native OS system UI stack (`-apple-system`, BlinkMacSystemFont, Segoe UI). No bundled or externally fetched fonts.
-- Main page title: ~29–36px, high contrast, moderately bold. Section heading ~18px. Body content 13–14px; dense network metadata may use 11.5–12px with adequate contrast. Avoid unreadable ultra-small labels.
+- Main page title: ~31–49px, bold and high contrast. Section heading ~18–27px. Body content 13–14px; dense network metadata may use 11.5–12px with adequate contrast. Avoid unreadable micro-labels.
 - IP, MAC, timestamps: native monospace stack with tabular numerals and overflow handling.
 - Spacing scale: **4 / 8 / 12 / 16 / 24 / 32px**. Use consistent gaps, not decorative emptiness.
-- Radius scale: **8 / 11 / 15 / 20px** depending on element size. No irregular one-off pill/cards except actual badges.
+- Radius scale: **8 / 13 / 21 / 30px** depending on element size, plus ~39px rounded desktop shell. Pills indicate navigation or controls, not decoration.
 - Controls: target at least **44 CSS px** for touch/keyboard-critical actions. Some dense secondary controls use 42px and must be visually separated and usable.
 - State and interaction: simple 170ms ease, focus-visible ring; `prefers-reduced-motion` removes nonessential motion.
-- App style: **light** and consistent across routes. Deliberate neutral side navigation, white content surfaces, restrained interactive color. No large decorative dark gradients or simulated glowing network animations.
+- App style: **charcoal navigation + cream content + asymmetric Bento cards** with controlled lime and dark-feature contrast. The network orbit is decorative and labelled accordingly; it cannot suggest simulated live topology.
 
 ## Component rules
 
-- **Top bar/sidebar:** constant sizes, typography, current-page selection and router context. Active network is always visibly named.
-- **Dashboard:** real SQLite observations only; the large observation count is *not* an "online now" measurement for ARP. The decorative radar is muted and static; real status uses text + status badges.
+- **Top bar/sidebar:** charcoal navigation with lime active state; compact warm-paper topbar. Current network is visibly named on larger screens and remains accessible by name on narrow screens.
+- **Dashboard:** asymmetrical responsive 12-column Bento grid featuring a real scan-observation metric, network profile, Unknown/Trusted shortcuts, recent devices, alerts and scan history. All values come from local SQLite; the orbit illustration is decorative. Observation count is *not* an "online now" measurement for ARP.
 - **Devices:** a single per-profile identity per normalized MAC. All saved is the union of Trusted and Unknown, not a duplicate. Evidence and last observation are separate from trust decisions.
 - **Review:** no auto-trust; visually clear verification checkboxes, native select/input controls, owner-guidance sharing remains opt-in. Keep open review panels stable while the monitor polls.
 - **Alerts:** new unknown MAC events, administrative trust changes, resolved historical records and optional **admin-browser-only** notifications are distinct.
 - **Settings / Lab:** preflight is informational, never a proof of network capture; physical acceptance can be recorded only by an operator.
 - **Live Wi-Fi:** do not make generic TP-Link Deco ARP appear like a router-hostapd association feed.
 - **Tables/cards:** same dividers, typography, hover, responsive spacing. On narrow screens device rows become accessible stacked cards; no user action disappears.
-- **Authentication:** use the same brand palette, input affordances, system font and focus ring without Apple logos or Apple product impersonation.
+- **Authentication:** charcoal feature panel, warm-paper form, lime primary button, system font and accessible focus, without third-party brand logos or imitation.
 
 ## Accessibility and verification
 
