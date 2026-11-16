@@ -4,49 +4,74 @@
 <header class="ng-page-top ng-compact-pagehead">
   <div>
     <span class="ng-kicker">NETWORK OPERATIONS</span>
-    <h1>Overview</h1>
-    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Local monitoring workspace</p>
+    <h1>Dashboard</h1>
+    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Live scan evidence</p>
   </div>
   <a href="{{ url_for('settings_page') }}" class="ng-outline-action ng-action-with-icon">{{ icon('settings') }} <span>Network settings</span></a>
 </header>
-<section class="ng-compact-summary" aria-label="Network summary">
-  <a class="ng-compact-stat" href="{{ url_for('devices_page') }}">
-    <span>Seen in latest scan</span>
-    <div><strong data-stat="observed_count">{{ latest_seen_count }}</strong>{{ icon('scan') }}</div>
-    <small>Observed MACs, not confirmed online</small>
-  </a>
-  <a class="ng-compact-stat" href="{{ url_for('devices_page', scope='all') }}">
-    <span>Saved devices</span>
-    <div><strong data-stat="inventory_count">{{ devices|length }}</strong>{{ icon('devices') }}</div>
-    <small>All known MAC identities</small>
-  </a>
-  <a class="ng-compact-stat" href="{{ url_for('trusted_page') }}">
-    <span>Trusted</span>
-    <div><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('check') }}</div>
-    <small>Verified and stored approvals</small>
-  </a>
-  <a class="ng-compact-stat ng-compact-stat--attention" href="{{ url_for('unknown_page') }}">
-    <span>Needs review</span>
-    <div><strong data-stat="unknown_count">{{ unknown_count }}</strong>{{ icon('alert') }}</div>
-    <small>Unapproved MAC identities</small>
-  </a>
-</section>
-<section class="ng-compact-context" aria-label="Discovery status">
-  <span class="ng-compact-context__icon">{{ icon('router') }}</span>
-  <div class="ng-compact-context__main">
-    <strong id="monitor-state">{% if not router %}Select a network to begin{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong>
-    <span>Last scan: <time id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T', ' ') if last_scan else 'Not yet' }}</time>
-      {% if router %}<span class="ng-compact-context__separator">·</span> {{ 'OpenWrt AP + ARP' if router.mode == 'openwrt_ssh' else 'ARP discovery' }}{% endif %}
-    </span>
+<section class="ng-live-scene" aria-label="Real live scan console">
+  <div class="ng-live-scene__primary">
+    <div class="ng-live-scene__top">
+      <div><span class="ng-live-scene__eyebrow">{{ icon('scan') }} LIVE SCAN</span>
+        <h2 id="live-scan-title">Network discovery</h2>
+      </div>
+      <span class="ng-live-scene__state" id="live-scan-state" data-state="{{ 'unconfigured' if not router else 'error' if scan_state.last_error else 'running' if scan_state.running else 'complete' if last_scan else 'ready' }}">
+        {{ 'Set up network' if not router else 'Check connection' if scan_state.last_error else 'Scanning now' if scan_state.running else 'Last scan saved' if last_scan else 'Ready to scan' }}
+      </span>
+    </div>
+    <p id="live-scan-description" class="ng-live-scene__description" role="status" aria-live="polite">
+      {% if not router %}Choose an authorized network to begin a real scan.
+      {% elif scan_state.last_error %}The last scan failed. Check Network readiness before scanning again.
+      {% elif scan_state.running %}NetGuard is checking the actual network. Results appear after the scan finishes.
+      {% elif last_scan %}Showing the last saved scan. The display is still between scans.
+      {% else %}No scan results yet. Start the first scan on this network.{% endif %}
+    </p>
+    <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
+      <div class="ng-live-track__guide"><span id="live-track-fill"></span></div>
+      <div class="ng-live-track__step" data-scan-stage="adapter"><span class="ng-live-track__symbol">{{ icon('router') }}</span><strong>Adapter</strong><small>Validate network</small></div>
+      <div class="ng-live-track__step" data-scan-stage="discovery"><span class="ng-live-track__symbol">{{ icon('scan') }}</span><strong>ARP Scan</strong><small>Discover replies</small></div>
+      <div class="ng-live-track__step" data-scan-stage="saving"><span class="ng-live-track__symbol">{{ icon('database') }}</span><strong>Save</strong><small>SQLite evidence</small></div>
+      <div class="ng-live-track__step" data-scan-stage="complete"><span class="ng-live-track__symbol">{{ icon('check') }}</span><strong>Results</strong><small>View observations</small></div>
+    </div>
+    <div class="ng-live-scene__footer">
+      <div class="ng-live-scene__result">
+        <strong data-stat="observed_count">{{ latest_seen_count }}</strong>
+        <span>Observed MACs<br><small>in latest saved Scan</small></span>
+      </div>
+      <div class="ng-live-scene__buttons">
+        {% if router %}
+        <form action="{{ url_for('scan_action') }}" method="post" class="scan-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="ng-live-cta button button--primary" type="submit" data-scan-trigger aria-label="Run scan" title="Run a real ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
+        </form>
+        {% else %}
+        <a class="ng-live-cta button button--primary" href="{{ url_for('settings_page') }}">{{ icon('router') }} Add network</a>
+        {% endif %}
+        <a href="{{ url_for('devices_page') }}" class="ng-live-secondary">View devices {{ icon('arrow-right') }}</a>
+      </div>
+    </div>
+    <div class="ng-live-scan-meta">
+      <span><strong id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong></span>
+      <span>Last scan: <time id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else 'Not yet' }}</time></span>
+    </div>
+    <div id="scan-error" class="ng-error ng-compact-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
+    <a id="scan-error-action" href="{{ url_for('settings_page') }}#network-readiness" class="ng-compact-error-action" {% if not scan_state.last_error %}hidden{% endif %}>Check network readiness {{ icon('arrow-right') }}</a>
   </div>
-  <a href="{{ url_for('devices_page') }}" class="ng-outline-action">Latest devices {{ icon('arrow-right') }}</a>
+  <div class="ng-live-scene__side">
+    <div class="ng-live-side__header"><span>NETWORK AT A GLANCE</span><span>{{ icon('shield') }}</span></div>
+    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Unknown · Need review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
+    <div class="ng-live-side__counts">
+      <a href="{{ url_for('trusted_page') }}"><span>{{ icon('check') }} Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong></a>
+      <a href="{{ url_for('devices_page', scope='all') }}"><span>{{ icon('devices') }} Saved devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong></a>
+    </div>
+    <div class="ng-live-side__note">{{ icon('info') }} ARP responds to Scan; it cannot prove current Wi-Fi association.</div>
+  </div>
 </section>
-<div id="scan-error" class="ng-error ng-compact-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
-<a id="scan-error-action" class="ng-compact-error-action" href="{{ url_for('settings_page') }}" {% if not scan_state.last_error %}hidden{% endif %}>Check network readiness {{ icon('arrow-right') }}</a>
-<div class="ng-compact-workspace">
+
+<div class="ng-compact-workspace ng-live-workspace">
   <section class="ng-surface ng-compact-panel" aria-label="Recent real devices">
     <header class="ng-compact-panel__head">
-      <div><h2>Recent devices</h2><p>Latest observed identities</p></div>
+      <div><h2>Recent devices</h2><p>Observed MAC identities from actual scans</p></div>
       <a href="{{ url_for('devices_page', scope='all') }}">View all devices {{ icon('arrow-right') }}</a>
     </header>
     <div id="live-rows" data-live-view="preview" class="ng-mini-list ng-compact-panel__body">
@@ -55,7 +80,7 @@
   </section>
   <section class="ng-surface ng-compact-panel" aria-label="Recent real alerts">
     <header class="ng-compact-panel__head">
-      <div><h2>Recent alerts</h2><p>Discoveries and trust changes</p></div>
+      <div><h2>Recent alerts</h2><p>New Unknown MACs and trust changes</p></div>
       <a href="{{ url_for('alerts_page') }}">All alerts {{ icon('arrow-right') }}</a>
     </header>
     <div id="dashboard-events" class="ng-event-preview ng-compact-panel__body">
@@ -63,31 +88,31 @@
     </div>
   </section>
 </div>
-<div class="ng-compact-secondary">
-  <section class="ng-surface ng-compact-panel" aria-label="Saved scan audit">
+
+<div class="ng-compact-secondary ng-live-secondary-row">
+  <section class="ng-surface ng-compact-panel" aria-label="Actual scan activity over the last seven days">
     <header class="ng-compact-panel__head">
-      <div><h2>Latest scans</h2><p>Real saved scan history</p></div>
-      <a href="{{ url_for('history_page') }}">Full history {{ icon('arrow-right') }}</a>
+      <div><h2>7-day scan activity</h2><p>Real counts from the most recent 60 saved scans</p></div>
+      <a href="{{ url_for('history_page') }}">Scan history {{ icon('arrow-right') }}</a>
+    </header>
+    <div class="ng-scan-bars" id="ng-scan-bars">
+      {% for day in activity %}
+      <div class="ng-scan-bars__day" title="{{ day.date }} · {{ day.count }} saved scans" data-day="{{ day.date }}">
+        <strong>{{ day.count }}</strong>
+        <span class="ng-scan-bars__column"><i style="height: {{ (100 * day.count / day.max)|round(0, 'floor') }}%"></i></span>
+        <small>{{ day.label }}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="ng-surface ng-compact-panel" aria-label="Recent saved scan audit">
+    <header class="ng-compact-panel__head">
+      <div><h2>Latest scans</h2><p>Saved locally, no simulated events</p></div>
+      <a href="{{ url_for('lab_page') }}">Open Real network lab {{ icon('arrow-right') }}</a>
     </header>
     <div class="ng-ops-activity-list ng-compact-scans" id="dashboard-scans">
       {% include 'partials/recent_scans.html' %}
     </div>
   </section>
-  <section class="ng-surface ng-compact-panel ng-compact-network" aria-label="Active network details">
-    <header class="ng-compact-panel__head">
-      <div><h2>Network details</h2><p>{{ router.name if router else 'Choose an authorized profile' }}</p></div>
-      <a href="{{ url_for('settings_page') }}">Edit network {{ icon('arrow-right') }}</a>
-    </header>
-    <dl class="ng-compact-facts">
-      <div><dt>Gateway</dt><dd class="mono">{{ router.gateway if router else '—' }}</dd></div>
-      <div><dt>Network CIDR</dt><dd class="mono">{{ router.network if router else '—' }}</dd></div>
-      <div><dt>Discovery source</dt><dd>{{ 'OpenWrt AP + ARP' if router and router.mode == 'openwrt_ssh' else 'Local ARP' if router else 'Not configured' }}</dd></div>
-      {% if router and router.mode == 'openwrt_ssh' %}
-      <div><dt>Router-confirmed now</dt><dd><strong data-stat="router_confirmed_count">{{ router_confirmed_count }}</strong> AP clients</dd></div>
-      {% endif %}
-    </dl>
-    <a href="{{ url_for('lab_page') }}" class="ng-compact-lab-link">Open real network lab {{ icon('arrow-right') }}</a>
-  </section>
 </div>
-<p class="ng-compact-disclaimer">{{ icon('info') }} ARP reports devices that responded to a scan; it cannot prove current Wi-Fi association or disconnection. <a href="{{ url_for('wifi_page') }}">About Live Wi-Fi</a></p>
 {% endblock %}
