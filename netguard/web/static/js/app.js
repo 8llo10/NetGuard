@@ -31,6 +31,8 @@
   const search = document.querySelector("[data-table-search]");
   const filterTable = document.querySelector("[data-filter-table]");
   const noMatch = document.querySelector("[data-no-matches]");
+  const clearSearch = document.querySelector("[data-clear-search]");
+  const searchFeedback = document.querySelector("[data-matches-count]");
   const applyFilter = () => {
     if (!search || !filterTable) return;
     const term = search.value.trim().toLocaleLowerCase();
@@ -56,8 +58,86 @@
       if (match) found++;
     });
     if (noMatch) noMatch.hidden = found !== 0 || !term;
+    if (clearSearch) clearSearch.hidden = !term;
+    if (searchFeedback) searchFeedback.textContent = term
+      ? found + (found === 1 ? " matching device" : " matching devices")
+      : "";
   };
   search?.addEventListener("input", applyFilter);
+  clearSearch?.addEventListener("click", () => {
+    if (!search) return;
+    search.value = "";
+    applyFilter();
+    search.focus();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!search || event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest("input, textarea, select, [contenteditable]")) return;
+    if (document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    search.focus();
+  });
+
+  // Device review and editable details live OUTSIDE the inventory table while
+  // open. Native dialog restores focus and prevents giant, overlapping rows.
+  // The original <details> remains usable as the no-JavaScript fallback.
+  if (filterTable && typeof HTMLDialogElement !== "undefined"
+      && typeof HTMLDialogElement.prototype.showModal === "function") {
+    const dialog = document.createElement("dialog");
+    dialog.className = "ng-device-dialog";
+    dialog.setAttribute("aria-labelledby", "ng-device-dialog-title");
+    dialog.innerHTML = [
+      '<div class="ng-device-dialog__head">',
+      '<div><h2 id="ng-device-dialog-title">Device details</h2>',
+      '<p class="ng-device-dialog__identity"></p></div>',
+      '<button type="button" class="ng-device-dialog__close" aria-label="Close device panel" title="Close device panel">&times;</button>',
+      '</div><div class="ng-device-dialog__content"></div>',
+    ].join("");
+    document.body.append(dialog);
+    const title = dialog.querySelector("#ng-device-dialog-title");
+    const identity = dialog.querySelector(".ng-device-dialog__identity");
+    const content = dialog.querySelector(".ng-device-dialog__content");
+    let movedDetails = null;
+    let returnMarker = null;
+    let returnFocus = null;
+    dialog.querySelector(".ng-device-dialog__close").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      if (!movedDetails || !returnMarker) return;
+      movedDetails.open = false;
+      returnMarker.replaceWith(movedDetails);
+      movedDetails = null;
+      returnMarker = null;
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null;
+    });
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const summary = target.closest(
+        "details.ng-device-details > summary, details.review-details > summary");
+      if (!summary || !filterTable.contains(summary) || dialog.open) return;
+      event.preventDefault();
+      const details = summary.parentElement;
+      if (!details) return;
+      const row = details.closest("tr");
+      const deviceName = row?.querySelector(".ng-table-device-text strong")?.textContent?.trim() || "Device";
+      const mac = row?.querySelector(".ng-table-device-text .mono")?.textContent?.trim() || "";
+      returnFocus = summary;
+      returnMarker = document.createComment("restore NetGuard device panel here");
+      details.before(returnMarker);
+      movedDetails = details;
+      content.append(details);
+      details.open = true;
+      title.textContent = details.classList.contains("review-details") ? "Verify device" : "Device details";
+      identity.textContent = deviceName + (mac ? " · " + mac : "");
+      dialog.showModal();
+      dialog.querySelector(".ng-device-dialog__close").focus();
+    });
+  }
 
   // One-click adapter choice: copy observed CIDR and Windows adapter name.
   // Gateway is deliberately NOT guessed; ipconfig is the source of truth.
