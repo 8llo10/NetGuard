@@ -947,515 +947,503 @@ button, a, summary, input, select, textarea { -webkit-tap-highlight-color: trans
 }
 
 
+
 /* ==========================================================================
- * NETGUARD / COURTSIDE BENTO · 2026-11-16
- * Visual direction: user-provided dashboard reference.
- * Dark charcoal navigation, warm-paper workspace, fresh lime feature cards,
- * robust rounded Bento panels and genuine local network readings.
- * This section is the canonical final layer; no extra CSS file is needed.
- * ========================================================================== */
+   NETGUARD · COMPACT OPERATOR UI
+   Unified charcoal, cream, olive and lime. Information first, motion second.
+   Deliberately replaces the oversized legacy Bento overrides.
+   ========================================================================== */
 :root {
-  --ng-charcoal: #202522;
-  --ng-deep-olive: #354a37;
-  --ng-lime: #c4d878;
-  --ng-lime-hover: #d1e48b;
-  --ng-lime-soft: #e7edc7;
-  --ng-warm-paper: #e9e5d9;
-  --ng-bento-radius: 30px;
+  --ng-charcoal:#202522;
+  --ng-olive:#354a37;
+  --ng-lime:#c4d878;
+  --ng-paper:#e9e5d9;
+  --ng-hairline:#d9ddce;
+  --ng-compact-radius:16px;
+  --ng-compact-gap:12px;
+  --ng-speed:160ms;
 }
-body { background: var(--ng-deep-olive); }
+body { background:var(--ng-olive); }
 .app-shell {
-  min-height: calc(100vh - 28px);
-  margin: 14px;
-  border-radius: 39px;
-  background: var(--ng-charcoal);
-  overflow: clip;
-  align-items: stretch;
+  margin:10px;
+  min-height:calc(100vh - 20px);
+  border-radius:24px;
+  overflow:clip;
+  background:var(--ng-charcoal);
 }
 .sidebar {
-  width: 250px;
-  flex: 0 0 250px;
-  height: calc(100vh - 28px);
-  top: 14px;
-  padding: 34px 21px 22px;
-  background: var(--ng-charcoal);
-  border: 0;
-  border-radius: 35px 0 0 35px;
-  box-shadow: none;
-  color: #f3f4eb;
-  z-index: 35;
+  flex:0 0 212px;
+  width:212px;
+  height:calc(100vh - 20px);
+  top:10px;
+  padding:22px 12px 15px;
+  border:0;
+  border-radius:22px 0 0 22px;
+  background:var(--ng-charcoal);
+  color:#f9fbef;
+  box-shadow:none;
 }
-.brand { padding: 0 5px 46px; gap: 11px; }
+.brand { padding:0 9px 24px; gap:10px; }
 .brand-logo {
-  width: 43px; height: 43px;
-  border-radius: 50%;
-  color: #18221a;
-  background: radial-gradient(circle at 33% 29%,#f8ff91 0%,#dbe84a 26%,#a5b82b 66%,#789327 100%);
-  box-shadow: inset -4px -5px 8px rgba(22,40,18,.24), 0 0 0 1px rgba(221,248,91,.3);
+  width:37px; height:37px;
+  color:#1c2a1d;
+  border-radius:12px;
+  background:var(--ng-lime);
+  box-shadow:none;
 }
-.brand-logo .icon { width: 24px; height: 24px; stroke-width: 2.1; }
-.brand-copy strong { font-size: 24px; letter-spacing: -1.5px; color: #fbfbf0; font-weight: 830; }
-.brand-period { color: var(--ng-lime); }
-.brand-copy small { color: #aeb9a6; font-size: 9px; letter-spacing: 1.25px; font-weight: 780; }
-.nav-label, .nav-label--second {
-  color: #8d9c89; font-size: 10px; letter-spacing: 1.6px;
-  font-weight: 720; margin: 6px 13px 14px;
+.brand-logo .icon { width:20px;height:20px; }
+.brand-copy strong {
+  font-size:19px;letter-spacing:-.8px;
+  color:#fbfcf1;
 }
-.nav-label--second { margin-top: 34px; }
-.nav-list { gap: 5px; }
+.brand-period { color:var(--ng-lime); }
+.brand-copy small { color:#adbda5;font-size:9px;letter-spacing:1.1px; }
+.nav-label,.nav-label--second { color:#aebaa9;font-size:10px;letter-spacing:1px;margin:12px 12px 8px; }
+.nav-label--second { margin-top:17px; }
+.nav-list { gap:3px; }
 .nav-link {
-  position: relative;
-  color: #aab5aa;
-  background: transparent;
-  min-height: 49px;
-  border-radius: 13px;
-  font-size: 12.5px;
-  font-weight: 690;
-  letter-spacing: .12px;
-  padding: 12px 14px;
+  min-height:43px;
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:12px;
+  font-weight:610;
+  color:#bac7b5;
+  transition:background var(--ng-speed) ease,color var(--ng-speed) ease;
 }
-.nav-link .icon { color: #9fa99c; width: 18px; height: 18px; stroke-width: 1.9; }
-.nav-link:hover { background: #2e362e; color: #f3f8e8; }
-.nav-link:hover .icon { color: var(--ng-lime); }
-.nav-link.is-current, .nav-link.is-current:hover {
-  background: #30372e;
-  color: var(--ng-lime);
-  font-weight: 770;
+.nav-link .icon { width:18px;height:18px; color:inherit; }
+.nav-link:hover { color:#fff; background:#313a32; }
+.nav-link.is-current,.nav-link.is-current:hover {
+  background:#3b4839;
+  color:#e4f2a0;
+  font-weight:750;
 }
-.nav-link.is-current .icon { color: var(--ng-lime); }
-.nav-link.is-current::before {
-  content: ""; display: block; position: absolute;
-  left: -21px; top: 50%; transform: translateY(-50%);
-  width: 4px; height: 29px; border-radius: 0 4px 4px 0;
-  background: var(--ng-lime);
-}
-.sidebar-bottom { padding-top: 22px; border-top: 1px solid #3f493e; }
-.sidebar-local { color: #b5c4af; font-size: 11px; }
-.sidebar-local i { background: var(--ng-lime); box-shadow: 0 0 0 4px #46543b; }
-.user-card { color: #f8f9ef; border: 0; }
-.avatar {
-  border-radius: 15px;
-  color: #18251b;
-  background: var(--ng-lime);
-  font-weight: 780;
-}
-.user-info strong { color: #f3f4ed; font-size: 12px; }
-.user-info small { color: #a8b4a6; }
-.sidebar .icon-button { color: #e0e6d9; }
-.sidebar .icon-button:hover { background: #394239; color: var(--ng-lime); }
+.nav-link.is-current::before { display:none; }
+.nav-count { background:#536648;color:#f5f8d3; }
+.sidebar-bottom { border-color:#414c41;padding-top:13px; }
+.sidebar-local { color:#bac6b5; }
+.sidebar-local i { background:var(--ng-lime);box-shadow:0 0 0 3px #4c5d3e; }
+.user-info strong { color:#f5f7ed; }
+.user-info small { color:#b4c2b0; }
+.avatar { background:#d6e6ab;color:#1c301e; }
+.sidebar .icon-button { color:#e6e9df; }
+.sidebar .icon-button:hover { background:#3b493b;color:#fff; }
 .main {
-  background: var(--ng-canvas);
-  border-radius: 36px 36px 36px 36px;
-  min-width: 0;
-  overflow: clip;
+  background:var(--ng-canvas);
+  border-radius:23px;
+  min-width:0;
+  overflow:clip;
 }
 .topbar {
-  height: 78px;
-  min-height: 78px;
-  padding: 16px clamp(21px,2.1vw,38px) 8px;
-  background: var(--ng-canvas);
-  border: 0;
-  position: relative;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  min-height:64px;
+  height:auto;
+  background:var(--ng-canvas);
+  border-bottom:1px solid var(--ng-hairline);
+  padding:8px clamp(17px,2.3vw,29px);
+  position:relative;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
 }
-.topbar-product { font-size: 12px; color: var(--ng-text-secondary); }
-.topbar-product strong { font-weight: 780; color: #1c261d; }
-.topbar-product span { color: #8a9985; }
+.topbar-product { color:#485647;font-size:12px; }
+.topbar-product strong { color:#172219; }
 .topbar-network {
-  min-height: 44px; border-radius: 999px;
-  background: #fdfcf4; border: 1px solid #d5d9c9;
-  color: #27362b; font-size: 12px;
-  padding: 11px 16px; box-shadow: 0 1px 2px #2937270a;
+  min-height:40px;
+  padding:9px 12px;
+  background:#fffcf5;
+  border:1px solid #cfd6c6;
+  color:#243a27;
+  border-radius:10px;
 }
-.topbar-network:hover { background: #fff; border-color: #a8b78e; }
-.topbar-network .icon { color: #385c36; }
+.topbar-network:hover { background:#f4f8e9; border-color:#b8c8a5; }
 .live-badge {
-  color: #294e32;
-  background: #e0ebc7;
-  border: 1px solid #c7d9a3;
-  min-height: 42px;
-  border-radius: 999px;
-  font-size: 11px;
+  min-height:39px;
+  background:#e5eccf;
+  border:1px solid #cedeb0;
+  color:#294c2e;
+  padding:7px 10px;
+  font-size:11px;
 }
-.live-badge__dot { background: #4b8a53; box-shadow: 0 0 0 4px #c6dda9; }
-.live-badge--stale { color: var(--ng-warning); background: var(--ng-warning-bg); border-color: #d9cba6; }
-.topbar .button--primary {
-  color: #172117; background: var(--ng-lime);
-  border: 1px solid #aebf65;
-  border-radius: 999px;
-  box-shadow: none;
-  font-weight: 800;
-}
-.topbar .button--primary:hover { color: #172117; background: var(--ng-lime-hover); border-color: #aabb6c; }
-.page-wrap {
-  max-width: 1770px;
-  padding: 12px clamp(20px,2.1vw,38px) 40px;
-}
-:where(.button--primary) {
-  background: var(--ng-accent);
-  border-color: var(--ng-accent);
-}
-:where(.button--primary:hover) { background: var(--ng-accent-hover); border-color: var(--ng-accent-hover); }
-.ng-page-top h1, .ng-wifi-head h1 { font-weight: 830; letter-spacing: -1.5px; }
-.ng-kicker, .ng-ops-section-tag, .ng-bento-overline {
-  color: #53644c;
-  font-size: 10px;
-  font-weight: 790;
-  letter-spacing: 1.1px;
-}
-.ng-surface, .ng-wifi-surface, .ng-card, .ng-inventory-intro,
-.ng-lab-launchpad, .ng-desktop-alert-settings {
-  border: 1px solid #deded1;
-  background: #fffdf6;
-  border-radius: 25px;
-  box-shadow: none;
-}
-.ng-surface-head { padding: 25px 26px 16px; }
-.ng-surface-head h2 { font-size: 19px; font-weight: 820; letter-spacing: -.7px; }
-.ng-surface-head p { font-size: 12px; }
-.ng-outline-action, .button, .ng-export-link, .ng-ops-settings-link {
-  border-radius: 13px;
-  transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
-}
-.button--primary, .ng-onboarding-actions button {
-  background: var(--ng-accent);
-  border-color: var(--ng-accent);
-  color: #fff;
-}
-.ng-onboarding-actions button:hover { background: var(--ng-accent-hover); color: white; }
-.ng-outline-action { color: #2b422e; }
-.ng-outline-action:hover { color: #243b28; background: #e7edc7; border-color: #bdd097; }
-.ng-tabbar a.is-active { color: #203321; background: #dce8b7; }
-.ng-tabbar a:hover { color: #203321; background: #eaf0d4; }
-.ng-search--new { background: #f3f4ea; border-color: #d1d7c6; }
-.ng-device-help-strip, .ng-table-foot { background: #f1f1e9; border-color: #e0e1d4; }
-.ng-table thead { background: #f1f3e9; }
-.ng-table tbody tr:hover { background: #f6f8ed; }
-.ng-table th, .ng-table td { border-color: #e5e5d9; }
-.ng-inventory-intro {
-  background: #dfe9b6;
-  border-color: #cadb9d;
-}
-.ng-inventory-intro__icon, .ng-device-mark, .ng-network-symbol { background: #e6ebd5; color: #2c4b32; }
-.ng-inventory-intro__stats strong { color: #213a22; }
-.ng-presence--router-associated { color: #266943; }
-.ng-presence--seen-in-scan { color: #355f4a; }
-.ng-alert-summary {
-  background: #272e27; border-color: #272e27; color: #f7f7ed;
-}
-.ng-alert-summary__lead strong { color: #fbfcf4; }
-.ng-alert-summary__lead span { color: #d2dbc9; }
-.ng-alert-summary__icon { background: #404e3a; color: #cddc8d; }
-.ng-alert-summary>a { border-color: #8a9c78; background: #c4d878; color: #1c2a1e; }
-.ng-alert-summary>a:hover { color: #1c2a1e; background: #d4e494; }
-.ng-desktop-alert-settings { background: #f7f8ed; }
-.ng-event-filters button.is-active { background: #e4edc9; color: #283c2b; }
-.ng-event-source-chip { background: #e3ecc7; color: #264729 !important; border-color: #bccd92; }
-.ng-device-details>summary { color: #24482a; }
-.ng-lab-launchpad__top h2, .ng-lab-header h2 { color: #1e2b20; }
-.ng-network-setup .ng-card, .ng-network-edit>.settings-form { background: #fffdf6; }
-.ng-lab-session-steps a { border-radius: 17px; background: #f1f5e3; }
-.ng-lab-session-steps a:hover { background: #e8f0d2; }
-.ng-lab-number { background: #e0ebbd; color: #344d2f; }
-.ng-lab-banner { color: var(--ng-warning); }
-
-/* Login, rebuilt in the same independent NetGuard color world. */
-.ng-login .auth-brand-panel {
-  color: #fbfcf0; background: #232b24;
-  border: 0; border-radius: 29px;
-  position: relative; overflow: hidden;
-}
-.ng-login .auth-brand-panel::before {
-  content: ""; display: block; position: absolute;
-  width: 470px; height: 470px; right: -180px; top: 8%;
-  border-radius: 50%; border: 2px solid #8599544f;
-  box-shadow: 0 0 0 48px #c3d6740b, 0 0 0 104px #c3d67409;
-  pointer-events: none;
-}
-.ng-login .auth-brand, .ng-login .auth-brand-content h1,
-.ng-login .auth-brand-content h1 em, .ng-login .auth-brand-footer { color: #f8f9ec; }
-.ng-login .auth-brand-content h1 em { color: var(--ng-lime); }
-.ng-login .auth-brand-content p { color: #c7d2bf; }
-.ng-login .eyebrow--light { color: #c1d985; }
-.ng-login .auth-features span {
-  color: #f8fae8; background: #384536; border: 1px solid #63765b;
-}
-.ng-login .auth-brand-footer { color: #a8b99f; }
-.ng-login .auth-form-head h2 { color: #1b251c; }
-.ng-login .auth-form input { background: #fffdf9; border-color: #cbd1c1; }
+.live-badge__dot { background:#4c9350; }
+.live-badge--stale { background:var(--ng-warning-bg);color:var(--ng-warning); }
+.topbar .button--primary,
 .ng-login .auth-form .button--primary {
-  color: #18221b; background: var(--ng-lime);
-  border-color: #a6c464; font-size: 13px; font-weight: 780;
+  background:var(--ng-olive);
+  border-color:var(--ng-olive);
+  color:#fff;
 }
-.ng-login .auth-form .button--primary:hover { background: var(--ng-lime-hover); color: #18221b; }
+.topbar .button--primary:hover,
+.ng-login .auth-form .button--primary:hover {
+  background:#263b29;border-color:#263b29;color:#fff;
+}
+.page-wrap {
+  width:100%;
+  max-width:1500px;
+  padding:24px clamp(17px,2.3vw,29px) 39px;
+}
+.ng-page-top {
+  margin:0 0 16px;
+  gap:14px;
+}
+.ng-page-top h1,.ng-wifi-head h1 {
+  color:#1b281d;
+  font-size:clamp(25px,2.2vw,31px);
+  font-weight:770;
+  letter-spacing:-1px;
+}
+.ng-page-top p,.ng-wifi-head p { font-size:12.5px;color:#566054; }
+.ng-kicker { font-size:10px;color:#536751;letter-spacing:.9px; }
+.ng-count { padding:7px 11px;background:#fdfcf6;border-color:var(--ng-hairline);border-radius:10px;font-size:11px; }
+.ng-surface,.ng-card,.ng-network-setup .ng-card,.ng-inventory-surface,
+.ng-preflight,.ng-wifi-surface,.ng-lab-launchpad,.ng-live-monitor {
+  background:#fffdf7;
+  border:1px solid var(--ng-hairline);
+  border-radius:var(--ng-compact-radius);
+  box-shadow:none;
+}
+.ng-surface-head { padding:18px 20px 12px; }
+.ng-surface-head h2,.ng-preflight-head h2,
+.ng-lab-launchpad__top h2,.ng-alert-header h2 {
+  color:#26362a;font-size:16px;letter-spacing:-.25px;font-weight:730;
+}
+.ng-surface-head p,.ng-preflight-head p,.ng-alert-header p {
+  color:#586658;font-size:12px;
+}
+.button,.ng-outline-action,.ng-export-link,.ng-ops-settings-link {
+  min-height:40px;
+  padding:9px 12px;
+  border-radius:10px;
+  font-size:12px;
+  box-shadow:none;
+  transition:background var(--ng-speed) ease,color var(--ng-speed) ease,border-color var(--ng-speed) ease;
+}
+.button:hover,.ng-outline-action:hover,.ng-export-link:hover {
+  transform:none;box-shadow:none;
+}
+.button--primary,.ng-onboarding-actions button {
+  background:#385033;border-color:#385033;color:#fff;
+}
+.button--primary:hover,.ng-onboarding-actions button:hover {
+  background:#263b29;border-color:#263b29;color:#fff;transform:none;
+}
+.ng-outline-action { background:#fffdf7;color:#2a432d;border-color:#cbd5c1; }
+.ng-outline-action:hover { background:#ecf2db;color:#233c29;border-color:#bccca9; }
+.button--small { min-height:40px; }
+:where(.field label,.settings-form label,.ng-lab-form label) { font-size:12px; }
+:where(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  min-height:41px;border-radius:10px;font-size:12.5px;
+}
+:where(.ng-surface,.ng-card,.ng-compact-stat,.ng-compact-context) {
+  transition:border-color var(--ng-speed) ease,background-color var(--ng-speed) ease;
+}
+:where(.ng-surface,.ng-card,.ng-compact-stat):hover { box-shadow:none; }
+:where(a,button,summary,input,select,textarea):focus-visible {
+  outline:3px solid #527747;outline-offset:2px;
+}
 
-/* Bento composition based on the user-supplied visual reference. */
-.ng-bento-welcome {
-  display: flex; justify-content: space-between; align-items: flex-end;
-  gap: 24px; margin: 10px 0 24px;
+/* Overview: summary -> attention -> recent work -> audit. */
+.ng-compact-pagehead {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;
 }
-.ng-bento-welcome__intro { min-width: 0; }
-.ng-bento-welcome h1 {
-  margin: 7px 0 5px; color: #141b15;
-  font-size: clamp(32px, 3.35vw, 49px);
-  font-weight: 870; letter-spacing: -2.4px; line-height: 1.12;
+.ng-action-with-icon { display:inline-flex;align-items:center;gap:8px; }
+.ng-action-with-icon .icon { width:16px;height:16px; }
+.ng-compact-summary {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:var(--ng-compact-gap);
+  margin-bottom:12px;
 }
-.ng-bento-welcome h1>span { color: #789333; }
-.ng-bento-welcome p { font-size: 12px; color: #3f5140; margin: 0; line-height: 1.65; }
-.ng-bento-welcome__actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.ng-bento-header-pill {
-  display: flex; align-items: center; justify-content: center;
-  gap: 9px; padding: 11px 13px; min-height: 52px;
-  border: 1px solid #dcded1; border-radius: 16px;
-  background: #fffef9; color: #223323; transition: transform .18s, background .18s;
+.ng-compact-stat {
+  display:flex;flex-direction:column;justify-content:space-between;
+  gap:9px;min-width:0;padding:15px 17px;
+  background:#fffdf7;border:1px solid var(--ng-hairline);
+  border-radius:var(--ng-compact-radius);color:#233126;
 }
-.ng-bento-header-pill:hover { background: #f7faeb; transform: translateY(-2px); }
-.ng-bento-header-pill .icon { width: 18px; height: 18px; color: #354b33; }
-.ng-bento-header-pill strong { font-size: 21px; font-variant-numeric: tabular-nums; line-height: 1; }
-.ng-bento-header-pill span { font-size: 10px; font-weight: 700; max-width: 55px; line-height: 1.05; }
-.ng-bento-header-icon, .ng-bento-round-link {
-  width: 46px; height: 46px; flex: 0 0 46px;
-  display: grid; place-items: center; border: 1px solid #cbd1c1;
-  border-radius: 50%; color: #1e2b20; background: #fffdf6;
-  transition: transform .18s ease, background .18s ease;
+.ng-compact-stat:hover { background:#f6f9ed;border-color:#bfcdaa; }
+.ng-compact-stat>span { font-size:12px;font-weight:700;color:#4e5b4f; }
+.ng-compact-stat>div { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.ng-compact-stat strong { font-size:clamp(27px,2.5vw,34px);font-weight:780;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums; }
+.ng-compact-stat .icon { width:20px;height:20px;color:#698063; }
+.ng-compact-stat small { font-size:10.5px;color:#5d6a5a;line-height:1.5; }
+.ng-compact-stat--attention { background:#edf4d5;border-color:#d2e0b5; }
+.ng-compact-stat--attention:hover { background:#e5f0c5; }
+.ng-compact-context {
+  display:flex;align-items:center;gap:12px;
+  background:#e4ecd3;border:1px solid #d3ddc0;
+  padding:12px 15px;border-radius:13px;margin-bottom:12px;
 }
-.ng-bento-header-icon:hover, .ng-bento-round-link:hover { transform: translateY(-2px); background: #e7edcc; }
-.ng-bento-header-icon .icon, .ng-bento-round-link .icon { width: 20px; height: 20px; }
-.ng-bento-board {
-  display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
-  gap: 14px; align-items: stretch;
+.ng-compact-context__icon {
+  display:grid;place-items:center;background:#cddfb0;color:#315a36;
+  border-radius:11px;width:40px;height:40px;flex:0 0 40px;
 }
-.ng-bento-card {
-  border-radius: var(--ng-bento-radius); padding: 23px 25px;
-  overflow: hidden; min-width: 0; position: relative;
-  background: #fffef9; color: #1a241b; border: 1px solid #dadccf;
+.ng-compact-context__icon .icon { width:20px;height:20px; }
+.ng-compact-context__main { flex:1;min-width:0;display:flex;flex-direction:column;gap:2px; }
+.ng-compact-context__main strong { font-size:12.5px;color:#253a28; }
+.ng-compact-context__main span { font-size:11px;color:#4e6350;overflow-wrap:anywhere; }
+.ng-compact-context__separator { padding:0 5px; }
+.ng-compact-context>a { flex:0 0 auto;display:inline-flex;align-items:center;gap:6px; }
+.ng-compact-context>a .icon { width:14px;height:14px; }
+.ng-compact-error { padding:10px 12px;font-size:11.5px;margin-bottom:8px; }
+.ng-compact-error-action { display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#365237;margin-bottom:12px;text-decoration:underline; }
+.ng-compact-workspace,.ng-compact-secondary { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px;align-items:start; }
+.ng-compact-secondary { grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr); }
+.ng-compact-panel { min-width:0;overflow:hidden; }
+.ng-compact-panel__head {
+  display:flex;align-items:start;justify-content:space-between;
+  gap:12px;padding:16px 18px 10px;border-bottom:1px solid #eeefe5;
 }
-.ng-bento-card__topline { display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; font-size: 11px; letter-spacing: 1px; font-weight: 830; }
-.ng-bento-card__topline .icon { width: 20px; height: 20px; }
-.ng-bento-overline { display: block; margin-bottom: 5px; font-weight: 820; }
-.ng-bento-card__heading { display:flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.ng-bento-card__heading h2 { font-size: clamp(20px,1.65vw,27px); letter-spacing: -.9px; line-height: 1.2;
-  font-weight: 800; margin: 0; color: inherit; }
-.ng-bento-card__description { color: #5a6958; font-size: 12px; margin: 9px 0 12px; }
-.ng-bento-feature {
-  grid-column: span 5; grid-row: span 2; min-height: 512px;
-  display: flex; flex-direction: column; padding: 22px;
-  background: #222a23; color: #fbfff0; border: 1px solid #28372b;
+.ng-compact-panel__head h2 { font-size:16px;font-weight:750;letter-spacing:-.3px;color:#26352a;margin:0 0 3px; }
+.ng-compact-panel__head p { font-size:11.5px;color:#5c695b;margin:0; }
+.ng-compact-panel__head>a {
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  color:#315a35;font-size:11.5px;font-weight:700;min-height:30px;
 }
-.ng-bento-feature__top { display:flex; align-items:center; justify-content:space-between; gap:8px; position:relative; z-index:2; }
-.ng-bento-feature__brand { display:flex; align-items:center; gap:8px; font-size:11px;
-  font-weight:830; letter-spacing:.5px; }
-.ng-bento-feature__brand .icon { width:22px; height:22px; color:#c9da89; }
-.ng-bento-feature__brand span span { color:#d4e588; }
-.ng-bento-feature__chip { display:inline-flex; align-items:center; gap:7px; border-radius:999px;
-  border:1px solid #53654f; background:#334031; color:#e5edce;
-  padding:9px 11px; font-size:9px; font-weight:800; letter-spacing:.6px; white-space:nowrap; }
-.ng-bento-status-dot { width:7px; height:7px; border-radius:50%; background:#c4d878;
-  box-shadow:0 0 0 3px #586a3f; }
-.ng-bento-feature__visual { flex:1; min-height:175px; position:relative; display:grid; place-items:center; margin:-9px -6px -18px;
-  overflow:hidden; pointer-events:none; }
-.ng-bento-orbit { position:absolute; border:1px solid #687d5360; border-radius:50%; aspect-ratio:1;
-  top:50%; left:50%; transform:translate(-50%,-50%); }
-.ng-bento-orbit--inner { width:120px; background:radial-gradient(circle,#a7ba5640,transparent 70%); }
-.ng-bento-orbit--middle { width:242px; border-style:dashed; border-color:#b4cc7869; }
-.ng-bento-orbit--outer { width:375px; border-width:1px; border-color:#8d9e7461;
-  box-shadow:0 0 0 24px #c3d67608, 0 0 0 61px #c3d67606; }
-.ng-bento-visual-core { display:grid; place-items:center; width:75px; height:75px; position:relative; z-index:1;
-  color:#18221a; border-radius:24px; background:radial-gradient(circle at 30% 25%,#e4f29f,#afc65a);
-  box-shadow:0 12px 34px #101a14b5,0 0 0 10px #c2d88320; }
-.ng-bento-visual-core .icon { width:36px; height:36px; stroke-width:1.9; }
-.ng-bento-point { position:absolute; width:13px; height:13px; border-radius:50%; background:#c3d783;
-  box-shadow:0 0 0 6px #b9d07b24; }
-.ng-bento-point--one { transform:translate(-125px,-80px); }
-.ng-bento-point--two { transform:translate(144px,60px); }
-.ng-bento-point--three { transform:translate(-42px,122px); width:9px; height:9px; background:#f2f4db; }
-.ng-bento-visual-caption { position:absolute; bottom:15px; left:10px;
-  font-size:8px; font-weight:740; letter-spacing:1.4px; color:#9eae8f; }
-.ng-bento-feature__glass { position:relative; z-index:2; padding:18px 18px 15px;
-  background:linear-gradient(125deg,#66775b8a,#3b4a39af); border:1px solid #9aaa8570;
-  border-radius:24px; backdrop-filter:blur(13px); -webkit-backdrop-filter:blur(13px); }
-.ng-bento-feature__glass .ng-bento-overline { color:#d7e5bb; }
-.ng-bento-feature__number { display:flex; gap:14px; align-items:baseline; }
-.ng-bento-feature__number strong { font-size:clamp(58px,5.5vw,83px); line-height:1;
-  letter-spacing:-3px; font-weight:800; font-variant-numeric:tabular-nums; }
-.ng-bento-feature__number span { font-size:13px; font-weight:700; }
-.ng-bento-feature__metric p { color:#e6ecd8; font-size:11px; line-height:1.6; margin:8px 0 14px; }
-.ng-bento-feature__bottom { border-top:1px solid #e0e9d34f; padding-top:13px;
-  display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:12px; font-weight:710; }
-.ng-bento-feature__bottom a { width:37px; height:37px; display:grid; place-items:center;
-  border-radius:50%; background:#d3e294; color:#243324; }
-.ng-bento-feature__bottom .icon { width:17px; height:17px; }
-.ng-bento-feature .ng-error { margin-top:12px; font-size:11px; border-radius:9px; }
-.ng-bento-feature .ng-scan-recovery-link { margin-top:8px; }
-.ng-bento-network { grid-column:span 7; min-height:230px; }
-.ng-bento-network__hero { display:flex; align-items:center; gap:13px; margin:18px 0 13px;
-  background:#eef0e4; border-radius:17px; padding:11px 14px; }
-.ng-bento-network__icon { display:grid; place-items:center; width:43px; height:43px;
-  flex:0 0 43px; background:#d9e5bd; color:#2b4f31; border-radius:14px; }
-.ng-bento-network__icon .icon { width:23px; height:23px; }
-.ng-bento-network__hero>div:nth-child(2) { display:flex; flex-direction:column; min-width:0; flex:1; }
-.ng-bento-network__hero>div:nth-child(2) strong { font-size:16px; overflow-wrap:anywhere; line-height:1.2; }
-.ng-bento-network__hero>div:nth-child(2) span { font-size:11px; color:#687368; }
-.ng-bento-network__status { border:1px solid #c4cfac; border-radius:999px; padding:7px 9px;
-  font-size:9px; font-weight:800; letter-spacing:.5px; color:#3e6335; white-space:nowrap; }
-.ng-bento-network__facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
-.ng-bento-network__facts>div { min-width:0; display:flex; flex-direction:column; gap:6px; }
-.ng-bento-network__facts span { color:#77806c; letter-spacing:.5px; font-size:9px; font-weight:850; }
-.ng-bento-network__facts strong { overflow-wrap:anywhere; font-size:11px; font-weight:750; }
-.ng-bento-review, .ng-bento-approved { min-height:244px; display:flex; flex-direction:column; }
-.ng-bento-review { grid-column:span 4; background:#c4d47f; border-color:#b0c46c; color:#1c2919; }
-.ng-bento-review:hover { background:#d1df8f; }
-.ng-bento-review__center { display:flex; align-items:flex-end; justify-content:space-between;
-  gap:10px; margin:auto 0 12px; }
-.ng-bento-review__center span { font-size:clamp(19px,2.1vw,29px); font-weight:800;
-  line-height:1.07; letter-spacing:-.8px; }
-.ng-bento-review__center strong { font-size:clamp(59px,5.2vw,80px); font-weight:830;
-  letter-spacing:-4px; line-height:.94; font-variant-numeric:tabular-nums; }
-.ng-bento-review__footer { display:flex; align-items:center; gap:8px; padding-top:13px;
-  border-top:1px solid #61794460; font-size:10px; line-height:1.4; }
-.ng-bento-review__footer .icon { width:17px; height:17px; flex:0 0 17px; }
-.ng-bento-approved { grid-column:span 3; background:#fdfdf7; }
-.ng-bento-approved__emblem { display:grid; place-items:center; width:51px; height:51px;
-  background:#e5edcb; color:#3b633a; border-radius:50%; margin:14px 0 7px; }
-.ng-bento-approved__emblem .icon { width:28px; height:28px; }
-.ng-bento-approved__metric { display:flex; align-items:baseline; gap:13px; margin:auto 0 4px; }
-.ng-bento-approved__metric strong { font-size:clamp(52px,4.4vw,70px); line-height:1; letter-spacing:-3px; font-weight:830; }
-.ng-bento-approved__metric span { font-size:17px; font-weight:800; line-height:1.1; }
-.ng-bento-approved small { color:#4d5d4e; font-size:10px; line-height:1.4; }
-.ng-bento-recent { grid-column:span 5; }
-.ng-bento-activity { grid-column:span 4; background:#282e28; color:#f0f6e9; border-color:#282e28; }
-.ng-bento-scans { grid-column:span 3; background:#dee5c3; border-color:#ccd7a8; }
-.ng-bento-recent,.ng-bento-activity,.ng-bento-scans { min-height:345px; }
-.ng-bento-list { padding:0; max-height:372px; overflow-y:auto; scrollbar-color:#b7c99f transparent; }
-.ng-bento-list .ng-device-list-item { padding:13px 0; border-color:#e3e6d8; }
-.ng-bento-list .ng-device-mark { background:#e8edd8; border-radius:12px; }
-.ng-bento-list .ng-device-list-main strong { font-size:12px; }
-.ng-bento-list .ng-device-list-main small { font-size:10px; white-space:normal; word-break:break-all; }
-.ng-bento-list .ng-presence { font-size:10px; max-width:115px; }
-.ng-bento-activity .ng-bento-overline, .ng-bento-activity .ng-bento-card__description { color:#bdcda8; }
-.ng-bento-activity .ng-bento-card__heading h2 { color:#f3f8e8; }
-.ng-bento-activity .ng-bento-round-link { background:#414e3f; border-color:#63745c; color:#f7f8ec; }
-.ng-bento-activity .ng-bento-round-link:hover { background:#53674a; }
-.ng-bento-activity .ng-preview-event { border-color:#435143; }
-.ng-bento-activity .ng-preview-event-icon { background:#45543c; color:#d5e691; }
-.ng-bento-activity .ng-preview-event-copy strong { color:#fcfff3; }
-.ng-bento-activity .ng-preview-event-copy span, .ng-bento-activity .ng-preview-event-copy small { color:#c7d4bf; }
-.ng-bento-activity .ng-empty strong,.ng-bento-activity .ng-empty p { color:#dbe7d3; }
-.ng-bento-activity__foot { margin-top:12px; padding-top:11px; border-top:1px solid #536350;
-  display:flex; align-items:center; gap:7px; font-size:10px; color:#c6d5bb; }
-.ng-bento-activity__foot .icon { width:14px; height:14px; }
-.ng-bento-scans .ng-bento-overline { color:#546843; }
-.ng-bento-scans .ng-bento-round-link { background:#f4f7e8; border-color:#bdcba2; }
-.ng-bento-scans .ng-bento-card__description { color:#54634e; }
-.ng-bento-scans .ng-ops-activity-list { padding:0; max-height:275px; overflow-y:auto; }
-.ng-bento-scans .ng-ops-activity-row { gap:7px; flex-wrap:wrap; font-size:10px;
-  border-color:#bbc9a1; padding:10px 0; }
-.ng-bento-scans .ng-ops-activity-row time { margin-left:0; width:100%; padding-left:16px; }
-.ng-bento-scans .ng-ops-step-dot { flex:0 0 7px; }
-.ng-bento-shortcuts { grid-column:span 12; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-.ng-bento-shortcuts a {
-  display:flex; align-items:center; gap:13px; padding:16px 20px; border-radius:22px;
-  background:#f7f7ed; border:1px solid #d5d9ca; min-height:67px;
-  color:#253828; font-size:12px; font-weight:770;
-  transition:transform .19s ease, background .19s ease;
+.ng-compact-panel__head>a:hover { text-decoration:underline;text-underline-offset:3px; }
+.ng-compact-panel__head>a .icon { width:14px;height:14px; }
+.ng-compact-panel__body { min-height:95px;max-height:290px;overflow:auto;padding:0 16px; }
+.ng-compact-panel__body .ng-device-list-item { padding:11px 0;border-color:#ebecdf; }
+.ng-compact-panel__body .ng-device-list-main strong { font-size:12px; }
+.ng-compact-panel__body .ng-device-list-main small { font-size:10.5px; }
+.ng-compact-panel__body .ng-presence { font-size:10px; }
+.ng-compact-panel__body .ng-preview-event { padding:11px 0;border-color:#ebecdf; }
+.ng-compact-scans { min-height:90px;max-height:210px;overflow:auto;padding:0 17px 8px; }
+.ng-compact-scans .ng-ops-activity-row { font-size:11px;gap:10px;padding:10px 0;flex-wrap:wrap; }
+.ng-compact-scans .ng-ops-activity-row time { margin-left:auto; }
+.ng-compact-facts { margin:0;padding:5px 18px 12px; }
+.ng-compact-facts>div { display:flex;align-items:start;justify-content:space-between;gap:14px;border-bottom:1px solid #edf0e4;padding:9px 0;font-size:11.5px; }
+.ng-compact-facts>div:last-child { border:0; }
+.ng-compact-facts dt { color:#647264; }
+.ng-compact-facts dd { text-align:right;margin:0;font-weight:700;color:#283b29;overflow-wrap:anywhere; }
+.ng-compact-lab-link {
+  display:flex;gap:7px;align-items:center;justify-content:space-between;
+  margin:3px 18px 16px;padding:10px 12px;border-radius:10px;
+  background:#edf3db;color:#325437;font-size:12px;font-weight:700;
 }
-.ng-bento-shortcuts a:hover { transform:translateY(-2px); background:#e4eecb; }
-.ng-bento-shortcuts a span { flex:1; }
-.ng-bento-shortcuts a .icon { width:19px; height:19px; }
-.ng-bento-evidence-note { display:flex; gap:10px; align-items:flex-start;
-  margin:15px 0 0; padding:13px 17px; border-radius:17px; border:1px solid #d2d8bc;
-  background:#edf1de; color:#42543e; }
-.ng-bento-evidence-note>.icon { width:17px; height:17px; flex:0 0 17px; margin-top:2px; }
-.ng-bento-evidence-note p { margin:0; font-size:11px; line-height:1.6; }
-.ng-bento-evidence-note a { font-weight:760; text-decoration:underline; text-underline-offset:2px; }
-.ng-bento-evidence-note a .icon { width:12px; height:12px; }
-.ng-bento-welcome, .ng-bento-card, .ng-bento-shortcuts { min-width:0; }
+.ng-compact-lab-link:hover { background:#dfeac5; }
+.ng-compact-lab-link .icon { width:15px;height:15px; }
+.ng-compact-disclaimer {
+  display:flex;align-items:flex-start;gap:7px;padding:11px 13px;
+  background:#f5f5eb;border:1px solid #dedfd2;border-radius:11px;
+  margin:0;color:#5c685b;font-size:11.5px;line-height:1.55;
+}
+.ng-compact-disclaimer .icon { width:15px;height:15px;flex:0 0 15px;margin-top:2px; }
+.ng-compact-disclaimer a { color:#2c5231;text-decoration:underline; }
 
-/* Every non-dashboard screen inherits the same bold Bento surfaces. */
-.ng-page-top { margin-top:10px; margin-bottom:24px; }
-.ng-page-top h1, .ng-wifi-head h1 {
-  font-size:clamp(31px,3.2vw,44px); letter-spacing:-1.9px;
-  font-weight:850; color:#152017;
+/* Inventory: one toolbar, no redundant hero or callouts. */
+.ng-device-summary {
+  display:flex;align-items:center;flex-wrap:wrap;gap:15px;
+  padding:10px 15px;margin-bottom:12px;background:#e7efd7;
+  border:1px solid #d3dfbd;border-radius:12px;color:#365037;font-size:11.5px;
 }
-.ng-page-top p, .ng-wifi-head p { font-size:13px; color:#445347; }
-.ng-count { border-radius:999px; background:#fdfcf5; border-color:#ccd5be; color:#2c4330; }
-.ng-network-surface, .ng-alert-workspace, .ng-inventory-surface, .ng-live-monitor,
-.ng-preflight, .ng-wifi-surface, .ng-lab-launchpad { border-radius:27px; }
-.ng-alert-workspace .ng-event-row:hover { background:#f5f8ed; }
-.ng-ops-section-tag { color:#536b49; }
+.ng-device-summary>span { display:inline-flex;align-items:baseline;gap:5px; }
+.ng-device-summary strong { font-size:17px;line-height:1;font-weight:800; }
+.ng-device-summary__note { margin-left:auto;color:#50654e;font-size:11px; }
+.ng-device-controls--enhanced {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 15px;gap:12px;flex-wrap:wrap;
+}
+.ng-device-controls--enhanced .ng-tabbar { min-width:0;display:flex;flex-wrap:wrap;gap:5px; }
+.ng-tabbar a {
+  min-height:38px;border-radius:9px;
+  padding:8px 10px;font-size:11.5px;
+  color:#4e5e4e;transition:background var(--ng-speed) ease;
+}
+.ng-tabbar a.is-active { background:#e0edca;color:#234a2b;font-weight:730; }
+.ng-tabbar a:hover { background:#ebf1db;color:#234a2b; }
+.ng-device-controls--enhanced .ng-search--new {
+  flex:0 1 255px;min-width:200px;max-width:290px;
+  background:#fafbf5;border-color:#cbd5bf;border-radius:9px;
+  min-height:41px;
+}
+.ng-device-controls--enhanced .ng-search--new input { min-height:39px;font-size:12px; }
+.ng-context-help { padding:0 15px 10px;border-bottom:1px solid #e8ebdf; }
+.ng-context-help>summary {
+  display:inline-flex;align-items:center;gap:6px;
+  cursor:pointer;color:#506a51;font-size:11.5px;font-weight:700;
+  padding:7px 0;min-height:34px;
+}
+.ng-context-help>summary .icon { width:14px;height:14px; }
+.ng-context-help p { margin:2px 0 7px;max-width:800px;color:#576654;font-size:11.5px;line-height:1.6; }
+.ng-table { font-size:12px; }
+.ng-table thead { background:#f4f5ec; }
+.ng-table th {
+  padding:12px 14px;font-size:11px;
+  font-weight:720;color:#546152;border-bottom-color:#e6e8dc;
+}
+.ng-table td { padding:12px 14px;border-bottom-color:#e9ebde;vertical-align:middle; }
+.ng-table tbody tr:hover,.ng-table--devices tbody tr:hover { background:#f8faf1; }
+.ng-table-device-text strong { font-size:12px; }
+.ng-table-device-text small { font-size:10.5px; }
+.ng-device-mark { width:35px;height:35px;background:#ebefd9;color:#365938;border-radius:10px; }
+.ng-device-mark .icon { width:17px;height:17px; }
+.ng-device-details>summary { font-size:11.5px;font-weight:700;color:#315635;min-height:28px; }
+.ng-device-data { font-size:11px;gap:8px; }
+.ng-time { font-size:10.5px; }
+.ng-presence { font-size:11px; }
+.ng-review>summary { font-size:11.5px;min-height:37px; }
+.ng-approval-form { padding:14px;gap:10px;max-width:310px; }
+.ng-approval-form h3 { font-size:13px; }
+.ng-approval-form p { font-size:11.5px; }
+.ng-onboarding-tools { padding:11px; }
+.ng-onboarding-actions button { font-size:11px;min-height:38px; }
+.ng-live-paused { font-size:11px;padding:9px 13px; }
+.ng-table-foot { padding:11px 15px;background:#f8f9f1;font-size:11px; }
 
-/* Responsive: preserve all actions and meaningful network data. */
-@media (max-width:1360px) {
-  .ng-bento-welcome { flex-wrap:wrap; }
-  .ng-bento-welcome__actions { width:100%; }
-  .ng-bento-board { grid-template-columns:repeat(6,minmax(0,1fr)); }
-  .ng-bento-feature { grid-column:span 3; grid-row:span 2; }
-  .ng-bento-network { grid-column:span 3; }
-  .ng-bento-review { grid-column:span 3; }
-  .ng-bento-approved { grid-column:span 3; }
-  .ng-bento-recent,.ng-bento-activity,.ng-bento-scans { grid-column:span 3; }
-  .ng-bento-shortcuts { grid-column:span 6; }
-  .ng-bento-network__facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .ng-bento-network__hero { flex-wrap:wrap; }
+/* Alerts: review action first; OS notification settings remain optional. */
+.ng-alert-quick-action {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:14px;background:#e7efd8;border:1px solid #d2dfbd;border-radius:12px;
+  padding:11px 14px;margin-bottom:10px;color:#34503a;font-size:11.5px;
 }
-@media (max-width:980px) {
-  .app-shell { margin:9px; min-height:calc(100vh - 18px); border-radius:27px; }
-  .main { border-radius:27px; }
-  .sidebar { position:fixed; top:0; bottom:0; height:100vh;
-    border-radius:0 22px 22px 0; width:min(280px,80vw); flex-basis:min(280px,80vw); }
-  .app-shell.nav-open .sidebar { transform:translateX(0); }
-  .topbar { padding:12px 20px; }
-  .page-wrap { padding:15px 20px 35px; }
-  .ng-bento-feature { grid-row:span 1; grid-column:span 6; min-height:440px; }
-  .ng-bento-network { grid-column:span 6; }
-  .ng-bento-review, .ng-bento-approved { grid-column:span 3; }
-  .ng-bento-recent,.ng-bento-activity,.ng-bento-scans { grid-column:span 6; }
-  .ng-bento-list { max-height:280px; }
-  .ng-bento-network__facts { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ng-alert-quick-action>span { display:inline-flex;align-items:center;gap:8px; }
+.ng-alert-quick-action .icon { width:16px;height:16px; }
+.ng-alert-quick-action>a { display:inline-flex;align-items:center;gap:7px;flex:0 0 auto; }
+.ng-alert-notification-options {
+  border:1px solid #e0e4d5;border-radius:11px;
+  margin-bottom:12px;background:#fafbf3;
 }
-@media (max-width:660px) {
+.ng-alert-notification-options>summary {
+  display:flex;align-items:center;gap:8px;
+  cursor:pointer;padding:10px 13px;
+  color:#546453;font-size:11.5px;font-weight:710;
+}
+.ng-alert-notification-options>summary .icon { width:15px;height:15px; }
+.ng-alert-notification-options>.ng-desktop-alert-settings {
+  margin:0;border:0;border-top:1px solid #e2e7d8;border-radius:0;
+  box-shadow:none;padding:13px;
+}
+.ng-alert-notification-options:not([open])>.ng-desktop-alert-settings { display:none; }
+.ng-alert-header { padding:14px 17px 9px; }
+.ng-alert-workspace .ng-event-filters { margin:0 16px 7px; }
+.ng-event-filters button { min-height:37px;border-radius:9px;padding:7px 11px;font-size:11.5px; }
+.ng-event-filters button.is-active { background:#e4edcf;color:#315332; }
+.ng-event-row { padding:13px 17px; }
+.ng-event-info strong { font-size:12px; }
+.ng-event-info span,.ng-event-info small { font-size:11px; }
+.ng-event-source-chip { font-size:9px!important;padding:3px 6px; }
+.ng-alert-foot { padding:12px 16px;font-size:11px; }
+.ng-event-icon { background:#eef2e4;color:#345739; }
+
+/* Networks: readiness & selected profile first; advanced details tucked away. */
+.ng-live-monitor { margin-bottom:12px; }
+.ng-live-monitor-head { padding:14px 17px;gap:11px; }
+.ng-live-monitor h2 { font-size:15px; }
+.ng-live-monitor p { font-size:11.5px;line-height:1.5; }
+.ng-monitor-icon { width:36px;height:36px; }
+.ng-monitor-reality { padding:0 17px 13px; }
+.ng-preflight { margin-bottom:12px; }
+.ng-preflight-head { padding:14px 17px; }
+.ng-preflight-result { padding:10px 16px;font-size:11.5px; }
+.ng-preflight-checks { padding:8px 16px 14px;gap:8px; }
+.ng-preflight-check { padding:9px 11px; }
+.ng-network-row { padding:14px 16px; }
+.ng-network-top { gap:11px; }
+.ng-network-symbol { width:36px;height:36px; }
+.ng-network-info strong { font-size:13px; }
+.ng-network-info small { font-size:11px; }
+.ng-network-facts>summary,.ng-network-edit>summary {
+  display:inline-flex;align-items:center;gap:6px;
+  cursor:pointer;font-size:11.5px;font-weight:700;color:#385637;
+  padding:8px 0;min-height:35px;
+}
+.ng-network-facts>summary .icon,.ng-network-edit>summary .icon { width:14px;height:14px; }
+.ng-network-facts .ng-network-metrics { margin:7px 0 11px; }
+.ng-network-metrics>span { font-size:11px;padding:7px 9px; }
+.ng-danger-accordion { margin-top:14px; }
+.ng-danger-accordion>summary {
+  display:flex;align-items:center;gap:8px;padding:10px 12px;
+  border-radius:10px;border:1px solid #e2dad7;color:#7b4c46;
+  background:#f8f4f0;cursor:pointer;font-size:11.5px;font-weight:700;
+  width:max-content;max-width:100%;
+}
+.ng-danger-accordion>summary .icon { width:14px;height:14px; }
+.ng-danger-accordion .ng-danger-zone { margin-top:10px; }
+.ng-reset-options { padding:0 17px 14px; }
+.ng-reset-option>summary { font-size:11.5px; }
+.ng-add-section { margin-top:12px; }
+.ng-add-section .ng-surface-head { padding:15px 17px; }
+
+/* Additional pages share density, palette and predictable actions. */
+.ng-wifi-surface,.ng-lab-launchpad { border-radius:16px; }
+.ng-lab-launchpad__top { padding:14px 17px; }
+.ng-lab-session-steps a { min-height:58px;border-radius:11px;padding:10px 12px;background:#f2f5e8; }
+.ng-lab-session-steps a strong { font-size:11.5px; }
+.ng-lab-session-steps a small { font-size:10.5px; }
+.ng-lab-readiness { padding:12px 17px; }
+.ng-lab-launchpad__note { padding:10px 17px;font-size:11px; }
+.ng-wifi-status { padding:10px 13px;font-size:11.5px; }
+.ng-lab-evidence>div { border-radius:11px; }
+.ng-lab-row { padding:12px 17px; }
+.ng-lab-main>h3 { font-size:12.5px; }
+.ng-lab-main>p { font-size:11px; }
+.ng-lab-status { font-size:10px; }
+.ng-login .auth-brand-panel { background:#263327;color:#f5f9e8; }
+.ng-login .auth-brand,.ng-login .auth-brand-content h1,.ng-login .auth-brand-content h1 em,.ng-login .auth-brand-footer { color:#f5f9e8; }
+.ng-login .auth-brand-content p { color:#d1dec9; }
+.ng-login .auth-features span { color:#e7efd8;background:#415440;border-color:#597053; }
+
+/* Micro-interactions: affordances, not decoration. */
+.ng-compact-stat,
+.ng-compact-panel,
+.ng-device-summary,
+.ng-alert-quick-action,
+.ng-compact-context { animation:ng-appear 210ms ease-out both; }
+@keyframes ng-appear {
+  from { opacity:.75;transform:translateY(4px); }
+  to { opacity:1;transform:translateY(0); }
+}
+.ng-compact-stat:active,
+.ng-outline-action:active,.button:active { transform:scale(.995); }
+details>summary { transition:color var(--ng-speed) ease,background var(--ng-speed) ease; }
+details[open]>summary { color:#29502d; }
+.ng-compact-stat:focus-visible { outline-offset:2px; }
+
+/* Responsive, without losing actions or forcing overflow. */
+@media(max-width:1200px){
+  .ng-compact-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ng-compact-workspace,.ng-compact-secondary { grid-template-columns:minmax(0,1fr); }
+  .ng-compact-panel__body { max-height:260px; }
+}
+@media(max-width:980px){
   body { background:var(--ng-canvas); }
-  .app-shell { margin:0; min-height:100vh; border-radius:0; }
+  .app-shell { margin:0;min-height:100vh;border-radius:0;overflow:visible; }
   .main { border-radius:0; }
-  .topbar { height:auto; min-height:68px; padding:10px 13px; }
-  .page-wrap { padding:13px 13px 32px; }
-  .ng-bento-welcome { margin:6px 0 18px; gap:14px; }
-  .ng-bento-welcome h1 { font-size:35px; letter-spacing:-1.5px; }
-  .ng-bento-welcome__actions { flex-wrap:nowrap; overflow-x:auto; gap:7px; padding:2px 0 5px; }
-  .ng-bento-header-pill { min-width:128px; flex:0 0 auto; min-height:48px; padding:8px 11px; }
-  .ng-bento-header-icon { min-width:44px; }
-  .ng-bento-board { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
-  .ng-bento-card { border-radius:23px; padding:17px; }
-  .ng-bento-feature,.ng-bento-network,.ng-bento-recent,.ng-bento-activity,.ng-bento-scans { grid-column:span 2; }
-  .ng-bento-feature { min-height:440px; }
-  .ng-bento-review,.ng-bento-approved { grid-column:span 1; min-height:235px; }
-  .ng-bento-shortcuts { grid-column:span 2; grid-template-columns:1fr; gap:9px; }
-  .ng-bento-shortcuts a { min-height:58px; border-radius:17px; }
-  .ng-bento-network__facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .ng-bento-review__center { flex-direction:column; align-items:flex-start; }
-  .ng-bento-review__center strong { font-size:58px; }
-  .ng-bento-review__center span { font-size:19px; }
-  .ng-bento-approved__metric { flex-direction:column; gap:2px; }
-  .ng-bento-approved__metric strong { font-size:58px; }
-  .ng-bento-approved__metric span { font-size:16px; }
-  .ng-bento-approved__emblem { width:41px; height:41px; margin:10px 0; }
-  .ng-bento-approved__emblem .icon { width:21px; height:21px; }
-  .ng-bento-review__footer { font-size:9px; }
-  .ng-bento-feature__number strong { font-size:68px; }
-  .ng-bento-evidence-note { border-radius:15px; }
-  .ng-bento-card__heading h2 { font-size:23px; }
+  .sidebar {
+    position:fixed;top:0;bottom:0;height:100vh;
+    width:min(80vw,270px);flex-basis:min(80vw,270px);
+    border-radius:0 18px 18px 0;
+  }
+  .topbar { padding:9px 16px;min-height:64px; }
+  .page-wrap { padding:20px 16px 35px; }
+  .ng-device-controls--enhanced .ng-search--new { flex:1 1 100%;width:100%;max-width:none; }
+  .ng-device-controls--enhanced .ng-tabbar { flex:1 1 100%; }
 }
-@media (max-width:380px) {
-  .ng-bento-board { gap:9px; }
-  .ng-bento-card { padding:14px; }
-  .ng-bento-feature__chip { padding:7px 8px; font-size:8px; }
-  .ng-bento-feature__brand { font-size:10px; }
-  .ng-bento-review__center strong,.ng-bento-approved__metric strong { font-size:50px; }
-  .ng-bento-approved small { font-size:9px; }
-  .ng-bento-visual-caption { font-size:7px; }
+@media(max-width:620px){
+  .ng-page-top { align-items:flex-start;flex-direction:column; }
+  .ng-page-top h1 { font-size:27px; }
+  .ng-compact-summary { gap:9px; }
+  .ng-compact-stat { padding:12px; }
+  .ng-compact-stat strong { font-size:29px; }
+  .ng-compact-stat>span { font-size:11px; }
+  .ng-compact-stat small { font-size:10px; }
+  .ng-compact-context { flex-wrap:wrap; }
+  .ng-compact-context>a { width:100%;justify-content:center; }
+  .ng-compact-panel__head { flex-wrap:wrap; }
+  .ng-device-summary { gap:9px; }
+  .ng-device-summary__note { width:100%;margin:0; }
+  .ng-alert-quick-action { flex-direction:column;align-items:stretch; }
+  .ng-alert-quick-action>a { justify-content:center; }
+  .ng-table--devices tbody tr { border:1px solid #e4e8dc;border-radius:12px; }
 }
-@media (prefers-reduced-motion:reduce) {
-  .ng-bento-header-pill,.ng-bento-shortcuts a,.ng-bento-round-link { transition:none !important; transform:none !important; }
+@media(max-width:430px){
+  .topbar-network { width:44px;min-width:44px;max-width:44px;justify-content:center; }
+  .topbar-network span,.topbar-network .icon:last-child { display:none; }
+  .topbar .live-badge { max-width:112px; }
+  .topbar .scan-form .button { width:44px;min-width:44px; }
+  .ng-compact-facts>div { flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after { animation:none!important;transition:none!important;scroll-behavior:auto!important; }
+}
+@media(prefers-contrast:more){
+  :root { --ng-border:#859787;--ng-text-secondary:#324334;--ng-text-tertiary:#415541; }
 }
