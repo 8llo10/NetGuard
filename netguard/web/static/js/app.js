@@ -735,6 +735,7 @@
       const scanLabel = document.getElementById("last-scan-label");
       if (scanLabel) scanLabel.textContent = textForTime(data.latest_scan_time);
 
+      window.NetGuardUx?.updateLive(data);
       const current = data.last_scan?.id == null ? "" : String(data.last_scan.id);
       const revision = [
         selectedProfileId,
