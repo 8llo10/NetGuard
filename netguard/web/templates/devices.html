@@ -10,19 +10,12 @@
   <span class="ng-count" data-view-count="{{ view }}">{{ records|length }} devices</span>
 </div>
 
-<section class="ng-inventory-intro" aria-label="Inventory and trust policy">
-  <div class="ng-inventory-intro__heading">
-    <span class="ng-inventory-intro__icon">{{ icon('shield') }}</span>
-    <div><strong>One identity per MAC address</strong>
-      <span>Approval is saved. A returning trusted MAC stays Trusted when it appears in another scan.</span>
-    </div>
-  </div>
-  <div class="ng-inventory-intro__stats">
-    <a href="{{ url_for('devices_page', scope='all') }}"><strong data-stat="inventory_count">{{ devices|length }}</strong><span>Total saved</span></a>
-    <a href="{{ url_for('trusted_page') }}"><strong data-stat="trusted_count">{{ trusted_count }}</strong><span>Trusted</span></a>
-    <a href="{{ url_for('unknown_page') }}"><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Needs review</span></a>
-  </div>
-</section>
+<div class="ng-device-summary" aria-label="Inventory counts">
+  <span><strong data-stat="inventory_count">{{ devices|length }}</strong> Saved identities</span>
+  <span><strong data-stat="trusted_count">{{ trusted_count }}</strong> Trusted</span>
+  <span><strong data-stat="unknown_count">{{ unknown_count }}</strong> Need review</span>
+  <span class="ng-device-summary__note">One record per MAC · approvals persist after rescans</span>
+</div>
 
 <section class="ng-surface ng-surface--table ng-inventory-surface">
   <header class="ng-device-controls ng-device-controls--enhanced">
@@ -37,10 +30,10 @@
     </nav>
     <label class="ng-search ng-search--new">{{ icon('search') }}<span class="sr-only">Search by MAC, IP, name, owner or vendor</span><input type="search" data-table-search placeholder="Search MAC / IP / name" autocomplete="off" spellcheck="false" aria-label="Search devices by MAC, IP or name"></label>
   </header>
-  <div class="ng-device-help-strip">
-    <span>{{ icon('info') }} <strong>All saved</strong> includes both Trusted and Unknown. They are mutually exclusive groups, not duplicate records.</span>
-    <span>{{ icon('scan') }} ARP scans show responses, not verified online/offline state.</span>
-  </div>
+  <details class="ng-context-help">
+    <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
+    <p>All saved contains both Trusted and Unknown—never two copies of the same MAC. ARP records scan responses; it does not prove online/offline status. Review a device's Wi-Fi MAC before trusting it.</p>
+  </details>
   <div id="device-refresh-paused" class="ng-live-paused" role="status" hidden>
     {{ icon('info') }} Live rows are paused while Details or Review is open. Close the panel to load the newest scan and trust updates; unsaved form input will not be discarded.
   </div>
