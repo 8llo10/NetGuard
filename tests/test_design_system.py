@@ -71,6 +71,28 @@ class UnifiedDesignSystemTests(unittest.TestCase):
             self.assertIn(compact_rule, css)
         self.assertNotIn(".ng-bento-board {", css)
 
+    def test_device_review_uses_accessible_dialog_and_persistent_sort(self):
+        template = (TEMPLATES / "devices.html").read_text(encoding="utf-8")
+        partial = (TEMPLATES / "partials" / "device_rows.html").read_text(encoding="utf-8")
+        script = (ROOT / "netguard" / "web" / "static" / "js" / "app.js").read_text(
+            encoding="utf-8"
+        )
+        css = DESIGN.read_text(encoding="utf-8")
+        for key in ("data-clear-search", "data-matches-count", "aria-keyshortcuts",
+                    "data-device-sort"):
+            self.assertIn(key, template)
+        for key in ("data-device-ip", "data-device-name", "data-device-seen",
+                    "review-details", "ng-device-details", "ng-review-guide"):
+            self.assertIn(key, partial)
+        for key in ("dialog.showModal()", "dialog.addEventListener(\"close\"",
+                    "returnMarker.replaceWith(movedDetails)", "sortInventory()",
+                    "filterTable.contains(summary)", "data-clear-search"):
+            self.assertIn(key, script)
+        for key in (".ng-device-dialog {", ".ng-device-dialog::backdrop",
+                    ".ng-device-dialog__content", ".ng-device-sort {",
+                    "@media(prefers-reduced-motion:reduce)"):
+            self.assertIn(key, css)
+
     def test_canonical_stylesheet_serves_offline_and_login_includes_it(self):
         with tempfile.TemporaryDirectory() as temp:
             app = create_app({
