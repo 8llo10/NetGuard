@@ -7,51 +7,47 @@
   {% if report %}<span class="ng-count">{{ report.operator_passed }} / {{ report.checks|length }} operator passes</span>{% endif %}
 </div>
 
-<div class="ng-lab-banner">{{ icon('info') }}
-  <div><strong>No simulated evidence.</strong> The numbers below come from local SQLite scans. PASS/FAIL statuses are statements made by a signed-in operator after testing actual consenting devices. They are not automatically verified by NetGuard. Missing ARP replies do not prove disconnection.</div>
-</div>
-
-<section class="ng-lab-launchpad" aria-label="Network testing launchpad">
-  <header class="ng-lab-launchpad__top">
-    <div>
-      <span class="ng-kicker">BEFORE THE FIRST PHYSICAL SCAN</span>
-      <h2>Test-session launchpad</h2>
-      <p>Check the active adapter, then use two consenting phones. These checks do not run a scan or mark a result as PASS.</p>
+<section class="ng-lab-simple" aria-label="Three steps for the actual network test">
+  <header class="ng-lab-simple__heading"><h2>Test a real device in 3 steps</h2><p>No sample data. You record the result after testing on your own Wi-Fi.</p></header>
+  <div class="ng-lab-simple__grid">
+    <div class="ng-lab-simple__step">
+      <span class="ng-lab-simple__number">01</span>
+      <div><strong>Verify Wi-Fi & CIDR</strong>
+        <p>{% if preflight.configured %}<span id="preflight-result" data-ready="{{ 'yes' if preflight.ready_to_try_scan else 'no' }}">{{ preflight.message }}</span>{% else %}Connect an authorized network first.{% endif %}</p>
+        <div class="ng-lab-simple__actions"><a href="{{ url_for('settings_page') }}#network-readiness">Open Networks {{ icon('arrow-right') }}</a>
+          {% if preflight.configured %}<button type="button" id="preflight-refresh" class="ng-outline-action">Re-check adapter</button>{% endif %}
+        </div>
+      </div>
     </div>
-    <a href="{{ url_for('settings_page') }}" class="ng-outline-action">Network settings {{ icon('arrow-right') }}</a>
-  </header>
+    <div class="ng-lab-simple__step">
+      <span class="ng-lab-simple__number">02</span>
+      <div><strong>Scan & identify a phone</strong><p>Run Scan now. Compare actual IP and Wi-Fi MAC on two consenting devices.</p>
+      <a href="{{ url_for('devices_page') }}">Open Devices {{ icon('arrow-right') }}</a></div>
+    </div>
+    <div class="ng-lab-simple__step">
+      <span class="ng-lab-simple__number">03</span>
+      <div><strong>Confirm saved trust</strong><p>Review the MAC in Unknown, then confirm Trusted remains after another scan.</p>
+      <a href="{{ url_for('trusted_page') }}">Open Trusted {{ icon('arrow-right') }}</a></div>
+    </div>
+  </div>
   {% if preflight.configured %}
-  <div class="ng-lab-readiness">
-    <div class="ng-lab-readiness__title">
-      <span class="ng-lab-readiness__light {{ 'ng-lab-readiness__light--ready' if preflight.ready_to_try_scan }}"></span>
-      <strong>Local adapter readiness</strong>
-      <button type="button" id="preflight-refresh" class="ng-outline-action">Re-check adapter</button>
-    </div>
-    <p id="preflight-result" data-ready="{{ 'yes' if preflight.ready_to_try_scan else 'no' }}">{{ preflight.message }}</p>
-    <div id="preflight-checks" class="ng-lab-readiness__checks">
-      {% for check in preflight.checks %}
+  <details class="ng-lab-simple__checks"><summary>Network readiness details {{ icon('chevron-down') }}</summary>
+    <div id="preflight-checks">
+    {% for check in preflight.checks %}
       <div class="ng-preflight-check ng-preflight-check--{{ check.status }}">
         <span class="ng-preflight-mark" aria-hidden="true">{{ '✓' if check.status == 'passed' else '!' if check.status == 'failed' else '·' }}</span>
         <div><strong>{{ check.title }}</strong><p>{{ check.detail }}</p></div>
       </div>
-      {% endfor %}
+    {% endfor %}
     </div>
-    <small>Readiness checks settings only; they do not verify Npcap, Wi-Fi associations or real ARP responses.</small>
-  </div>
-  {% else %}
-  <div class="ng-lab-readiness ng-lab-readiness--missing">
-    <strong>No selected network profile</strong><p>Open Networks, add an authorized real network, and select its actual Wi-Fi adapter before scanning.</p>
-  </div>
+    <small>Readiness checks settings only; they do not verify Npcap or actual ARP responses.</small>
+  </details>
   {% endif %}
-  <nav class="ng-lab-session-steps" aria-label="Physical test shortcuts">
-    <a href="{{ url_for('settings_page') }}"><span>01</span><strong>Verify Wi-Fi & CIDR</strong><small>Actual gateway and adapter</small></a>
-    <a href="{{ url_for('devices_page') }}"><span>02</span><strong>Scan & identify a phone</strong><small>Match IP and Wi-Fi MAC</small></a>
-    <a href="{{ url_for('unknown_page') }}"><span>03</span><strong>Review unapproved</strong><small>Verify on the physical device</small></a>
-    <a href="{{ url_for('trusted_page') }}"><span>04</span><strong>Confirm saved trust</strong><small>Rescan; check no duplicate</small></a>
-    <a href="{{ url_for('alerts_page') }}"><span>05</span><strong>Verify first-seen alert</strong><small>Historical event stays recorded</small></a>
-    <a href="{{ url_for('history_page') }}"><span>06</span><strong>Export scan history</strong><small>Actual evidence only</small></a>
-  </nav>
-  <p class="ng-lab-launchpad__note">{{ icon('info') }} In ARP mode, a missing response does not prove that a phone disconnected. A trusted MAC stays trusted even when it is not observed in a later scan. If private MAC mode changes, the phone can appear as a new MAC and must be reverified.</p>
+  <details class="ng-lab-simple__guide">
+    <summary>{{ icon('info') }} How to interpret results {{ icon('chevron-down') }}</summary>
+    <p>ARP missing a phone does not prove disconnection. A Trusted MAC stays approved between scans. A changed Private MAC may appear as a new device.</p>
+    <p>Lab PASS is entered by the operator from physical evidence; NetGuard never automatically awards a PASS.</p>
+  </details>
 </section>
 
 {% if not report %}
@@ -61,12 +57,12 @@
     <a href="{{ url_for('settings_page') }}" class="button button--primary">Open Networks</a>
   </div></section>
 {% else %}
-  <section class="ng-lab-evidence" aria-label="Actual local database evidence">
-    <div><strong>{{ report.counts.scans }}</strong><span>Saved scans</span></div>
-    <div><strong>{{ report.counts.observed_identifiers }}</strong><span>Observed MAC identifiers</span></div>
-    <div><strong>{{ report.counts.new_mac_alerts }}</strong><span>First-seen MAC alerts</span></div>
-    <div><strong>{{ report.counts.review_records }}</strong><span>Saved MAC verifications</span></div>
-  </section>
+  <div class="ng-lab-quick-facts" aria-label="Actual local database evidence">
+    <span><strong>{{ report.counts.scans }}</strong> Saved scans</span>
+    <span><strong>{{ report.counts.observed_identifiers }}</strong> Observed MAC identifiers</span>
+    <span><strong>{{ report.counts.new_mac_alerts }}</strong> First-seen alerts</span>
+    <span><strong>{{ report.counts.review_records }}</strong> MAC verifications</span>
+  </div>
 
   <section class="ng-surface">
     <header class="ng-lab-header">
@@ -78,9 +74,18 @@
       </div>
     </header>
 
-    <div class="ng-lab-list">
+    <div class="ng-lab-picker" data-lab-wizard>
+      <label for="ng-lab-check-picker">Choose an acceptance test</label>
+      <select id="ng-lab-check-picker" data-lab-picker>
+        {% for item in report.checks %}
+        <option value="{{ loop.index0 }}" data-test-status="{{ item.status }}">{{ loop.index }} · {{ item.title }} · {{ item.status }}</option>
+        {% endfor %}
+      </select>
+      <span class="ng-lab-picker__position" data-lab-position>Test 1 of {{ report.checks|length }}</span>
+    </div>
+    <div class="ng-lab-list" data-lab-list>
       {% for item in report.checks %}
-      <article class="ng-lab-row">
+      <article class="ng-lab-row" data-lab-step="{{ loop.index0 }}" data-lab-status="{{ item.status }}">
         <span class="ng-lab-number">{{ item.key }}</span>
         <div class="ng-lab-main">
           <h3>{{ item.title }}</h3>
@@ -123,6 +128,10 @@
         <span class="ng-lab-status ng-lab-status--{{ item.status }}">{{ item.status|replace('_',' ') }}</span>
       </article>
       {% endfor %}
+    </div>
+    <div class="ng-lab-wizard-nav" data-lab-wizard>
+      <button type="button" class="ng-outline-action" data-lab-previous>{{ icon('arrow-right') }} Previous test</button>
+      <button type="button" class="button button--primary" data-lab-next>Next test {{ icon('arrow-right') }}</button>
     </div>
     <footer class="ng-lab-footer">
       <span>{% if report.all_operator_passed %}All tests marked PASS by the operator; supervisor approval and independent evidence review are still separate.{% else %}No final acceptance is claimed until real tests and independent evidence are reviewed.{% endif %}</span>
