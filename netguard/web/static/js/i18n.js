@@ -436,6 +436,18 @@
     "Instructions copied": "تم نسخ التعليمات",
     "Copy unavailable in this browser": "النسخ غير متاح في هذا المتصفح",
     "No new alerts": "لا توجد Alerts جديدة",
+    "NetGuard · new unknown MAC observed": "NetGuard · رُصد MAC جديد في Unknown",
+    "New Unknown MAC requires review.": "MAC جديد في Unknown يحتاج مراجعة.",
+    "Device trust change recorded.": "تم تسجيل تغيير حالة Trusted.",
+    "Review Unknown": "مراجعة Unknown",
+    "View Alerts": "عرض Alerts",
+    "Dismiss alert": "إغلاق التنبيه",
+    "Are you sure?": "هل أنت متأكد؟",
+    "Copied · send to device owner": "تم النسخ · أرسله لصاحب الجهاز",
+    "Unable to share · use Copy full guide": "تعذرت المشاركة · استخدم Copy full guide",
+    "Could not check local adapter status.": "تعذر فحص حالة Adapter المحلي.",
+    "Network check unavailable.": "فحص الشبكة غير متاح.",
+    "New network alert detected.": "تم رصد Alert جديد بالشبكة.",
     "Unknown device": "جهاز Unknown",
     "Run scan": "تشغيل Scan",
     "Last 24 hours": "آخر 24 ساعة"
@@ -463,6 +475,7 @@
   function lookupEnglish(value) {
     if (Object.prototype.hasOwnProperty.call(AR, value)) return AR[value];
     let m;
+    if ((m = /^(\d+) new Unknown MACs require review\.$/.exec(value))) return m[1] + " عناوين MAC جديدة في Unknown تحتاج مراجعة.";
     if ((m = /^(\d+) recent events$/.exec(value))) return m[1] + " أحداث حديثة";
     if ((m = /^(\d+) matching devices?$/.exec(value))) return m[1] + " أجهزة مطابقة";
     if ((m = /^(\d+) devices$/.exec(value))) return m[1] + " أجهزة";
