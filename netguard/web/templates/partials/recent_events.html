@@ -1,7 +1,7 @@
 {% from 'macros.html' import icon %}
 {% for event in recent_alerts %}
   <div class="ng-preview-event">
-    <div class="ng-preview-event-icon">{{ icon('alert') }}</div>
+    <div class="ng-preview-event-icon {{ 'ng-preview-event-icon--approved' if event.event_type == 'NEW_UNKNOWN_DEVICE' and event.currently_trusted else 'ng-preview-event-icon--unknown' if event.event_type == 'NEW_UNKNOWN_DEVICE' else 'ng-preview-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if event.event_type == 'NEW_UNKNOWN_DEVICE' and event.currently_trusted else 'device-unknown' if event.event_type == 'NEW_UNKNOWN_DEVICE' else 'trust-revoked') }}</div>
     <div class="ng-preview-event-copy">
       <strong>{{ 'First seen · now Trusted' if event.event_type == 'NEW_UNKNOWN_DEVICE' and event.currently_trusted else 'Unrecognized device' if event.event_type == 'NEW_UNKNOWN_DEVICE' else 'Trust revoked' }}</strong>
       <span>{{ event.name }}</span>
@@ -9,5 +9,5 @@
     </div>
   </div>
 {% else %}
-  <div class="ng-empty ng-empty--quiet">{{ icon('check') }}<strong>No alerts yet</strong><p>New device alerts will appear here.</p></div>
+  <div class="ng-empty ng-empty--quiet">{{ icon('empty-alerts') }}<strong>No alerts yet</strong><p>New device alerts will appear here.</p></div>
 {% endfor %}
