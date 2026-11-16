@@ -79,13 +79,13 @@ class WebIntegrationTests(unittest.TestCase):
     def test_all_seven_pages_render_from_real_db(self):
         self.login()
         for path, marker in [
-            ("/dashboard", b"Local monitoring workspace"),
+            ("/dashboard", b"Live scan evidence"),
             ("/devices", b"Latest scan"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
             ("/alerts", b"New identifiers"),
             ("/history", b"Scan history"),
-            ("/settings", b"Network settings"),
+            ("/settings", b"Set up and scan"),
         ]:
             with self.subTest(path=path):
                 r = self.client.get(path)
@@ -113,13 +113,13 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"NETWORK OPERATIONS", dashboard.data)
         self.assertIn(b"Recent devices", dashboard.data)
         self.assertIn(b"Recent alerts", dashboard.data)
-        for marker in (b"ng-compact-summary", b"ng-compact-stat",
-                       b"ng-compact-workspace", b"ng-compact-secondary",
-                       b"Network details", b"id=\"live-rows\"",
+        for marker in (b"ng-live-scene", b"ng-live-track",
+                       b"ng-live-scene__state", b"ng-scan-bars",
+                       b"7-day scan activity", b"id=\"live-rows\"",
                        b"id=\"dashboard-events\"", b"id=\"dashboard-scans\"",
                        b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
             self.assertIn(marker, dashboard.data)
-        self.assertIn(b"ARP reports devices", dashboard.data)
+        self.assertIn(b"ARP responds to Scan", dashboard.data)
         self.assertNotIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
         for marker in (b"Latest scan", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
@@ -618,7 +618,7 @@ class WebIntegrationTests(unittest.TestCase):
         with patch("netguard.web.routes.active_ipv4_adapters", return_value=local):
             lab = self.client.get("/lab")
         self.assertEqual(lab.status_code, 200)
-        self.assertIn(b"Test-session launchpad", lab.data)
+        self.assertIn(b"Test a real device in 3 steps", lab.data)
         self.assertIn(b"Local settings match this computer", lab.data)
         self.assertIn(b"data-ready=\"yes\"", lab.data)
         self.assertIn(b"Verify Wi-Fi & CIDR", lab.data)
