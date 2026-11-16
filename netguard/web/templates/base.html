@@ -65,7 +65,7 @@
         {% if active_router %}
         <form action="{{ url_for('scan_action') }}" method="post" class="scan-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button type="submit" class="button button--primary button--small" data-scan-trigger title="Run a new full ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
+          <button type="submit" class="button button--primary button--small" data-scan-trigger aria-label="Scan now" title="Run a new full ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
         </form>
         {% endif %}
       </div>
