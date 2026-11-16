@@ -79,7 +79,7 @@ class WebIntegrationTests(unittest.TestCase):
     def test_all_seven_pages_render_from_real_db(self):
         self.login()
         for path, marker in [
-            ("/dashboard", b"Network overview"),
+            ("/dashboard", b"Local monitoring workspace"),
             ("/devices", b"Latest scan"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
@@ -110,17 +110,17 @@ class WebIntegrationTests(unittest.TestCase):
         self.login()
         self.make_profile()
         dashboard = self.client.get("/dashboard")
-        self.assertIn(b"NETWORK DISCOVERY", dashboard.data)
+        self.assertIn(b"NETWORK OPERATIONS", dashboard.data)
         self.assertIn(b"Recent devices", dashboard.data)
         self.assertIn(b"Recent alerts", dashboard.data)
-        for marker in (b"ng-bento-board", b"ng-bento-feature",
-                       b"ng-bento-review", b"ng-bento-activity",
-                       b"ng-bento-scans", b"id=\"live-rows\"",
+        for marker in (b"ng-compact-summary", b"ng-compact-stat",
+                       b"ng-compact-workspace", b"ng-compact-secondary",
+                       b"Network details", b"id=\"live-rows\"",
                        b"id=\"dashboard-events\"", b"id=\"dashboard-scans\"",
                        b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
             self.assertIn(marker, dashboard.data)
-        self.assertIn(b"ARP does not confirm", dashboard.data)
-        self.assertIn(b"NETWORK DIAGRAM", dashboard.data)
+        self.assertIn(b"ARP reports devices", dashboard.data)
+        self.assertNotIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
         for marker in (b"Latest scan", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
             self.assertIn(marker, devices.data)
