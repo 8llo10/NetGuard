@@ -113,6 +113,14 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"NETWORK DISCOVERY", dashboard.data)
         self.assertIn(b"Recent devices", dashboard.data)
         self.assertIn(b"Recent alerts", dashboard.data)
+        for marker in (b"ng-bento-board", b"ng-bento-feature",
+                       b"ng-bento-review", b"ng-bento-activity",
+                       b"ng-bento-scans", b"id=\"live-rows\"",
+                       b"id=\"dashboard-events\"", b"id=\"dashboard-scans\"",
+                       b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
+            self.assertIn(marker, dashboard.data)
+        self.assertIn(b"ARP does not confirm", dashboard.data)
+        self.assertIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
         for marker in (b"Latest scan", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
             self.assertIn(marker, devices.data)
