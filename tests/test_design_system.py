@@ -147,6 +147,44 @@ class UnifiedDesignSystemTests(unittest.TestCase):
         for icon in ("notice-success", "notice-error", "notice-warning"):
             self.assertIn(icon, shell)
 
+    def test_real_scan_stage_visualization_and_guided_routes(self):
+        dashboard = (TEMPLATES / "dashboard.html").read_text(encoding="utf-8")
+        networks = (TEMPLATES / "settings.html").read_text(encoding="utf-8")
+        lab = (TEMPLATES / "lab.html").read_text(encoding="utf-8")
+        shell = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        ux = (ROOT / "netguard" / "web" / "static" / "js" / "ux-live.js").read_text(
+            encoding="utf-8"
+        )
+        service = (ROOT / "netguard" / "web" / "services.py").read_text(
+            encoding="utf-8"
+        )
+        css = DESIGN.read_text(encoding="utf-8")
+        self.assertIn('js/ux-live.js', shell)
+        for marker in ('ng-live-scene', 'id="live-scan-track"',
+                       'data-scan-stage="adapter"', 'data-scan-stage="discovery"',
+                       'data-scan-stage="saving"', 'id="ng-scan-bars"',
+                       'id="dashboard-scans"', 'id="monitor-state"'):
+            self.assertIn(marker, dashboard)
+        for marker in ('ng-setup-journey', 'id="network-readiness"',
+                       'ng-preflight-details', 'ng-monitor-accordion',
+                       'ng-setup-more', 'ng-danger-accordion'):
+            self.assertIn(marker, networks)
+        for marker in ('Test a real device in 3 steps', 'data-lab-step',
+                       'data-lab-wizard hidden', 'data-lab-picker',
+                       'data-lab-list', 'No simulated evidence.'):
+            self.assertIn(marker, lab)
+        for marker in ('window.NetGuardUx', 'updateLive', 'updateChart',
+                       '/api/scan-activity', 'data-lab-previous',
+                       'data-lab-next', 'data-scan-stage'):
+            self.assertIn(marker, ux)
+        for marker in ('"scan_phase": self._scan_phase',
+                       '"adapter"', '"discovery"', '"saving"', '"complete"',
+                       '"error"'):
+            self.assertIn(marker, service)
+        self.assertIn('ng-live-track[data-running="true"]', css)
+        self.assertIn('@media(prefers-reduced-motion:reduce)', css)
+        self.assertNotIn('data-fake-online', dashboard)
+
     def test_canonical_stylesheet_serves_offline_and_login_includes_it(self):
         with tempfile.TemporaryDirectory() as temp:
             app = create_app({
