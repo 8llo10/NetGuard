@@ -7,6 +7,13 @@
   const AR = Object.freeze({
     /* Shell and authentication — product / tool names remain English. */
     "Overview": "Dashboard",
+    "Dashboard": "Dashboard",
+    "Devices": "Devices",
+    "Alerts": "Alerts",
+    "Networks": "Networks",
+    "Trusted": "Trusted",
+    "Unknown": "Unknown",
+    "Scan now": "Scan now",
     "WORKSPACE": "مساحة العمل",
     "SYSTEM": "النظام",
     "NETWORK MONITOR": "NETWORK MONITOR",
