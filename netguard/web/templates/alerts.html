@@ -5,24 +5,24 @@
   <div><span class="ng-kicker">SECURITY REVIEW · AUDITABLE EVIDENCE</span><h1>Alerts</h1><p>New identifiers and trust changes, backed by stored evidence.</p></div>
   <span class="ng-count" data-alert-view-count>{{ alerts|length }} recent events</span>
 </div>
-<div class="ng-alert-summary">
-  <div class="ng-alert-summary__lead">
-    <span class="ng-alert-summary__icon">{{ icon('bell') }}</span>
-    <div><strong>Security review queue</strong><span>New devices require physical MAC verification. No event automatically grants trust.</span></div>
-  </div>
-  <a href="{{ url_for('unknown_page') }}">Review unknown devices {{ icon('arrow-right') }}</a>
+<div class="ng-alert-quick-action">
+  <span>{{ icon('shield') }} New unknown MACs require administrator verification before approval.</span>
+  <a href="{{ url_for('unknown_page') }}" class="ng-outline-action">Review unknown devices {{ icon('arrow-right') }}</a>
 </div>
-<section class="ng-desktop-alert-settings" aria-label="Optional notifications for this computer">
-  <div>
-    <strong>{{ icon('bell') }} Optional browser notifications</strong>
-    <p>Get an alert on this computer when NetGuard observes a <em>new unknown MAC</em>. Requires your permission and an open NetGuard browser tab. It does not notify the unknown phone or prove Wi-Fi association.</p>
-    <small id="desktop-alerts-state" role="status">Notifications are off until you opt in.</small>
-  </div>
-  <button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable on this computer</button>
-</section>
+<details class="ng-alert-notification-options">
+  <summary>{{ icon('bell') }} Browser notifications (optional) {{ icon('chevron-down') }}</summary>
+  <section class="ng-desktop-alert-settings" aria-label="Optional notifications for this computer">
+    <div>
+      <strong>Notifications on this computer only</strong>
+      <p>With permission and an open NetGuard tab, notify this browser of newly discovered unknown MAC identities. This does not notify the unknown phone or prove router association.</p>
+      <small id="desktop-alerts-state" role="status">Notifications are off until you opt in.</small>
+    </div>
+    <button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable notifications</button>
+  </section>
+</details>
 <section class="ng-surface ng-surface--events ng-alert-workspace">
   <header class="ng-alert-header">
-    <div><span class="ng-ops-section-tag">EVENT TIMELINE</span><h2>Network activity</h2><p>Based on recorded scan evidence and administrator actions, not guessed joins or departures.</p></div>
+    <div><h2>Network activity</h2><p>Saved first-seen events and trust changes. No inferred Wi-Fi join/leave timestamps.</p></div>
   </header>
   <div class="ng-event-filters" data-event-filters>
     <button type="button" data-event-filter="all" class="is-active" aria-pressed="true">All events</button>
@@ -51,6 +51,6 @@
     {% endfor %}
   </div>
   <p class="ng-no-results" data-no-events hidden>No events match this filter.</p>
-  <footer class="ng-alert-foot">{{ icon('info') }} To share iPhone/Android MAC verification steps, open the device under Unknown and use its Share guide buttons. NetGuard cannot silently message a phone without an installed agent or supported router integration.</footer>
+  <footer class="ng-alert-foot">{{ icon('info') }} Need to verify a new device? Open Unknown → Review to share owner instructions manually.</footer>
 </section>
 {% endblock %}
