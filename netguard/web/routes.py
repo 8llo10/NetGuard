@@ -639,6 +639,16 @@ def register_routes(app):
             recent_history=state["history"][:5],
         )
 
+    @app.get("/api/scan-activity")
+    @login_required
+    def api_scan_activity():
+        """Seven days of real saved scans, never fabricated live traffic."""
+        state = _overview(app)
+        return jsonify({
+            "days": _activity(state["history"]),
+            "profile_id": state["router"]["id"] if state["router"] else None,
+        })
+
     @app.get("/api/device-rows")
     @login_required
     def api_device_rows():
