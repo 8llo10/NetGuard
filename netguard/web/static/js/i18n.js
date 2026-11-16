@@ -450,7 +450,23 @@
     "New network alert detected.": "تم رصد Alert جديد بالشبكة.",
     "Unknown device": "جهاز Unknown",
     "Run scan": "تشغيل Scan",
-    "Last 24 hours": "آخر 24 ساعة"
+    "Last 24 hours": "آخر 24 ساعة",
+    "Add an authorized network profile first.": "أضف شبكة مصرحًا بفحصها أولًا.",
+    "Network addresses": "عناوين الشبكة",
+    "Configured network or gateway is not a valid IPv4 address.": "عنوان Network أو Gateway المحدد ليس IPv4 صالحًا.",
+    "Correct the IPv4 network and gateway.": "صحّح عناوين IPv4 وGateway.",
+    "Scan range": "نطاق Scan",
+    "For this MVP select one approved private IPv4 network up to 256 addresses.": "اختر شبكة IPv4 خاصة مصرحًا بها، بحد أقصى 256 عنوانًا.",
+    "Gateway configuration": "إعداد Gateway",
+    "Active network adapter": "Network Adapter النشط",
+    "Windows default gateway": "Windows Default Gateway",
+    "Several connected adapters match; select exactly one.": "يوجد أكثر من Adapter مطابق؛ اختر واحدًا فقط.",
+    "Npcap / real ARP responses": "Npcap / استجابات ARP الفعلية",
+    "Not checked by preflight. Run Scan now on the authorized network; Npcap, permissions, isolation and device responses must be verified in practice.": "لا يتحقق فحص الجاهزية من Npcap أو استجابات ARP. شغّل Scan now على الشبكة المصرح بها واختبر الصلاحيات والعزل والنتائج فعليًا.",
+    "Local settings match this computer. A real scan is still required.": "إعدادات الشبكة تطابق هذا الكمبيوتر، لكن يلزم إجراء Scan فعلي.",
+    "Fix the reported local network settings before scanning.": "أصلح مشاكل إعدادات الشبكة المعروضة قبل Scan.",
+    "Copied · send to device owner": "تم النسخ · أرسله لصاحب الجهاز",
+    "ARP scan": "ARP Scan"
   });
 
   const preserveSelectors = [
@@ -476,6 +492,10 @@
     if (Object.prototype.hasOwnProperty.call(AR, value)) return AR[value];
     let m;
     if ((m = /^(\d+) new Unknown MACs require review\.$/.exec(value))) return m[1] + " عناوين MAC جديدة في Unknown تحتاج مراجعة.";
+    if ((m = /^(\d+)(s|m|h|d) ago$/.exec(value))) {
+      const units = { s: "ثانية", m: "دقيقة", h: "ساعة", d: "يوم" };
+      return "قبل " + m[1] + " " + units[m[2]];
+    }
     if ((m = /^(\d+) recent events$/.exec(value))) return m[1] + " أحداث حديثة";
     if ((m = /^(\d+) matching devices?$/.exec(value))) return m[1] + " أجهزة مطابقة";
     if ((m = /^(\d+) devices$/.exec(value))) return m[1] + " أجهزة";
