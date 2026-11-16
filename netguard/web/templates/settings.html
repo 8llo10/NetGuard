@@ -10,7 +10,7 @@
   <div class="ng-live-monitor-head">
     <span class="ng-monitor-icon">{{ icon('scan') }}</span>
     <div><h2>Continuous network monitoring</h2>
-      <p>Automatic local network checks run approximately every {{ scan_state.monitor_interval_seconds or 10 }} seconds while the NetGuard server is running.{% if active_router and active_router.mode == 'openwrt_ssh' %} This network also reads OpenWrt hostapd associations and listens for router events over SSH.{% endif %} Closing the browser does not stop scanning; closing the server or sleeping the PC does.</p>
+      <p>Automatic scan every {{ scan_state.monitor_interval_seconds or 10 }} seconds while NetGuard runs. Closing the app or sleeping the computer stops scanning.</p>
     </div>
     <span class="ng-monitor-mode" id="monitor-settings-mode">
       {% if not profiles %}No network
@@ -25,7 +25,7 @@
     {% else %}
       Last successful scan: <strong id="monitor-last-success">None yet</strong>.
     {% endif %}
-    This is repeated discovery of responding LAN devices, not guaranteed Wi-Fi join/leave event tracking.
+    ARP detects scan responses, not exact Wi-Fi join or leave events.
   </p>
 </section>
 
@@ -74,7 +74,9 @@
         </form>
       {% endif %}
     </div>
-    <div class="ng-network-metrics">
+    <details class="ng-network-facts">
+      <summary>Connection details {{ icon('chevron-down') }}</summary>
+      <div class="ng-network-metrics">
       <span>Router / Gateway IP <strong class="mono">{{ profile.gateway }}</strong></span>
       <span>Host IPv4 <strong class="mono">{{ profile.host_ip or 'Adapter not connected' }}</strong></span>
       <span>Subnet Mask <strong class="mono">{{ profile.subnet_mask }}</strong></span>
@@ -82,7 +84,8 @@
       <span>Adapter <strong>{{ profile.host_adapter or profile.interface or 'Automatic / not connected' }}</strong></span>
       <span>Approval policy <strong>{{ 'Private MAC must be Off' if profile.trust_policy == 'OFF_ONLY' else 'Off or Fixed allowed' }}</strong></span>
       <span>Discovery source <strong>{{ 'OpenWrt hostapd over SSH' if profile.mode == 'openwrt_ssh' else 'ARP + imported snapshot' if profile.mode == 'snapshot' else 'ARP discovery' }}</strong></span>
-    </div>
+      </div>
+    </details>
     <details class="ng-network-edit">
       <summary>Edit connection {{ icon('chevron-down') }}</summary>
       <form action="{{ url_for('router_setting') }}" method="post" class="settings-form ng-simple-form">
@@ -202,6 +205,8 @@
   </div>
   {% if profiles %}</details>{% endif %}
 </section>
+<details class="ng-danger-accordion">
+  <summary>{{ icon('shield') }} Advanced: data management {{ icon('chevron-down') }}</summary>
 <section class="ng-surface ng-danger-zone" aria-label="Clear saved network data">
   <header class="ng-surface-head">
     <div><h2>Data management</h2><p>These actions permanently remove stored local network evidence. Neither action can be undone.</p></div>
@@ -237,4 +242,5 @@
     </details>
   </div>
 </section>
-{% endblock %}
+</details>
+{% endblock %>
