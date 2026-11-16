@@ -25,7 +25,7 @@
         </div>
       </div>
       <details class="ng-device-details">
-        <summary>Details {{ icon('chevron-down') }}</summary>
+        <summary>Device details {{ icon('chevron-down') }}</summary>
         <div class="ng-device-data">
           <span>Vendor</span><strong>{{ device.manufacturer or 'Unknown' }}</strong>
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
@@ -61,7 +61,7 @@
     <td data-label="Action">
       {% if device.trust_status == 'UNKNOWN' %}
       <details class="review-details ng-review">
-        <summary class="ng-outline-action">Review {{ icon('chevron-down') }}</summary>
+        <summary class="ng-outline-action">Verify device {{ icon('chevron-down') }}</summary>
         <form action="{{ url_for('approve') }}" method="post" class="review-form ng-approval-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <input type="hidden" name="mac" value="{{ device.mac }}">
@@ -70,6 +70,8 @@
           {% if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' %}
           <div class="ng-mac-warning">Possible private or virtual MAC. This cannot be determined definitively from its bits.</div>
           {% endif %}
+          <details class="ng-review-guide">
+            <summary>Need help checking the MAC address? {{ icon('chevron-down') }}</summary>
           <div class="ng-step-links">
             <a target="_blank" rel="noopener noreferrer" href="https://support.apple.com/en-us/102509">iPhone / iPad</a>
             <a target="_blank" rel="noopener noreferrer" href="https://support.google.com/android/answer/9654714?hl=en">Android</a>
@@ -84,6 +86,7 @@
             </div>
             <small>Share uses your device's share sheet when available; otherwise it copies steps for manual sending. No silent push or remote phone setting changes.</small>
           </div>
+          </details>
           <label class="ng-check-row"><input type="checkbox" name="confirmed_mac" value="yes" required><span>MAC in device Wi-Fi settings matches <code>{{ device.mac }}</code>.</span></label>
           <label class="ng-check-row"><input type="checkbox" name="confirmed_reconnected" value="yes" required><span>Device reconnected to this Wi-Fi after checking its address mode.</span></label>
           <label>Private / Random MAC setting
