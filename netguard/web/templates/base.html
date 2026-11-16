@@ -75,7 +75,7 @@
       {% if messages %}
       <div class="flash-area" role="status" aria-live="polite">
         {% for category, message in messages %}
-          <div class="flash flash--{{ category|e }}">{{ icon('info') }}<span>{{ message }}</span><button type="button" class="flash-dismiss" aria-label="Dismiss notification">&times;</button></div>
+          <div class="flash flash--{{ category|e }}">{{ icon('notice-success' if category == 'success' else 'notice-error' if category == 'error' else 'notice-warning' if category == 'warning' else 'info') }}<span>{{ message }}</span><button type="button" class="flash-dismiss" aria-label="Dismiss notification">&times;</button></div>
         {% endfor %}
       </div>
       {% endif %}
