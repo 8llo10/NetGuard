@@ -54,6 +54,7 @@ class ScanManager:
         self._event_signature: tuple | None = None
         self._event_stream_connected = False
         self._running = False
+        self._scan_phase = "idle"
         self._last_error: str | None = None
         self._last_finished: str | None = None
         self._last_scan_id: int | None = None
@@ -66,6 +67,7 @@ class ScanManager:
         with self._state_lock:
             return {
                 "running": self._running,
+                "scan_phase": self._scan_phase,
                 "last_error": self._last_error,
                 "scan_status_profile_id": self._scan_status_profile_id,
                 "last_finished_utc": self._last_finished,
@@ -91,6 +93,8 @@ class ScanManager:
         state = self.state()
         selected = int(router["id"]) if router is not None else None
         if selected != state["scan_status_profile_id"]:
+            state["running"] = False
+            state["scan_phase"] = "idle"
             for key in ("last_error", "last_finished_utc", "last_scan_id",
                         "last_attempt_utc", "last_success_utc"):
                 state[key] = None
@@ -101,6 +105,12 @@ class ScanManager:
             state["router_event_stream_connected"] = False
         return state
 
+    def _set_scan_phase(self, profile_id: int, phase: str) -> None:
+        """Expose genuine scan stages, never simulated completion percentages."""
+        with self._state_lock:
+            if self._running and self._scan_status_profile_id == profile_id:
+                self._scan_phase = phase
+
     def scan_once(self, *, rapid: bool = False) -> dict[str, Any]:
         """A single explicit scan. Tests mock the ARP adapter; no fake results."""
         router = active_router(self.app)
@@ -109,11 +119,14 @@ class ScanManager:
         subnet = validate_network(router["network"])
         if str(subnet) != router["network"]:
             raise ValueError("Invalid configured subnet.")
+        self._set_scan_phase(int(router["id"]), "adapter")
         # Verify the host's ACTUAL active adapter before touching any external
         # router or client source. A saved, disconnected hotspot profile must
         # never trigger OpenWrt SSH or a scan of an unrelated CIDR.
         adapter = scan_adapter(subnet, router.get("interface") or None)
         router_stations = None
+        if router["mode"] != "arp":
+            self._set_scan_phase(int(router["id"]), "router")
         if router["mode"] == "snapshot":
             path = router["snapshot_path"]
             if not path:
@@ -139,6 +152,7 @@ class ScanManager:
         # independent and happens once per second.
         passes = 1 if rapid else int(self.app.config["SCAN_PASSES"])
         timeout = min(1.5, float(self.app.config["SCAN_TIMEOUT"])) if rapid else float(self.app.config["SCAN_TIMEOUT"])
+        self._set_scan_phase(int(router["id"]), "discovery")
         if router["mode"] == "openwrt_ssh":
             # hostapd can list an associated phone even if Npcap/ARP fails.
             # Do not misreport this as an SSH or router failure.
@@ -151,6 +165,7 @@ class ScanManager:
         else:
             found = discover(subnet, selected_iface, timeout, passes)
             arp_devices = enrich_devices(found, labels={})
+        self._set_scan_phase(int(router["id"]), "saving")
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
@@ -193,6 +208,7 @@ class ScanManager:
                 self._repeated_error_count = 0
             self._scan_status_profile_id = attempt_profile_id
             self._running = True
+            self._scan_phase = "adapter"
             self._last_attempt = utc_stamp()
             # Keep a failed readiness reason visible during retries, instead
             # of clearing/reappearing every ten seconds.
@@ -211,6 +227,7 @@ class ScanManager:
                         self._last_finished = result["at_utc"]
                         self._last_success = result["at_utc"]
                         self._last_error = None
+                        self._scan_phase = "complete"
                         self._repeated_error_count = 0
             except Exception as exc:
                 error_message = f"{type(exc).__name__}: {exc}"
@@ -223,6 +240,7 @@ class ScanManager:
                         self._repeated_error_count % 30 == 0
                     )
                     self._last_error = error_message
+                    self._scan_phase = "error"
                     self._last_finished = utc_stamp()
                     if router_for_attempt and router_for_attempt["mode"] == "openwrt_ssh":
                         self._router_status_profile_id = attempt_profile_id
