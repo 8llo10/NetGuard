@@ -477,7 +477,7 @@
   });
 
   const preserveSelectors = [
-    "script", "style", "svg", "code", "pre", "kbd",
+    "script", "style", "svg", "code", "pre", "kbd", "textarea", "[contenteditable]",
     "[data-i18n-ignore]", ".mono",
     ".ng-table-device-text strong", ".ng-device-list-main strong",
     ".ng-device-list-main small", ".ng-network-info strong",
