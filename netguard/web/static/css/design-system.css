@@ -1447,3 +1447,161 @@ details[open]>summary { color:#29502d; }
 @media(prefers-contrast:more){
   :root { --ng-border:#859787;--ng-text-secondary:#324334;--ng-text-tertiary:#415541; }
 }
+
+
+/* Inventories: search and native dialog avoid opening forms inside dense rows. */
+.ng-device-search {
+  display:flex;
+  flex:0 1 282px;
+  flex-direction:column;
+  gap:3px;
+  min-width:205px;
+}
+.ng-device-controls--enhanced .ng-device-search .ng-search--new {
+  display:flex;align-items:center;
+  width:100%;max-width:none;min-width:0;
+  flex:1 1 auto;
+}
+.ng-device-search input[type="search"] { min-width:0;flex:1;width:100%; }
+.ng-search-clear {
+  display:grid;place-items:center;
+  flex:0 0 30px;width:30px;height:30px;
+  font-size:20px;line-height:1;
+  border:0;border-radius:8px;
+  color:#4a614d;background:transparent;cursor:pointer;
+}
+.ng-search-clear:hover { background:#e3edce;color:#264b2d; }
+.ng-search-feedback {
+  min-height:15px;font-size:10.5px;
+  color:#526752;text-align:right;
+}
+.ng-device-dialog {
+  width:min(540px,calc(100vw - 28px));
+  max-width:540px;
+  max-height:min(88dvh,780px);
+  margin:auto;
+  padding:0;
+  border:1px solid #d5ddca;
+  border-radius:18px;
+  box-shadow:0 22px 75px #1425163d;
+  background:#fffdf7;
+  color:#223225;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.ng-device-dialog::backdrop {
+  background:#17211ac4;
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+.ng-device-dialog[open] { animation:ng-panel-enter 160ms ease-out both; }
+@keyframes ng-panel-enter {
+  from { opacity:.7;transform:translateY(6px); }
+  to { opacity:1;transform:translateY(0); }
+}
+html.ng-dialog-open { overflow:hidden; }
+.ng-device-dialog__head {
+  display:flex;align-items:start;justify-content:space-between;gap:15px;
+  position:sticky;top:0;z-index:2;
+  background:#fffdf7;
+  padding:18px 20px 13px;
+  border-bottom:1px solid #e3e9da;
+}
+.ng-device-dialog__head h2 {
+  margin:0 0 5px;color:#213d29;
+  font-size:18px;font-weight:770;letter-spacing:-.35px;
+}
+.ng-device-dialog__identity {
+  margin:0;color:#526553;
+  font-size:11.5px;overflow-wrap:anywhere;
+}
+.ng-device-dialog__close {
+  flex:0 0 39px;width:39px;height:39px;
+  display:grid;place-items:center;
+  border:1px solid #d6dfcc;border-radius:11px;
+  color:#3d503c;background:#f3f6e9;
+  font-size:23px;cursor:pointer;
+}
+.ng-device-dialog__close:hover { background:#e2eccf; }
+.ng-device-dialog__content { padding:18px 20px 22px; }
+.ng-device-dialog__content > details {
+  display:block;
+  width:100%;max-width:none;min-width:0;
+  margin:0;padding:0;
+  position:static;
+}
+.ng-device-dialog__content > details > summary { display:none; }
+.ng-device-dialog .ng-device-data {
+  display:grid;grid-template-columns:minmax(110px,140px) minmax(0,1fr);
+  max-width:none;width:100%;
+  gap:9px 15px;padding:14px;
+  margin:0 0 16px;
+  font-size:11.5px;
+}
+.ng-device-dialog .ng-device-label-form {
+  margin:0;border:0;padding:0;
+  display:grid;gap:12px;
+}
+.ng-device-dialog .ng-approval-form {
+  margin:0;width:100%;max-width:none;min-width:0;
+  padding:0;gap:13px;border:0;
+  border-radius:0;box-shadow:none;
+  background:transparent;
+}
+.ng-device-dialog .ng-approval-form h3 { display:none; }
+.ng-device-dialog .ng-approval-form p { font-size:12px;line-height:1.55; }
+.ng-device-dialog .ng-onboarding-tools {
+  background:#f2f5e9;border-color:#e1e8d7;
+  border-radius:11px;padding:11px;
+}
+.ng-device-dialog .ng-onboarding-actions { display:flex;flex-wrap:wrap;gap:7px; }
+.ng-device-dialog .ng-onboarding-actions button {
+  background:#fffdf7;color:#2e4b33;border:1px solid #cad8be;
+  min-height:39px;border-radius:9px;
+  font-size:11.5px;padding:8px 11px;
+}
+.ng-device-dialog .ng-onboarding-actions button:hover {
+  background:#e4efcb;color:#203b25;
+}
+.ng-device-dialog .ng-review-guide {
+  border:1px solid #e1e9d8;
+  background:#f6f8f0;
+  border-radius:11px;
+  padding:0 12px;
+}
+.ng-device-dialog .ng-review-guide > summary {
+  display:flex;align-items:center;gap:7px;
+  min-height:41px;cursor:pointer;
+  color:#355739;font-size:11.5px;font-weight:710;
+}
+.ng-device-dialog .ng-review-guide > summary .icon { width:13px;height:13px; }
+.ng-device-dialog .ng-review-guide .ng-step-links { margin:6px 0 12px;flex-wrap:wrap; }
+.ng-device-dialog .ng-review-guide .ng-onboarding-tools { margin:8px 0 12px; }
+.ng-device-dialog :where(input:not([type="checkbox"]),select) {
+  width:100%;min-height:43px;
+  background:#fff;
+}
+.ng-device-dialog .ng-check-row {
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:12px;line-height:1.5;
+}
+.ng-device-dialog .ng-check-row input { flex:0 0 auto;margin:3px 0 0; }
+.ng-device-dialog .ng-approval-form .button--primary,
+.ng-device-dialog .ng-device-label-form .ng-outline-action {
+  width:100%;min-height:44px;font-size:12.5px;font-weight:750;
+}
+.ng-table--devices :where(.review-details > summary,.ng-device-details > summary) { cursor:pointer; }
+@media(max-width:980px) {
+  .ng-device-controls--enhanced .ng-device-search {
+    flex:1 1 100%;width:100%;min-width:0;
+  }
+}
+@media(max-width:540px) {
+  .ng-device-dialog { max-height:94dvh;width:calc(100vw - 16px);border-radius:14px; }
+  .ng-device-dialog__head { padding:13px 15px 11px; }
+  .ng-device-dialog__content { padding:13px 15px 18px; }
+  .ng-device-dialog .ng-device-data { grid-template-columns:100px minmax(0,1fr);padding:12px;gap:8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ng-device-dialog[open] { animation:none; }
+}
