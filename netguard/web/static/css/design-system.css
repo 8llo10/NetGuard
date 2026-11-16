@@ -1638,3 +1638,115 @@ html.ng-dialog-open { overflow:hidden; }
   .topbar .scan-form button[data-scan-trigger] > span { display:none; }
   .topbar .scan-form button[data-scan-trigger] > .icon { flex:0 0 auto; }
 }
+
+
+/* Language control — no external font/image assets. */
+.ng-lang-switch {
+  display:flex;direction:ltr;align-items:center;gap:3px;
+  width:100%;max-width:220px;margin:0 0 14px;padding:4px;
+  background:#313a32;border:1px solid #4b5b48;border-radius:11px;
+}
+.ng-lang-switch button {
+  flex:1 1 50%;min-height:37px;padding:8px 9px;
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:12px;font-weight:720;color:#c3cfc0;
+  background:transparent;border:0;border-radius:8px;cursor:pointer;
+}
+.ng-lang-switch button:hover { background:#455543;color:#f8faed; }
+.ng-lang-switch button[aria-pressed="true"] {
+  background:#d0e38c;color:#1d3423;box-shadow:0 1px 3px #0002;
+}
+.ng-lang-switch--login {
+  margin:0 0 20px auto;background:#eff3e4;border-color:#d1ddc2;
+  max-width:200px;
+}
+.ng-lang-switch--login button { color:#435b44; }
+.ng-lang-switch--login button:hover { background:#dceac7;color:#24472c; }
+.ng-lang-switch--login button[aria-pressed="true"] { background:#39563a;color:white; }
+.ng-lang-switch button:focus-visible { outline:3px solid #7ca45e;outline-offset:2px; }
+
+/* Event illustrations are state-specific, not decorative charts.
+   Green means an administrative approval, not a live association. */
+.ng-event-icon,.ng-preview-event-icon {
+  display:grid;place-items:center;
+  width:39px;height:39px;flex:0 0 39px;
+  border:1px solid #d6dfcf;border-radius:12px;
+  color:#4e674f;background:#eef2e9;
+}
+.ng-event-icon .icon,.ng-preview-event-icon .icon {
+  width:20px;height:20px;stroke-width:1.85;
+}
+.ng-event-icon--unknown,.ng-preview-event-icon--unknown {
+  background:#fff3d9;color:#866018;border-color:#eed6a6;
+}
+.ng-event-icon--approved,.ng-preview-event-icon--approved {
+  background:#e3f2e4;color:#286447;border-color:#c4e1cb;
+}
+.ng-event-icon--revoked,.ng-preview-event-icon--revoked {
+  background:#fff0ee;color:#a13e3e;border-color:#edcac7;
+}
+.ng-empty--alerts>.icon,.ng-empty--quiet>.icon:has(use[href$="#empty-alerts"]) {
+  color:#3d704b;background:#e5f3e7;border-radius:14px;
+  padding:8px;width:48px;height:48px;
+}
+.flash { gap:11px;align-items:flex-start; }
+.flash > .icon { flex:0 0 19px;width:19px;height:19px; }
+.flash--success > .icon { color:#286447; }
+.flash--error > .icon { color:#a13e3e; }
+.flash--warning > .icon { color:#986819; }
+.flash--info > .icon { color:#40634c; }
+.ng-alert-workspace .ng-event-info { min-width:0; }
+.ng-alert-workspace .ng-event-info small,
+.ng-preview-event-copy { overflow-wrap:anywhere; }
+
+/* Arabic UI reading order. Original device data / identifiers remain LTR. */
+html[dir="rtl"] body {
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  text-align:right;
+}
+html[dir="rtl"] .sidebar { border-radius:0 22px 22px 0; }
+html[dir="rtl"] .brand { flex-direction:row; }
+html[dir="rtl"] .nav-link { text-align:right; }
+html[dir="rtl"] .ng-table th,html[dir="rtl"] .ng-table td { text-align:right; }
+html[dir="rtl"] .ng-compact-facts dd { text-align:left; }
+html[dir="rtl"] .ng-device-search input { text-align:right; }
+html[dir="rtl"] .ng-device-data span { text-align:right; }
+html[dir="rtl"] .ng-device-dialog__head { text-align:right; }
+html[dir="rtl"] .ng-search-feedback { text-align:left; }
+html[dir="rtl"] .ng-page-top,html[dir="rtl"] .ng-wifi-head { text-align:right; }
+html[dir="rtl"] .ng-event-meta { margin-inline-start:auto; }
+html[dir="rtl"] .mono,
+html[dir="rtl"] code,
+html[dir="rtl"] pre,
+html[dir="rtl"] time,
+html[dir="rtl"] .ng-network-info small {
+  direction:ltr;unicode-bidi:isolate;
+}
+html[dir="rtl"] input[name="gateway"],
+html[dir="rtl"] input[name="network"],
+html[dir="rtl"] input[name="ssh_port"],
+html[dir="rtl"] input[name="mac"],
+html[dir="rtl"] input[name="snapshot_path"] {
+  direction:ltr;text-align:left;
+}
+html[dir="rtl"] input:not([type="hidden"]),html[dir="rtl"] textarea {
+  unicode-bidi:plaintext;
+}
+html[dir="rtl"] :where(.ng-device-dialog__identity,.ng-wifi-row__body small) {
+  unicode-bidi:plaintext;
+}
+@media(max-width:980px) {
+  html[dir="rtl"] .sidebar {
+    left:auto;right:0;
+    transform:translateX(103%);
+    border-radius:18px 0 0 18px;
+  }
+  html[dir="rtl"] .app-shell.nav-open .sidebar { transform:translateX(0); }
+}
+@media(max-width:620px) {
+  html[dir="rtl"] .ng-compact-context>a { text-align:center; }
+  .ng-lang-switch { max-width:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ng-lang-switch button { transition:none; }
+}
