@@ -21,7 +21,7 @@
         <p>Sign in to your local workspace.</p>
       </div>
       {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}<div class="flash flash--{{ category|e }}" role="alert">{{ icon('info') }} {{ message }}</div>{% endfor %}
+      {% for category, message in messages %}<div class="flash flash--{{ category|e }}" role="alert">{{ icon('notice-success' if category == 'success' else 'notice-error' if category == 'error' else 'notice-warning' if category == 'warning' else 'info') }} {{ message }}</div>{% endfor %}
       {% endwith %}
       {% if setup_needed %}<div class="notice notice--warning">Create an admin account first: <code>python -m netguard.web create-admin</code>.</div>{% endif %}
       <form action="{{ url_for('login') }}" method="post" class="auth-form">
