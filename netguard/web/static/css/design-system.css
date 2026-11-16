@@ -1605,3 +1605,26 @@ html.ng-dialog-open { overflow:hidden; }
 @media(prefers-reduced-motion:reduce) {
   .ng-device-dialog[open] { animation:none; }
 }
+
+
+/* Compact numeric IP sorting shares the inventory toolbar without adding a card. */
+.ng-device-tools {
+  display:flex;align-items:center;gap:7px;
+  flex:0 0 auto;white-space:nowrap;
+}
+.ng-device-sort-label { color:#596959;font-size:11px;font-weight:710; }
+.ng-device-sort {
+  width:auto;max-width:160px;min-width:123px;
+  min-height:40px;padding:8px 11px;
+  font-size:11.5px;font-weight:660;
+  color:#2c4830;background:#fffdf7;
+  border:1px solid #cad6c1;border-radius:9px;
+}
+.ng-device-sort:focus-visible { outline:3px solid #527747;outline-offset:2px; }
+@media(max-width:980px) {
+  .ng-device-tools { flex:0 0 auto; }
+}
+@media(max-width:620px) {
+  .ng-device-tools { width:100%;justify-content:flex-end; }
+  .ng-device-sort { max-width:200px; }
+}
