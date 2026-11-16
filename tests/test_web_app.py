@@ -315,6 +315,33 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"No scans yet", self.client.get("/api/recent-scans").data)
         self.assertNotIn(b"Real Test Phone", self.client.get("/api/device-rows?view=all").data)
 
+    def test_7_day_scan_activity_is_real_authenticated_and_network_scoped(self):
+        self.assertEqual(self.client.get("/api/scan-activity").status_code, 302)
+        self.login()
+        self.make_profile()
+        empty = self.client.get("/api/scan-activity")
+        self.assertEqual(empty.status_code, 200)
+        self.assertEqual(len(empty.json["days"]), 7)
+        self.assertTrue(all(item["count"] == 0 for item in empty.json["days"]))
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{
+                "ip": "192.168.68.41",
+                "mac": "02:00:00:00:00:41",
+                "device_name": "Consent Lab Phone",
+            }])
+        actual = self.client.get("/api/scan-activity").json
+        self.assertEqual(sum(item["count"] for item in actual["days"]), 1)
+        self.assertTrue(all(item["max"] >= 1 for item in actual["days"]))
+        self.make_profile(name="Separate Lab", gateway="10.30.50.1",
+                          network="10.30.50.0/24")
+        self.client.post("/settings/router", data={
+            "_csrf": self.csrf(), "action": "select", "name": "Separate Lab",
+        })
+        separate = self.client.get("/api/scan-activity").json
+        self.assertNotEqual(actual["profile_id"], separate["profile_id"])
+        self.assertTrue(all(item["count"] == 0 for item in separate["days"]))
+
     def test_dashboard_preview_uses_recent_device_time_not_trust_sort(self):
         self.login()
         self.make_profile()
@@ -643,6 +670,7 @@ class WebIntegrationTests(unittest.TestCase):
         response = self.client.get("/api/status")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["scan"]["monitor_interval_seconds"], 10)
+        self.assertEqual(response.json["scan"]["scan_phase"], "idle")
         self.assertEqual(response.json["observed_count"], 0)
         self.assertEqual(response.json["inventory_count"], 0)
 
