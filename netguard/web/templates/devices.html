@@ -28,6 +28,14 @@
       <a href="{{ url_for('unknown_page') }}" class="{{ 'is-active' if view == 'unknown' }}" {% if view == 'unknown' %}aria-current="page"{% endif %}>Unknown <span class="ng-tab-count" data-stat="unknown_count">{{ unknown_count }}</span></a>
       <a href="{{ url_for('trusted_page') }}" class="{{ 'is-active' if view == 'trusted' }}" {% if view == 'trusted' %}aria-current="page"{% endif %}>Trusted <span class="ng-tab-count" data-stat="trusted_count">{{ trusted_count }}</span></a>
     </nav>
+    <div class="ng-device-tools">
+      <label class="ng-device-sort-label" for="ng-device-sort">Sort</label>
+      <select id="ng-device-sort" class="ng-device-sort" data-device-sort aria-label="Sort devices">
+        <option value="recent">Recently seen</option>
+        <option value="ip">IP address</option>
+        <option value="name">Device name</option>
+      </select>
+    </div>
     <div class="ng-device-search">
       <div class="ng-search ng-search--new">
         {{ icon('search') }}
