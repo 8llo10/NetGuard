@@ -1,140 +1,93 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import icon %}
 {% block content %}
-<header class="ng-bento-welcome">
-  <div class="ng-bento-welcome__intro">
-    <span class="ng-kicker">NETGUARD / NETWORK OPERATIONS</span>
-    <h1>Network overview<span aria-hidden="true">.</span></h1>
-    <p>Your network, in focus. {{ router.name if router else 'Configure a local network to begin' }}{% if router %} <span aria-hidden="true">·</span> <span class="mono">{{ router.network }}</span>{% endif %}</p>
+<header class="ng-page-top ng-compact-pagehead">
+  <div>
+    <span class="ng-kicker">NETWORK OPERATIONS</span>
+    <h1>Overview</h1>
+    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Local monitoring workspace</p>
   </div>
-  <div class="ng-bento-welcome__actions">
-    <a class="ng-bento-header-pill" href="{{ url_for('devices_page', scope='all') }}">
-      {{ icon('devices') }} <strong data-stat="inventory_count">{{ devices|length }}</strong><span>Saved MACs</span>
-    </a>
-    <a class="ng-bento-header-pill" href="{{ url_for('trusted_page') }}">
-      {{ icon('check') }} <strong data-stat="trusted_count">{{ trusted_count }}</strong><span>Trusted</span>
-    </a>
-    <a class="ng-bento-header-pill" href="{{ url_for('unknown_page') }}">
-      {{ icon('bell') }} <strong data-stat="unknown_count">{{ unknown_count }}</strong><span>To review</span>
-    </a>
-    <a class="ng-bento-header-icon" href="{{ url_for('settings_page') }}" aria-label="Network settings" title="Network settings">{{ icon('settings') }}</a>
-  </div>
+  <a href="{{ url_for('settings_page') }}" class="ng-outline-action ng-action-with-icon">{{ icon('settings') }} <span>Network settings</span></a>
 </header>
-
-<section class="ng-bento-board" aria-label="Live NetGuard operator dashboard">
-  <article class="ng-bento-card ng-bento-feature" aria-label="Discovery status and real observations">
-    <div class="ng-bento-feature__top">
-      <div class="ng-bento-feature__brand">{{ icon('shield') }} <span>NETGUARD <span aria-hidden="true">✦</span> NETWORK DISCOVERY</span></div>
-      <span class="ng-bento-feature__chip"><i class="ng-bento-status-dot" aria-hidden="true"></i> LOCAL MONITOR</span>
-    </div>
-    <div class="ng-bento-feature__visual" aria-hidden="true">
-      <div class="ng-bento-orbit ng-bento-orbit--outer"></div>
-      <div class="ng-bento-orbit ng-bento-orbit--middle"></div>
-      <div class="ng-bento-orbit ng-bento-orbit--inner"></div>
-      <div class="ng-bento-visual-core">{{ icon('router') }}</div>
-      <div class="ng-bento-point ng-bento-point--one"></div>
-      <div class="ng-bento-point ng-bento-point--two"></div>
-      <div class="ng-bento-point ng-bento-point--three"></div>
-      <span class="ng-bento-visual-caption">NETWORK DIAGRAM · DECORATIVE</span>
-    </div>
-    <div class="ng-bento-feature__glass">
-      <div class="ng-bento-feature__metric">
-        <span class="ng-bento-overline">LAST SCAN · OBSERVED</span>
-        <div class="ng-bento-feature__number"><strong data-stat="observed_count">{{ latest_seen_count }}</strong><span>MAC identifiers</span></div>
-        <p>Actual observations. ARP does not confirm who's connected right now.</p>
-      </div>
-      <div class="ng-bento-feature__bottom">
-        <span id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual mode{% endif %}</span>
-        <a href="{{ url_for('devices_page') }}" aria-label="View latest device observations">{{ icon('arrow-right') }}</a>
-      </div>
-      <div id="scan-error" class="ng-error ng-ops-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
-      <a id="scan-error-action" class="ng-scan-recovery-link" href="{{ url_for('settings_page') }}" {% if not scan_state.last_error %}hidden{% endif %}>Check network readiness {{ icon('arrow-right') }}</a>
-    </div>
-  </article>
-
-  <article class="ng-bento-card ng-bento-network" aria-label="Active network information">
-    <div class="ng-bento-card__heading">
-      <div><span class="ng-bento-overline">NETWORK PROFILE / ACTIVE</span><h2>Connection details</h2></div>
-      <a href="{{ url_for('settings_page') }}" class="ng-bento-round-link" aria-label="Manage network">{{ icon('arrow-right') }}</a>
-    </div>
-    <div class="ng-bento-network__hero">
-      <div class="ng-bento-network__icon">{{ icon('router') }}</div>
-      <div><strong>{{ router.name if router else 'No network selected' }}</strong><span>{{ 'Local network selected' if router else 'Add an authorized profile' }}</span></div>
-      <span class="ng-bento-network__status">{{ 'PROFILE SAVED' if router else 'NOT READY' }}</span>
-    </div>
-    <div class="ng-bento-network__facts">
-      <div><span>GATEWAY</span><strong class="mono">{{ router.gateway if router else '—' }}</strong></div>
-      <div><span>SUBNET</span><strong class="mono">{{ router.network if router else '—' }}</strong></div>
-      <div><span>DISCOVERY</span><strong>{{ 'OpenWrt AP + ARP' if router and router.mode == 'openwrt_ssh' else 'ARP · partial visibility' if router else 'Not configured' }}</strong></div>
-      <div><span>LAST SCAN</span><strong id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T', ' ') if last_scan else 'Not yet' }}</strong></div>
-    </div>
-  </article>
-
-  <a href="{{ url_for('unknown_page') }}" class="ng-bento-card ng-bento-review" aria-label="Review unknown devices">
-    <div class="ng-bento-card__topline"><span>SECURITY / INBOX</span>{{ icon('arrow-right') }}</div>
-    <div class="ng-bento-review__center"><span>Needs your<br>review.</span><strong data-stat="unknown_count">{{ unknown_count }}</strong></div>
-    <div class="ng-bento-review__footer">{{ icon('shield') }} <span>Unapproved MAC identities · verify before trusting</span></div>
+<section class="ng-compact-summary" aria-label="Network summary">
+  <a class="ng-compact-stat" href="{{ url_for('devices_page') }}">
+    <span>Seen in latest scan</span>
+    <div><strong data-stat="observed_count">{{ latest_seen_count }}</strong>{{ icon('scan') }}</div>
+    <small>Observed MACs, not confirmed online</small>
   </a>
-
-  <a href="{{ url_for('trusted_page') }}" class="ng-bento-card ng-bento-approved" aria-label="Open trusted device inventory">
-    <div class="ng-bento-card__topline"><span>YOUR APPROVED LIST</span>{{ icon('arrow-right') }}</div>
-    <span class="ng-bento-approved__emblem">{{ icon('check') }}</span>
-    <div class="ng-bento-approved__metric"><strong data-stat="trusted_count">{{ trusted_count }}</strong><span>Trusted<br>devices</span></div>
-    <small>Stored approvals stay saved across scans</small>
+  <a class="ng-compact-stat" href="{{ url_for('devices_page', scope='all') }}">
+    <span>Saved devices</span>
+    <div><strong data-stat="inventory_count">{{ devices|length }}</strong>{{ icon('devices') }}</div>
+    <small>All known MAC identities</small>
   </a>
-
-  <article class="ng-bento-card ng-bento-recent" aria-label="Recent real devices">
-    <div class="ng-bento-card__heading">
-      <div><span class="ng-bento-overline">DEVICE INVENTORY</span><h2>Recent devices</h2></div>
-      <a href="{{ url_for('devices_page', scope='all') }}" class="ng-bento-round-link" aria-label="See all saved devices">{{ icon('arrow-right') }}</a>
-    </div>
-    <p class="ng-bento-card__description">Actual MAC observations, newest first.</p>
-    <div id="live-rows" data-live-view="preview" class="ng-mini-list ng-bento-list">
+  <a class="ng-compact-stat" href="{{ url_for('trusted_page') }}">
+    <span>Trusted</span>
+    <div><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('check') }}</div>
+    <small>Verified and stored approvals</small>
+  </a>
+  <a class="ng-compact-stat ng-compact-stat--attention" href="{{ url_for('unknown_page') }}">
+    <span>Needs review</span>
+    <div><strong data-stat="unknown_count">{{ unknown_count }}</strong>{{ icon('alert') }}</div>
+    <small>Unapproved MAC identities</small>
+  </a>
+</section>
+<section class="ng-compact-context" aria-label="Discovery status">
+  <span class="ng-compact-context__icon">{{ icon('router') }}</span>
+  <div class="ng-compact-context__main">
+    <strong id="monitor-state">{% if not router %}Select a network to begin{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong>
+    <span>Last scan: <time id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T', ' ') if last_scan else 'Not yet' }}</time>
+      {% if router %}<span class="ng-compact-context__separator">·</span> {{ 'OpenWrt AP + ARP' if router.mode == 'openwrt_ssh' else 'ARP discovery' }}{% endif %}
+    </span>
+  </div>
+  <a href="{{ url_for('devices_page') }}" class="ng-outline-action">Latest devices {{ icon('arrow-right') }}</a>
+</section>
+<div id="scan-error" class="ng-error ng-compact-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
+<a id="scan-error-action" class="ng-compact-error-action" href="{{ url_for('settings_page') }}" {% if not scan_state.last_error %}hidden{% endif %}>Check network readiness {{ icon('arrow-right') }}</a>
+<div class="ng-compact-workspace">
+  <section class="ng-surface ng-compact-panel" aria-label="Recent real devices">
+    <header class="ng-compact-panel__head">
+      <div><h2>Recent devices</h2><p>Latest observed identities</p></div>
+      <a href="{{ url_for('devices_page', scope='all') }}">View all devices {{ icon('arrow-right') }}</a>
+    </header>
+    <div id="live-rows" data-live-view="preview" class="ng-mini-list ng-compact-panel__body">
       {% with records=recent_devices, preview=true %}{% include 'partials/device_rows.html' %}{% endwith %}
     </div>
-  </article>
-
-  <article class="ng-bento-card ng-bento-activity" aria-label="Recent real security events">
-    <div class="ng-bento-card__heading">
-      <div><span class="ng-bento-overline">SECURITY TIMELINE</span><h2>Recent alerts</h2></div>
-      <a href="{{ url_for('alerts_page') }}" class="ng-bento-round-link" aria-label="Open all alerts">{{ icon('arrow-right') }}</a>
-    </div>
-    <p class="ng-bento-card__description">First-seen devices and trust changes.</p>
-    <div id="dashboard-events" class="ng-event-preview ng-bento-list">
+  </section>
+  <section class="ng-surface ng-compact-panel" aria-label="Recent real alerts">
+    <header class="ng-compact-panel__head">
+      <div><h2>Recent alerts</h2><p>Discoveries and trust changes</p></div>
+      <a href="{{ url_for('alerts_page') }}">All alerts {{ icon('arrow-right') }}</a>
+    </header>
+    <div id="dashboard-events" class="ng-event-preview ng-compact-panel__body">
       {% include 'partials/recent_events.html' %}
     </div>
-    <div class="ng-bento-activity__foot">{{ icon('info') }} Historical alerts remain after approval.</div>
-  </article>
-
-  <article class="ng-bento-card ng-bento-scans" aria-label="Real scan audit">
-    <div class="ng-bento-card__heading">
-      <div><span class="ng-bento-overline">AUDIT / EVIDENCE</span><h2>Latest scans</h2></div>
-      <a href="{{ url_for('history_page') }}" class="ng-bento-round-link" aria-label="See complete scan history">{{ icon('arrow-right') }}</a>
-    </div>
-    <p class="ng-bento-card__description">Recorded locally, no sample data.</p>
-    <div class="ng-ops-activity-list" id="dashboard-scans">
+  </section>
+</div>
+<div class="ng-compact-secondary">
+  <section class="ng-surface ng-compact-panel" aria-label="Saved scan audit">
+    <header class="ng-compact-panel__head">
+      <div><h2>Latest scans</h2><p>Real saved scan history</p></div>
+      <a href="{{ url_for('history_page') }}">Full history {{ icon('arrow-right') }}</a>
+    </header>
+    <div class="ng-ops-activity-list ng-compact-scans" id="dashboard-scans">
       {% include 'partials/recent_scans.html' %}
     </div>
-  </article>
-
-  <nav class="ng-bento-shortcuts" aria-label="Operator shortcuts">
-    <a href="{{ url_for('unknown_page') }}">{{ icon('shield') }} <span>Review unknown devices</span>{{ icon('arrow-right') }}</a>
-    <a href="{{ url_for('lab_page') }}">{{ icon('check') }} <span>Physical test lab</span>{{ icon('arrow-right') }}</a>
-    <a href="{{ url_for('history_page') }}">{{ icon('history') }} <span>Scan history</span>{{ icon('arrow-right') }}</a>
-  </nav>
-</section>
-
-<div class="ng-bento-evidence-note">
-  {{ icon('info') }}
-  <p><strong>Connection evidence matters.</strong> On a generic TP-Link Deco or other ARP-only network, a response shows that a device was seen in the last scan—not that it is currently associated. A missing ARP reply is not proof of disconnection. <a href="{{ url_for('wifi_page') }}">Learn about Live Wi-Fi {{ icon('arrow-right') }}</a></p>
+  </section>
+  <section class="ng-surface ng-compact-panel ng-compact-network" aria-label="Active network details">
+    <header class="ng-compact-panel__head">
+      <div><h2>Network details</h2><p>{{ router.name if router else 'Choose an authorized profile' }}</p></div>
+      <a href="{{ url_for('settings_page') }}">Edit network {{ icon('arrow-right') }}</a>
+    </header>
+    <dl class="ng-compact-facts">
+      <div><dt>Gateway</dt><dd class="mono">{{ router.gateway if router else '—' }}</dd></div>
+      <div><dt>Network CIDR</dt><dd class="mono">{{ router.network if router else '—' }}</dd></div>
+      <div><dt>Discovery source</dt><dd>{{ 'OpenWrt AP + ARP' if router and router.mode == 'openwrt_ssh' else 'Local ARP' if router else 'Not configured' }}</dd></div>
+      {% if router and router.mode == 'openwrt_ssh' %}
+      <div><dt>Router-confirmed now</dt><dd><strong data-stat="router_confirmed_count">{{ router_confirmed_count }}</strong> AP clients</dd></div>
+      {% endif %}
+    </dl>
+    <a href="{{ url_for('lab_page') }}" class="ng-compact-lab-link">Open real network lab {{ icon('arrow-right') }}</a>
+  </section>
 </div>
-
-{% if router and router.mode == 'openwrt_ssh' %}
-<a class="ng-wifi-quicklink" href="{{ url_for('wifi_page') }}">
-  <span>{{ icon('router') }} Direct router Wi-Fi evidence</span>
-  <strong data-stat="router_confirmed_count">{{ router_confirmed_count }} AP-confirmed</strong>
-  <small>{{ 'Last router read: ' ~ scan_state.last_router_success_utc if scan_state.router_status_profile_id == router.id and scan_state.last_router_success_utc else 'Awaiting first successful router connection' }}</small>
-  {{ icon('arrow-right') }}
-</a>
-{% endif %}
+<p class="ng-compact-disclaimer">{{ icon('info') }} ARP reports devices that responded to a scan; it cannot prove current Wi-Fi association or disconnection. <a href="{{ url_for('wifi_page') }}">About Live Wi-Fi</a></p>
 {% endblock %}
