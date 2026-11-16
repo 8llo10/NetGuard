@@ -1783,3 +1783,9 @@ html[dir="rtl"] :where(.ng-device-dialog__identity,.ng-wifi-row__body small) {
   .ng-new-alert > span { flex-basis:calc(100% - 85px); }
   .ng-new-alert > a { margin-inline-start:38px; }
 }
+
+/* Make the language control reachable even on short laptop displays. */
+.sidebar { overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5b7054 transparent; }
+html[dir="rtl"] .icon:has(use[href$="#arrow-right"]) { transform:scaleX(-1); }
+html[dir="rtl"] .ng-device-dialog__head,html[dir="rtl"] .ng-approval-form { text-align:right; }
+html[dir="rtl"] .ng-device-dialog__close { margin-inline-start:auto; }
