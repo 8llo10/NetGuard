@@ -62,13 +62,19 @@
         <span class="topbar-product">NetGuard <span>/</span> <strong>{{ title or 'Overview' }}</strong></span>
       </div>
       <div class="topbar-right">
+        {% if active_page == 'settings' %}
+        <span class="topbar-network" aria-label="Selected network: {{ active_router.name if active_router else 'none' }}">
+          {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>
+        </span>
+        {% else %}
         <a class="topbar-network" href="{{ url_for('settings_page') }}" title="Select or edit network" aria-label="Open Network settings. Active network: {{ active_router.name if active_router else 'none' }}">
           {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>{{ icon('chevron-down') }}
         </a>
+        {% endif %}
         <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every second; ARP network sweeps run separately">
           <i class="live-badge__dot" aria-hidden="true"></i><span id="live-badge-text">Connecting</span>
         </span>
-        {% if active_router %}
+        {% if active_router and active_page != 'dashboard' %}
         <form action="{{ url_for('scan_action') }}" method="post" class="scan-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <button type="submit" class="button button--primary button--small" data-scan-trigger aria-label="Scan now" title="Run a new full ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
