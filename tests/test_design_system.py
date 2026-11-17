@@ -163,13 +163,13 @@ class UnifiedDesignSystemTests(unittest.TestCase):
         for marker in ('ng-live-scene', 'id="live-scan-track"',
                        'data-scan-stage="adapter"', 'data-scan-stage="discovery"',
                        'data-scan-stage="saving"', 'id="ng-scan-bars"',
-                       'id="dashboard-scans"', 'id="monitor-state"'):
+                       'id="dashboard-events"', 'id="monitor-state"'):
             self.assertIn(marker, dashboard)
-        for marker in ('ng-setup-journey', 'id="network-readiness"',
-                       'ng-preflight-details', 'ng-monitor-accordion',
-                       'ng-setup-more', 'ng-danger-accordion'):
+        for marker in ('id="network-readiness"', 'ng-preflight-details',
+                       'ng-setup-more', 'ng-danger-accordion',
+                       'id="profile-interface"'):
             self.assertIn(marker, networks)
-        for marker in ('Test a real device in 3 steps', 'data-lab-step',
+        for marker in ('Physical acceptance checklist', 'data-lab-step',
                        'data-lab-wizard hidden', 'data-lab-picker',
                        'data-lab-list', 'No simulated evidence.'):
             self.assertIn(marker, lab)
@@ -184,6 +184,15 @@ class UnifiedDesignSystemTests(unittest.TestCase):
         self.assertIn('ng-live-track[data-running="true"]', css)
         self.assertIn('@media(prefers-reduced-motion:reduce)', css)
         self.assertNotIn('data-fake-online', dashboard)
+        self.assertNotIn('id="dashboard-scans"', dashboard)
+        self.assertNotIn('ng-setup-journey', networks)
+        self.assertNotIn('ng-monitor-accordion', networks)
+        self.assertNotIn('data-adapter-select', networks)
+        self.assertNotIn('ng-lab-quick-facts', lab)
+        self.assertNotIn('ng-lab-simple__grid', lab)
+        self.assertIn('adapterSelect?.addEventListener("change"', (
+            ROOT / "netguard" / "web" / "static" / "js" / "app.js"
+        ).read_text(encoding="utf-8"))
 
     def test_canonical_stylesheet_serves_offline_and_login_includes_it(self):
         with tempfile.TemporaryDirectory() as temp:
