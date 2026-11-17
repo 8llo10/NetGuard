@@ -62,7 +62,7 @@
         <span class="topbar-product">NetGuard <span>/</span> <strong>{{ title or 'Overview' }}</strong></span>
       </div>
       <div class="topbar-right">
-        {% if active_page == 'settings' %}
+        {% if active_page == 'settings' or (active_page == 'dashboard' and not active_router) %}
         <span class="topbar-network" aria-label="Selected network: {{ active_router.name if active_router else 'none' }}">
           {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>
         </span>
