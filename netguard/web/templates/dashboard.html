@@ -7,7 +7,6 @@
     <h1>Dashboard</h1>
     <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Live scan evidence</p>
   </div>
-  <a href="{{ url_for('settings_page') }}" class="ng-outline-action ng-action-with-icon">{{ icon('settings') }} <span>Network settings</span></a>
 </header>
 <section class="ng-live-scene" aria-label="Real live scan console">
   <div class="ng-live-scene__primary">
@@ -47,11 +46,10 @@
         {% else %}
         <a class="ng-live-cta button button--primary" href="{{ url_for('settings_page') }}">{{ icon('router') }} Add network</a>
         {% endif %}
-        <a href="{{ url_for('devices_page') }}" class="ng-live-secondary">View devices {{ icon('arrow-right') }}</a>
       </div>
     </div>
     <div class="ng-live-scan-meta">
-      <span><strong id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong></span>
+      <span class="sr-only"><strong id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong></span>
       <span>Last scan: <time id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else 'Not yet' }}</time></span>
     </div>
     <div id="scan-error" class="ng-error ng-compact-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
@@ -60,10 +58,7 @@
   <div class="ng-live-scene__side">
     <div class="ng-live-side__header"><span>NETWORK AT A GLANCE</span><span>{{ icon('shield') }}</span></div>
     <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Unknown · Need review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
-    <div class="ng-live-side__counts">
-      <a href="{{ url_for('trusted_page') }}"><span>{{ icon('check') }} Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong></a>
-      <a href="{{ url_for('devices_page', scope='all') }}"><span>{{ icon('devices') }} Saved devices</span><strong data-stat="inventory_count">{{ devices|length }}</strong></a>
-    </div>
+    <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
     <div class="ng-live-side__note">{{ icon('info') }} ARP responds to Scan; it cannot prove current Wi-Fi association.</div>
   </div>
 </section>
@@ -71,7 +66,7 @@
 <div class="ng-compact-workspace ng-live-workspace">
   <section class="ng-surface ng-compact-panel" aria-label="Recent real devices">
     <header class="ng-compact-panel__head">
-      <div><h2>Recent devices</h2><p>Observed MAC identities from actual scans</p></div>
+      <div><h2>Recent devices</h2></div>
       <a href="{{ url_for('devices_page', scope='all') }}">View all devices {{ icon('arrow-right') }}</a>
     </header>
     <div id="live-rows" data-live-view="preview" class="ng-mini-list ng-compact-panel__body">
@@ -80,7 +75,7 @@
   </section>
   <section class="ng-surface ng-compact-panel" aria-label="Recent real alerts">
     <header class="ng-compact-panel__head">
-      <div><h2>Recent alerts</h2><p>New Unknown MACs and trust changes</p></div>
+      <div><h2>Recent alerts</h2></div>
       <a href="{{ url_for('alerts_page') }}">All alerts {{ icon('arrow-right') }}</a>
     </header>
     <div id="dashboard-events" class="ng-event-preview ng-compact-panel__body">
@@ -89,10 +84,9 @@
   </section>
 </div>
 
-<div class="ng-compact-secondary ng-live-secondary-row">
-  <section class="ng-surface ng-compact-panel" aria-label="Actual scan activity over the last seven days">
+<section class="ng-surface ng-compact-panel ng-live-history-panel" aria-label="Actual scan activity over the last seven days">
     <header class="ng-compact-panel__head">
-      <div><h2>7-day scan activity</h2><p>Real counts from the most recent 60 saved scans</p></div>
+      <div><h2>7-day scan activity</h2></div>
       <a href="{{ url_for('history_page') }}">Scan history {{ icon('arrow-right') }}</a>
     </header>
     <div class="ng-scan-bars" id="ng-scan-bars">
@@ -105,14 +99,4 @@
       {% endfor %}
     </div>
   </section>
-  <section class="ng-surface ng-compact-panel" aria-label="Recent saved scan audit">
-    <header class="ng-compact-panel__head">
-      <div><h2>Latest scans</h2><p>Saved locally, no simulated events</p></div>
-      <a href="{{ url_for('lab_page') }}">Open Real network lab {{ icon('arrow-right') }}</a>
-    </header>
-    <div class="ng-ops-activity-list ng-compact-scans" id="dashboard-scans">
-      {% include 'partials/recent_scans.html' %}
-    </div>
-  </section>
-</div>
 {% endblock %}
