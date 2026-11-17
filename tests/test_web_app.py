@@ -85,7 +85,7 @@ class WebIntegrationTests(unittest.TestCase):
             ("/trusted", b"Trusted devices"),
             ("/alerts", b"New identifiers"),
             ("/history", b"Scan history"),
-            ("/settings", b"Set up and scan"),
+            ("/settings", b"Connect your network"),
         ]:
             with self.subTest(path=path):
                 r = self.client.get(path)
@@ -116,7 +116,7 @@ class WebIntegrationTests(unittest.TestCase):
         for marker in (b"ng-live-scene", b"ng-live-track",
                        b"ng-live-scene__state", b"ng-scan-bars",
                        b"7-day scan activity", b"id=\"live-rows\"",
-                       b"id=\"dashboard-events\"", b"id=\"dashboard-scans\"",
+                       b"id=\"dashboard-events\"", b"id=\"ng-scan-bars\"",
                        b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
             self.assertIn(marker, dashboard.data)
         self.assertIn(b"ARP responds to Scan", dashboard.data)
@@ -125,7 +125,26 @@ class WebIntegrationTests(unittest.TestCase):
         for marker in (b"Latest scan", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
             self.assertIn(marker, devices.data)
         settings = self.client.get("/settings")
-        self.assertIn(b"Detected network adapters", settings.data)
+        self.assertIn(b'id="profile-interface"', settings.data)
+        self.assertNotIn(b"data-adapter-select", settings.data)
+
+    def test_unique_primary_controls_across_dashboard_networks_and_lab(self):
+        self.login()
+        self.make_profile()
+        dashboard = self.client.get("/dashboard").data
+        settings = self.client.get("/settings").data
+        lab = self.client.get("/lab").data
+        self.assertEqual(dashboard.count(b"data-scan-trigger"), 1)
+        self.assertEqual(dashboard.count(b"7-day scan activity"), 1)
+        self.assertNotIn(b'id="dashboard-scans"', dashboard)
+        self.assertNotIn(b"Open Real network lab", dashboard)
+        self.assertEqual(settings.count(b'id="profile-interface"'), 1)
+        self.assertNotIn(b"data-adapter-select", settings)
+        self.assertNotIn(b"ng-setup-journey", settings)
+        self.assertNotIn(b"ng-monitor-accordion", settings)
+        self.assertEqual(lab.count(b'id="ng-lab-check-picker"'), 1)
+        self.assertNotIn(b'ng-lab-quick-facts', lab)
+        self.assertNotIn(b'ng-lab-simple__grid', lab)
 
     def test_device_review_moves_between_exclusive_groups_and_survives_scan(self):
         self.login()
@@ -632,7 +651,7 @@ class WebIntegrationTests(unittest.TestCase):
         with closing(connect(str(device_database(self.app)))) as con:
             self.assertEqual(con.execute("SELECT COUNT(*) FROM scans").fetchone()[0], 0)
 
-    def test_lab_launchpad_shows_read_only_preflight_and_scan_shortcuts(self):
+    def test_lab_uses_one_evidence_workflow_without_repeating_network_settings(self):
         self.login()
         self.make_profile()
         local = [{
@@ -645,12 +664,12 @@ class WebIntegrationTests(unittest.TestCase):
         with patch("netguard.web.routes.active_ipv4_adapters", return_value=local):
             lab = self.client.get("/lab")
         self.assertEqual(lab.status_code, 200)
-        self.assertIn(b"Test a real device in 3 steps", lab.data)
-        self.assertIn(b"Local settings match this computer", lab.data)
-        self.assertIn(b"data-ready=\"yes\"", lab.data)
-        self.assertIn(b"Verify Wi-Fi & CIDR", lab.data)
-        self.assertIn(b"Confirm saved trust", lab.data)
-        self.assertIn(b"Re-check adapter", lab.data)
+        self.assertIn(b"Physical acceptance checklist", lab.data)
+        self.assertIn(b'id="ng-lab-check-picker"', lab.data)
+        self.assertIn(b"0 / 8", lab.data)
+        self.assertNotIn(b'id="preflight-refresh"', lab.data)
+        self.assertNotIn(b"Network readiness details", lab.data)
+        self.assertNotIn(b"Test a real device in 3 steps", lab.data)
         self.assertEqual(
             self.client.get("/api/status").json["inventory_count"], 0
         )
