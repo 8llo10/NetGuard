@@ -592,7 +592,17 @@
     "Next test": "الاختبار التالي",
     "Next test →": "الاختبار التالي",
     "Previous test": "الاختبار السابق",
-    "Last test": "الاختبار الأخير"
+    "Last test": "الاختبار الأخير",
+    "Select a network. Verify its connection before Scan.": "اختر الشبكة وتحقق من اتصالها قبل Scan.",
+    "Read-only validation": "التحقق من إعدادات الشبكة دون إرسال حزم",
+    "New network details": "بيانات الشبكة الجديدة",
+    "Select the active Adapter to fill IP, Gateway and CIDR.": "اختر Adapter النشط لتعبئة IP وGateway وCIDR تلقائيًا.",
+    "No active private IPv4 Adapter detected. Connect to Wi-Fi or Ethernet first.": "لم يتم العثور على Adapter فعال. اتصل بشبكة Wi-Fi أو Ethernet أولًا.",
+    "Record physical evidence. A PASS must be verified on the actual devices.": "سجّل دليل الاختبار الحقيقي؛ يجب التحقق من PASS على الأجهزة الفعلية.",
+    "No simulated evidence. Choose an authorized network before recording a physical test.": "لا توجد بيانات وهمية. اختر شبكة مصرحًا بها قبل تسجيل الاختبار.",
+    "Final acceptance requires real tests and independent evidence review.": "يعتمد القبول النهائي على اختبارات حقيقية ومراجعة مستقلة للأدلة.",
+    "All operator checks passed; independent review is still required.": "اجتازت الاختبارات التي سجلها المسؤول، ولا تزال مراجعة الأدلة المستقلة مطلوبة.",
+    "Results stay unchanged until another Scan finishes.": "تظل النتائج كما هي حتى اكتمال Scan آخر."
   });
 
   const preserveSelectors = [
