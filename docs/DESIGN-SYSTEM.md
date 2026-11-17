@@ -41,6 +41,16 @@ All pages use the same shell and canonical design tokens:
 - Confirmed association requires fresh, authorized router-side evidence from a supported AP connector.
 - Optional desktop notification settings affect only the signed-in operator's browser. Unknown phones cannot be silently messaged or have their settings changed.
 
+## Live scan and guided setup (November 2026)
+
+The Dashboard now opens with a compact **Live Scan workbench**, not a simulated network graph. The 4-stage path (Adapter → ARP Scan → Save to SQLite → Results) is driven by `/api/status.scan.scan_phase` from real scan execution. Motion is only active while `scan.running` is true; the UI never shows arbitrary percentages, generated device events, or a fake online roster. The observed count is always a completed, saved scan result. The lower 7-day bars display **actual counts from the most recent 60 SQLite scans**, refreshed from `/api/scan-activity` when a saved scan ID changes. A zero day must remain a zero-height bar.
+
+**Networks** is a three-step path: choose authorized network, check adapter readiness, open the real scan. Existing profile selection stays visible; detailed readiness checks, monitoring internals, additional optional form fields, and destructive data management are separate disclosures. Readiness alone never proves Npcap is working. If Windows shows no active Wi-Fi adapter, the operator must fix local Wi-Fi/adapter connectivity before rescanning.
+
+**Real network lab** starts with three practical tasks: verify Wi-Fi/CIDR; scan and match phones' Wi-Fi MAC/IP; verify a Trusted decision survives rescanning. The eight formal acceptance records remain real and preserved: with JavaScript, one is displayed at a time through a selector, Previous and Next; without JS, every checklist item stays available. The selector opens the first unpassed item, and no pass is automatic. The operator still submits status, evidence notes, and a real scan ID as required.
+
+**Usability QA:** test entering Networks with no profiles, with a saved but disconnected Wi-Fi adapter, and with a correct adapter. Verify the scan workbench shows a real error on mismatch, a moving stage only during an actual scan, and recorded values afterward. Test lab step navigation with keyboard and no JS. Arabic/English text must remain legible in both directions; MAC/IP remain literal.
+
 ## Quality gates
 
 CI runs Windows + Linux unit/integration tests and checks the canonical CSS contract, the required dashboard fragment IDs, authentication, and persisted evidence. CI is **not** a screenshot review. In physical acceptance, inspect on the real Windows browser at laptop width, 200% zoom, and phone-sized viewports of 320/375/430px; open/close review forms; tab by keyboard; test long MAC/device names, visible focus and status labels.
