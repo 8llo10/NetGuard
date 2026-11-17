@@ -292,7 +292,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIsInstance(before["profile_id"], int)
         self.assertIn(b"No scans yet", self.client.get("/api/recent-scans").data)
         dashboard = self.client.get("/dashboard")
-        self.assertIn(b'id="dashboard-scans"', dashboard.data)
+        self.assertIn(b'id="ng-scan-bars"', dashboard.data)
         self.assertIn(b"data-unknown-alert-count=\"0\"", dashboard.data)
         self.assertIn(b"data-profile-id", dashboard.data)
         self.assertIn(b"Browser notifications (optional)", self.client.get("/alerts").data)
@@ -386,7 +386,7 @@ class WebIntegrationTests(unittest.TestCase):
                 )
         rendered = self.client.get("/api/device-rows?view=preview").data
         self.assertLess(rendered.index(b"Newer Phone"), rendered.index(b"Older Trusted"))
-        self.assertIn(b"id=\"dashboard-scans\"", self.client.get("/dashboard").data)
+        self.assertIn(b"id=\"ng-scan-bars\"", self.client.get("/dashboard").data)
 
 
     def test_manual_scan_json_is_csrf_protected_and_stays_on_page(self):
@@ -912,7 +912,7 @@ class WebIntegrationTests(unittest.TestCase):
         checks = {item["key"]: item for item in response.json["checks"]}
         self.assertEqual(checks["capture"]["status"], "not_tested")
         self.assertIn(b"Network readiness", settings.data)
-        self.assertIn(b"Read-only checks", settings.data)
+        self.assertIn(b"Read-only validation", settings.data)
 
     def test_scan_export_is_real_authenticated_and_omits_device_identifiers(self):
         self.assertEqual(self.client.get("/export/scan-history.csv").status_code, 302)
@@ -954,7 +954,7 @@ class WebIntegrationTests(unittest.TestCase):
         page = self.client.get("/lab")
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"PHYSICAL ACCEPTANCE", page.data)
-        self.assertIn(b"0 / 8 operator passes", page.data)
+        self.assertIn(b'<span class="ng-lab-progress">0 / 8</span>', page.data)
         self.assertIn(b"No simulated evidence", page.data)
         self.assertIn(b"LAB-03", page.data)
 
@@ -977,7 +977,7 @@ class WebIntegrationTests(unittest.TestCase):
             "scan_id": str(real_scan_id),
         }, follow_redirects=True)
         self.assertIn(b"Operator result recorded", saved.data)
-        self.assertIn(b"1 / 8 operator passes", saved.data)
+        self.assertIn(b'<span class="ng-lab-progress">1 / 8</span>', saved.data)
         exported = self.client.get("/lab/export.csv")
         self.assertEqual(exported.status_code, 200)
         self.assertIn(b"LAB-03", exported.data)
@@ -992,17 +992,17 @@ class WebIntegrationTests(unittest.TestCase):
             "_csrf": self.csrf(), "check_id": "LAB-01",
             "status": "PASS", "note": "Matched the gateway in Windows.",
         })
-        self.assertIn(b"1 / 8 operator passes", self.client.get("/lab").data)
+        self.assertIn(b'<span class="ng-lab-progress">1 / 8</span>', self.client.get("/lab").data)
         self.make_profile("Other Network", "10.20.30.0/24", "10.20.30.1")
         self.client.post("/settings/router", data={
             "_csrf": self.csrf(), "action": "select", "name": "Other Network",
         })
-        self.assertIn(b"0 / 8 operator passes", self.client.get("/lab").data)
+        self.assertIn(b'<span class="ng-lab-progress">0 / 8</span>', self.client.get("/lab").data)
         self.assertNotIn(b"Matched the gateway in Windows.", self.client.get("/lab/export.csv").data)
         self.client.post("/settings/router", data={
             "_csrf": self.csrf(), "action": "select", "name": "Test Network",
         })
-        self.assertIn(b"1 / 8 operator passes", self.client.get("/lab").data)
+        self.assertIn(b'<span class="ng-lab-progress">1 / 8</span>', self.client.get("/lab").data)
 
     def test_dashboard_has_scan_error_container(self):
         self.login()
