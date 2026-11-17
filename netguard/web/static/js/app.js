@@ -169,27 +169,20 @@
     });
   }
 
-  // One-click adapter choice: copy observed CIDR and Windows adapter name.
-  // Gateway is deliberately NOT guessed; ipconfig is the source of truth.
-  const adapterButtons = document.querySelectorAll("[data-adapter-select]");
-  adapterButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const selected = document.getElementById("profile-interface");
-      const cidr = document.getElementById("profile-network");
-      if (selected) selected.value = button.dataset.adapterSelect || "";
-      if (cidr) cidr.value = button.dataset.networkCidr || "";
-      const host = document.getElementById("profile-host-ip");
-      const mask = document.getElementById("profile-subnet-mask");
-      if (host) host.value = button.dataset.hostIp || "";
-      if (mask) mask.value = button.dataset.subnetMask || "";
-      const gateway = document.getElementById("profile-gateway");
-      if (gateway) gateway.value = button.dataset.gatewayIp || "";
-      adapterButtons.forEach((node) => {
-        const active = node === button;
-        node.classList.toggle("is-active", active);
-        node.setAttribute("aria-pressed", String(active));
-      });
-      document.getElementById("profile-name")?.focus();
+  // A single Adapter selector fills the observed network fields; no duplicate buttons.
+  const adapterSelect = document.getElementById("profile-interface");
+  adapterSelect?.addEventListener("change", () => {
+    const option = adapterSelect.selectedOptions[0];
+    const data = option?.dataset || {};
+    const fields = [
+      ["profile-network", "networkCidr"],
+      ["profile-host-ip", "hostIp"],
+      ["profile-subnet-mask", "subnetMask"],
+      ["profile-gateway", "gatewayIp"],
+    ];
+    fields.forEach(([id, key]) => {
+      const field = document.getElementById(id);
+      if (field) field.value = data[key] || "";
     });
   });
 
