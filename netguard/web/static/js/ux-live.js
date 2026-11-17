@@ -16,7 +16,7 @@
     adapter: ["Checking Adapter", "Verifying that the configured Wi-Fi/Ethernet Adapter matches Network CIDR."],
     discovery: ["ARP Scan running", "Waiting for actual ARP responses from the configured local network."],
     saving: ["Saving evidence", "Storing the completed Scan in SQLite before the results are shown."],
-    complete: ["Last scan saved", "Showing the latest recorded Scan. Waiting for the next real Scan."],
+    complete: ["Last scan saved", "Results stay unchanged until another Scan finishes."],
     error: ["Scan needs attention", "The last Scan failed. Open Network readiness to see what's blocking it."],
     waiting: ["Ready for first Scan", "No scan results yet. Use Scan now to test your authorized network."],
     idle: ["Manual Scan mode", "No Scan is currently running. Saved results remain available."]
