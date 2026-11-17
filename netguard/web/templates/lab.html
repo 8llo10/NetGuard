@@ -4,70 +4,19 @@
 <div class="ng-page-top">
   <div><span class="ng-kicker">PHYSICAL ACCEPTANCE</span><h1>Real network lab</h1>
     <p>Operator test record · {{ router.name if router else 'No network selected' }}</p></div>
-  {% if report %}<span class="ng-count">{{ report.operator_passed }} / {{ report.checks|length }} operator passes</span>{% endif %}
 </div>
-
-<section class="ng-lab-simple" aria-label="Three steps for the actual network test">
-  <header class="ng-lab-simple__heading"><h2>Test a real device in 3 steps</h2><p>No sample data. You record the result after testing on your own Wi-Fi.</p></header>
-  <div class="ng-lab-simple__grid">
-    <div class="ng-lab-simple__step">
-      <span class="ng-lab-simple__number">01</span>
-      <div><strong>Verify Wi-Fi & CIDR</strong>
-        <p>{% if preflight.configured %}<span id="preflight-result" data-ready="{{ 'yes' if preflight.ready_to_try_scan else 'no' }}">{{ preflight.message }}</span>{% else %}Connect an authorized network first.{% endif %}</p>
-        <div class="ng-lab-simple__actions"><a href="{{ url_for('settings_page') }}#network-readiness">Open Networks {{ icon('arrow-right') }}</a>
-          {% if preflight.configured %}<button type="button" id="preflight-refresh" class="ng-outline-action">Re-check adapter</button>{% endif %}
-        </div>
-      </div>
-    </div>
-    <div class="ng-lab-simple__step">
-      <span class="ng-lab-simple__number">02</span>
-      <div><strong>Scan & identify a phone</strong><p>Run Scan now. Compare actual IP and Wi-Fi MAC on two consenting devices.</p>
-      <a href="{{ url_for('devices_page') }}">Open Devices {{ icon('arrow-right') }}</a></div>
-    </div>
-    <div class="ng-lab-simple__step">
-      <span class="ng-lab-simple__number">03</span>
-      <div><strong>Confirm saved trust</strong><p>Review the MAC in Unknown, then confirm Trusted remains after another scan.</p>
-      <a href="{{ url_for('trusted_page') }}">Open Trusted {{ icon('arrow-right') }}</a></div>
-    </div>
-  </div>
-  {% if preflight.configured %}
-  <details class="ng-lab-simple__checks"><summary>Network readiness details {{ icon('chevron-down') }}</summary>
-    <div id="preflight-checks">
-    {% for check in preflight.checks %}
-      <div class="ng-preflight-check ng-preflight-check--{{ check.status }}">
-        <span class="ng-preflight-mark" aria-hidden="true">{{ '✓' if check.status == 'passed' else '!' if check.status == 'failed' else '·' }}</span>
-        <div><strong>{{ check.title }}</strong><p>{{ check.detail }}</p></div>
-      </div>
-    {% endfor %}
-    </div>
-    <small>Readiness checks settings only; they do not verify Npcap or actual ARP responses.</small>
-  </details>
-  {% endif %}
-  <details class="ng-lab-simple__guide">
-    <summary>{{ icon('info') }} How to interpret results {{ icon('chevron-down') }}</summary>
-    <p>ARP missing a phone does not prove disconnection. A Trusted MAC stays approved between scans. A changed Private MAC may appear as a new device.</p>
-    <p><strong>No simulated evidence.</strong> Lab PASS is entered by the operator from physical evidence; NetGuard never automatically awards a PASS.</p>
-  </details>
-</section>
 
 {% if not report %}
   <section class="ng-surface"><div class="ng-empty">{{ icon('router') }}
     <strong>Connect an authorized network first</strong>
-    <p>No physical test can be recorded until a real local network profile exists.</p>
+    <p>No simulated evidence. Choose an authorized network before recording a physical test.</p>
     <a href="{{ url_for('settings_page') }}" class="button button--primary">Open Networks</a>
   </div></section>
 {% else %}
-  <div class="ng-lab-quick-facts" aria-label="Actual local database evidence">
-    <span><strong>{{ report.counts.scans }}</strong> Saved scans</span>
-    <span><strong>{{ report.counts.observed_identifiers }}</strong> Observed MAC identifiers</span>
-    <span><strong>{{ report.counts.new_mac_alerts }}</strong> First-seen alerts</span>
-    <span><strong>{{ report.counts.review_records }}</strong> MAC verifications</span>
-  </div>
-
   <section class="ng-surface">
     <header class="ng-lab-header">
       <div><h2>Physical acceptance checklist</h2>
-        <p>Enter a real observation note for each pass. Some tests require linking a completed scan.</p></div>
+        <p>Record physical evidence. A PASS must be verified on the actual devices.</p></div>
       <div class="ng-lab-header-actions">
         <span class="ng-lab-progress">{{ report.operator_passed }} / {{ report.checks|length }}</span>
         <a href="{{ url_for('lab_export_csv') }}" download class="ng-outline-action">Export record CSV</a>
@@ -120,8 +69,7 @@
               <label>Actual evidence notes
                 <textarea name="note" maxlength="320" placeholder="Describe what you observed, or why it failed. Do not include passwords or private identifiers.">{{ item.note }}</textarea>
               </label>
-              <small>A PASS is operator-attested; keep supporting screenshots privately and redact personal identifiers before sharing.</small>
-              <button type="submit" class="button button--primary button--small">Save result</button>
+                  <button type="submit" class="button button--primary button--small">Save result</button>
             </form>
           </details>
         </div>
@@ -134,8 +82,7 @@
       <button type="button" class="button button--primary" data-lab-next>Next test {{ icon('arrow-right') }}</button>
     </div>
     <footer class="ng-lab-footer">
-      <span>{% if report.all_operator_passed %}All tests marked PASS by the operator; supervisor approval and independent evidence review are still separate.{% else %}No final acceptance is claimed until real tests and independent evidence are reviewed.{% endif %}</span>
-      <a href="{{ url_for('history_page') }}">View real scan history</a>
+      <span>No simulated evidence. {% if report.all_operator_passed %}All operator checks passed; independent review is still required.{% else %}Final acceptance requires real tests and independent evidence review.{% endif %}</span>
     </footer>
   </section>
 {% endif %}
