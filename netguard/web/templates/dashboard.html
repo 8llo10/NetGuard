@@ -22,7 +22,7 @@
       {% if not router %}Choose an authorized network to begin a real scan.
       {% elif scan_state.last_error %}The last scan failed. Check Network readiness before scanning again.
       {% elif scan_state.running %}NetGuard is checking the actual network. Results appear after the scan finishes.
-      {% elif last_scan %}Showing the last saved scan. The display is still between scans.
+      {% elif last_scan %}Results stay unchanged until another Scan finishes.
       {% else %}No scan results yet. Start the first scan on this network.{% endif %}
     </p>
     <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
