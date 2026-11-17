@@ -2,19 +2,11 @@
 {% from 'macros.html' import icon %}
 {% block content %}
 <div class="ng-page-top">
-  <div><span class="ng-kicker">CONFIGURATION</span><h1>Networks</h1><p>One active network at a time. Choose it below and check if this computer can scan it.</p></div>
+  <div><span class="ng-kicker">CONFIGURATION</span><h1>Networks</h1><p>Select a network. Verify its connection before Scan.</p></div>
 </div>
-<section class="ng-setup-intro">
-  <div><span class="ng-kicker">3 SIMPLE STEPS</span><h2>Set up and scan</h2><p>Choose your network, check the connection, then run Scan. Advanced options stay out of the way.</p></div>
-  <nav class="ng-setup-journey" aria-label="Network setup steps">
-    <a href="#saved-networks"><strong>01</strong><span>Choose network</span></a>
-    <a href="#network-readiness"><strong>02</strong><span>Check readiness</span></a>
-    <a href="{{ url_for('dashboard') }}"><strong>03</strong><span>Open Live Scan {{ icon('arrow-right') }}</span></a>
-  </nav>
-</section>
 {% if profiles %}
 <section id="saved-networks" class="ng-surface ng-network-surface">
-  <header class="ng-surface-head"><div><h2>Saved networks</h2><p>Select or manage an existing connection</p></div><span class="ng-count">{{ profiles|length }} networks</span></header>
+  <header class="ng-surface-head"><div><h2>Saved networks</h2></div><span class="ng-count">{{ profiles|length }} networks</span></header>
   <div class="ng-network-list">
   {% for profile in profiles %}
   <article class="ng-network-row {% if profile.active %}ng-network-row--active{% endif %}">
@@ -22,7 +14,7 @@
       <span class="ng-network-symbol">{{ icon('router') }}</span>
       <div class="ng-network-info">
         <strong>{{ profile.name }}</strong>
-        <small class="mono">{{ profile.ssid or profile.network }} <span aria-hidden="true">·</span> Gateway {{ profile.gateway }}</small>
+        <small class="mono">{{ profile.ssid or profile.network }}</small>
       </div>
       {% if profile.active %}
         <span class="ng-active-tag"><i aria-hidden="true"></i> Active</span>
@@ -105,7 +97,7 @@
   <header class="ng-preflight-head">
     <div>
       <h2>Network readiness</h2>
-      <p>Read-only checks for <strong>{{ preflight.network_name }}</strong>. No packets are sent.</p>
+      <p>{{ preflight.network_name }} · Read-only validation</p>
     </div>
     <button type="button" class="ng-outline-action" id="preflight-refresh">Check again</button>
   </header>
@@ -124,52 +116,10 @@
 </section>
 {% endif %}
 
-<details class="ng-monitor-accordion"><summary>{{ icon('activity') }} Monitoring details <span>Automatic scanning while NetGuard runs</span> {{ icon('chevron-down') }}</summary>
-<section class="ng-surface ng-live-monitor" aria-label="Continuous scanning status">
-  <div class="ng-live-monitor-head">
-    <span class="ng-monitor-icon">{{ icon('scan') }}</span>
-    <div><h2>Continuous network monitoring</h2>
-      <p>Automatic scan every {{ scan_state.monitor_interval_seconds or 10 }} seconds while NetGuard runs. Closing the app or sleeping the computer stops scanning.</p>
-    </div>
-    <span class="ng-monitor-mode" id="monitor-settings-mode">
-      {% if not profiles %}No network
-      {% elif scan_state.last_error %}Scan error
-      {% elif scan_state.monitor_enabled %}Monitoring configured
-      {% else %}Manual mode{% endif %}
-    </span>
-  </div>
-  <p class="ng-monitor-reality">
-    {% if scan_state.last_success_utc %}
-      Last successful scan: <strong id="monitor-last-success">{{ scan_state.last_success_utc|replace('T',' ') }} UTC</strong>.
-    {% else %}
-      Last successful scan: <strong id="monitor-last-success">None yet</strong>.
-    {% endif %}
-    ARP detects scan responses, not exact Wi-Fi join or leave events.
-  </p>
-</section>
-</details>
-
 <section class="ng-add-section" id="add-network">
   {% if profiles %}<details class="ng-add-network"><summary class="ng-add-toggle">{{ icon('router') }} Add another network {{ icon('chevron-down') }}</summary>{% endif %}
   <div class="ng-surface ng-network-setup">
-    <header class="ng-surface-head"><div><h2>{{ 'Add another network' if profiles else 'Connect your network' }}</h2><p>Use a network you own or are authorized to monitor</p></div></header>
-    {% if local_adapters %}
-    <div class="ng-detected">
-      <strong>Detected network adapters</strong>
-      <div class="ng-adapter-picks">
-        {% for adapter in local_adapters %}
-        <button type="button" class="ng-adapter-pick" data-adapter-select="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" data-gateway-ip="{{ adapter.gateway or '' }}" aria-pressed="false">
-          {{ icon('router') }}
-          <span><strong>{{ adapter.name }}</strong><small>{{ adapter.ip }} · {{ adapter.network }}{% if adapter.gateway %} · Gateway {{ adapter.gateway }}{% endif %}</small></span>
-          {{ icon('arrow-right') }}
-        </button>
-        {% endfor %}
-      </div>
-      <p>Choose an adapter to fill its IP and network range. Windows supplies the gateway if available; otherwise read it from <code>ipconfig</code>.</p>
-    </div>
-    {% else %}
-    <div class="ng-inline-warning">{{ icon('alert') }} No active private IPv4 adapter detected. Connect to your Wi-Fi/Ethernet network first.</div>
-    {% endif %}
+    <header class="ng-surface-head"><div><h2>{{ 'New network details' if profiles else 'Connect your network' }}</h2></div></header>
     <form method="post" action="{{ url_for('router_setting') }}" class="settings-form ng-simple-form" id="new-network-form">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add">
@@ -179,9 +129,11 @@
         <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="e.g. 192.168.1.0/24" required></div>
       </div>
       <div class="field"><label for="profile-interface">Network adapter</label>
-        <select id="profile-interface" name="interface"><option value="">Automatic</option>
-          {% for adapter in local_adapters %}<option value="{{ adapter.name }}">{{ adapter.name }} · {{ adapter.ip }}</option>{% endfor %}
+        <select id="profile-interface" name="interface" aria-describedby="ng-adapter-guidance">
+          <option value="">Automatic</option>
+          {% for adapter in local_adapters %}<option value="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" data-gateway-ip="{{ adapter.gateway or '' }}">{{ adapter.name }} · {{ adapter.ip }}</option>{% endfor %}
         </select>
+        <small id="ng-adapter-guidance" class="ng-help">{% if local_adapters %}Select the active Adapter to fill IP, Gateway and CIDR.{% else %}No active private IPv4 Adapter detected. Connect to Wi-Fi or Ethernet first.{% endif %}</small>
       </div>
       <details class="ng-setup-more"><summary>Optional SSID & approval policy {{ icon('chevron-down') }}</summary>
       <div class="field"><label for="profile-ssid">Wi-Fi name (SSID) <span class="ng-optional">(optional)</span></label><input id="profile-ssid" name="ssid" maxlength="100" placeholder="Actual Wi-Fi name, if applicable"></div>
