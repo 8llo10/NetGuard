@@ -134,7 +134,7 @@ class WebIntegrationTests(unittest.TestCase):
         dashboard = self.client.get("/dashboard").data
         settings = self.client.get("/settings").data
         lab = self.client.get("/lab").data
-        self.assertEqual(dashboard.count(b"data-scan-trigger"), 1)
+        self.assertEqual(dashboard.count(b"data-scan-trigger"), 0)
         self.assertEqual(dashboard.count(b"7-day scan activity"), 1)
         self.assertNotIn(b'id="dashboard-scans"', dashboard)
         self.assertNotIn(b"Open Real network lab", dashboard)
@@ -795,7 +795,8 @@ class WebIntegrationTests(unittest.TestCase):
                     "UPDATE devices SET last_seen_utc=? WHERE mac=?",
                     ("2020-01-01T00:00:00+00:00", "02:00:00:00:00:33"),
                 )
-        self.assertNotIn(b"OldPhone", self.client.get("/devices").data)
+        self.assertIn(b"OldPhone", self.client.get("/devices").data)
+        self.assertNotIn(b"OldPhone", self.client.get("/devices?scope=recent").data)
         self.assertIn(b"OldPhone", self.client.get("/devices?scope=all").data)
         self.assertEqual(self.client.get("/api/status").json["observed_count"], 1)
 
