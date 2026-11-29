@@ -452,6 +452,7 @@
     document.body.dataset.confirmedCount || "",
     document.body.dataset.trustedCount || "",
     document.body.dataset.unknownCount || "",
+    document.body.dataset.recentCount || "",
   ].join("|");
   let fetching = false;
   let fragmentFetching = false;
@@ -723,7 +724,7 @@
       const total = document.querySelector("[data-view-count]");
       if (total) {
         const view = total.dataset.viewCount;
-        const number = view === "latest" ? data.observed_count
+        const number = view === "recent" ? data.observed_count
           : view === "connected" ? data.router_confirmed_count
           : view === "unknown" ? data.unknown_count
           : view === "trusted" ? data.trusted_count : data.inventory_count;
@@ -742,6 +743,7 @@
         String(data.router_confirmed_count ?? ""),
         String(data.trusted_count ?? ""),
         String(data.unknown_count ?? ""),
+        String(data.observed_count ?? ""),
       ].join("|");
       if (revision !== displayedRevision) {
         await refreshFragment(revision, current);
