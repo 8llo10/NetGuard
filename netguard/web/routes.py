@@ -17,6 +17,7 @@ from flask import (
     request, session, url_for,
 )
 
+from netguard.notifications import email_config
 from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_alerts
 from netguard.profiles import (
     active_profile, add_profile, edit_profile, list_profiles,
@@ -63,7 +64,7 @@ def _overview(app) -> dict:
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_totals = con.execute(
             """SELECT COUNT(*) AS all_count,
-                      COUNT(CASE WHEN event_type='NEW_UNKNOWN_DEVICE' THEN 1 END)
+                      COUNT(CASE WHEN event_type IN ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') THEN 1 END)
                         AS new_unknown_count
                FROM alerts"""
         ).fetchone()
@@ -317,7 +318,7 @@ def register_routes(app):
                 cur = con.execute(
                     """UPDATE devices SET trust_status='UNKNOWN',
                     verified_at_utc=NULL,verification_mode=NULL,verified_by=NULL
-                    WHERE mac=?""", (mac,)
+                    WHERE mac=? AND trust_status='TRUSTED'""", (mac,)
                 )
                 if cur.rowcount == 1:
                     scan = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
@@ -344,7 +345,8 @@ def register_routes(app):
             item["name"] = labels.get(item["mac"], "Unknown")
             item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
-            "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items
+            "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
+            email_enabled=bool(email_config()), reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
         )
 
     @app.get("/history")
