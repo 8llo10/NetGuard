@@ -19,7 +19,7 @@
     </div>
     <button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable notifications</button>
   </section>
-  <section class="ng-desktop-alert-settings"><div><strong>Administrator email</strong><p>{{ 'Email delivery configured' if email_enabled else 'Email delivery not configured' }}</p><small>Unknown devices are reported again only after {{ reminder_minutes|int }} minutes and a new observation.</small></div></section>
+  <section class="ng-desktop-alert-settings"><div><strong>Administrator email</strong><p>{{ 'Email delivery configured' if email_enabled else 'Email delivery not configured' }}</p><small><span>Reminder interval</span>: {{ reminder_minutes|int }} <span>minutes</span> · <span>New observation required</span></small></div></section>
 </details>
 <section class="ng-surface ng-surface--events ng-alert-workspace">
   <header class="ng-alert-header">
@@ -42,7 +42,7 @@
         <span>{{ alert.name }}</span>
         <small class="mono">{{ alert.mac }}</small>
         <small>{{ alert.details }}</small>
-        {% if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small>Email: {{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</small>{% endif %}
+        {% if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small><span>Email</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</span></small>{% endif %}
       </div>
       <div class="ng-event-meta">
         <time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>
