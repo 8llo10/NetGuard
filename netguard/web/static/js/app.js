@@ -679,20 +679,16 @@
           : isRouterMode && scan.router_error ? "OpenWrt unavailable"
           : scan.last_error ? "Scan error"
           : isRouterMode && routerFresh ? "Wi-Fi · " + Math.round(routerSuccessAge) + "s ago"
-          : monitorHealthy ? "ARP scan · " + Math.max(0,Math.round(successAge)) + "s ago"
+          : monitorHealthy ? "Monitoring active"
           : isRouterMode ? "Waiting for router" 
           : active ? "Waiting for successful scan" : "Manual mode";
       }
       if (monitor) monitor.textContent = !configured ? "Choose a network"
+        : scan.last_error ? "Scan error"
         : busy ? "Scanning local network..."
         : monitorHealthy ? "Continuous discovery active"
         : active ? "Monitoring scheduled · no fresh scan evidence"
         : "Manual scanning";
-      const scanCardState = document.getElementById("live-scan-state");
-      if (scanCardState) {
-        scanCardState.dataset.state = !configured ? "unconfigured" : scan.last_error ? "error" : busy ? "running" : monitorHealthy ? "complete" : "ready";
-        scanCardState.textContent = !configured ? "Choose a network" : scan.last_error ? "Scan error" : busy ? "Scanning..." : monitorHealthy ? "Monitoring active" : active ? "Waiting for successful scan" : "Manual mode";
-      }
       const mode = document.getElementById("monitor-settings-mode");
       if (mode) mode.textContent = !configured ? "No network"
         : busy ? "Scanning local network"
