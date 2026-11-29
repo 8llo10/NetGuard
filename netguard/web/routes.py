@@ -193,7 +193,7 @@ def register_routes(app):
     @login_required
     def devices_page():
         state = _overview(app)
-        scope = request.args.get("scope", "recent")
+        scope = request.args.get("scope", "all")
         if scope not in {"recent", "all", "connected"}:
             abort(400, "Unsupported device scope.")
         recent_devices = [d for d in state["devices"] if d["recently_seen"]]
