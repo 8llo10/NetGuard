@@ -17,6 +17,7 @@ from netguard.network import (
 )
 from netguard.discovery_policy import DiscoveryPlan, ClientScope
 from netguard.windows_discovery import read_windows_evidence
+from netguard.notifications import email_config, dispatch_one
 from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
 from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
@@ -193,6 +194,8 @@ class ScanManager:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
                 passes=passes, windows=windows_clients,
+                email_enabled=bool(email_config()),
+                reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
             )
             new_alerts = con.execute(
                 "SELECT COUNT(*) FROM alerts WHERE scan_id=?", (scan_id,)
@@ -343,6 +346,25 @@ class ScanManager:
             target=monitor_loop, name="netguard-monitor", daemon=True
         )
         self._monitor_thread.start()
+
+        def deliver_notifications():
+            while not self._stop.wait(3):
+                if not email_config():
+                    continue
+                try:
+                    # Serialize delivery with reset so an old claim cannot update a reused ID.
+                    if not self._scan_lock.acquire(blocking=False):
+                        continue
+                    try:
+                        router = active_router(self.app)
+                        if router and not self._maintenance:
+                            with closing(connect(str(device_database(self.app, router)))) as con:
+                                dispatch_one(con)
+                    finally:
+                        self._scan_lock.release()
+                except Exception:
+                    self.app.logger.exception('Notification worker failed')
+        threading.Thread(target=deliver_notifications, name='netguard-notifications', daemon=True).start()
 
     @staticmethod
     def _signature(router):
