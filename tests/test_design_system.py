@@ -194,6 +194,22 @@ class UnifiedDesignSystemTests(unittest.TestCase):
             ROOT / "netguard" / "web" / "static" / "js" / "app.js"
         ).read_text(encoding="utf-8"))
 
+    def test_fresh_acceptance_test_is_isolated_and_scan_notice_is_not_duplicated(self):
+        runner = (ROOT / "scripts" / "start-acceptance-test.bat").read_text(
+            encoding="utf-8"
+        )
+        app = (ROOT / "netguard" / "web" / "static" / "js" / "app.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(r"NETGUARD_DATA_DIR=%CD%\results\acceptance-workspace", runner)
+        self.assertIn("--port 8766 --interval 10", runner)
+        self.assertIn("create-admin --username admin", runner)
+        self.assertIn("if not exist", runner)
+        self.assertNotIn("rmdir", runner.lower())
+        self.assertNotIn("del /", runner.lower())
+        self.assertIn('if (!document.getElementById("live-scan-track")) {', app)
+        self.assertIn("showScanNotice(result.started", app)
+
     def test_canonical_stylesheet_serves_offline_and_login_includes_it(self):
         with tempfile.TemporaryDirectory() as temp:
             app = create_app({
