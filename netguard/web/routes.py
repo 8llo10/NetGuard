@@ -502,7 +502,7 @@ def register_routes(app):
                        s.arp_count, s.router_snapshot_count, s.observed_count,
                        (SELECT COUNT(*) FROM alerts a
                         WHERE a.scan_id=s.id AND a.event_type='NEW_UNKNOWN_DEVICE')
-                       AS new_unknown_alerts
+                       AS new_unknown_alerts, s.windows_count
                 FROM scans s ORDER BY s.id DESC LIMIT 1000
             """).fetchall()
         stream = io.StringIO(newline="")
@@ -510,7 +510,7 @@ def register_routes(app):
         writer.writerow([
             "scan_id", "scanned_at_utc", "network_cidr", "arp_sweeps",
             "arp_responses", "router_records_including_mac_only", "observed_identifiers",
-            "new_unknown_alerts",
+            "new_unknown_alerts", "windows_observations",
         ])
         for item in rows:
             writer.writerow(tuple(item))
