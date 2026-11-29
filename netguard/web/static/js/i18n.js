@@ -180,6 +180,7 @@
     "Windows notification request failed.": "تعذر إرسال طلب الإشعار إلى Windows.",
     "Notification submitted to Windows. Confirm that it appeared.": "أُرسل طلب الإشعار إلى Windows. تأكد من ظهوره.",
     "Please wait before testing again.": "انتظر قليلًا قبل إعادة الاختبار.",
+    "Detection source": "مصدر الرصد",
     "Administrator notifications": "إشعارات المسؤول",
     "Desktop notifications": "إشعارات الكمبيوتر",
     "Allow desktop notifications while NetGuard is open in this browser.": "فعّل إشعارات الكمبيوتر أثناء فتح NetGuard في المتصفح.",
