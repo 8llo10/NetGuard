@@ -72,8 +72,7 @@ def _migrate_nullable_ips(con: sqlite3.Connection) -> None:
                 con.execute(f'DROP TABLE "{table}"')
                 con.execute(f'ALTER TABLE "{upgrade_name}" RENAME TO "{table}"')
             con.execute(
-                "CREATE INDEX IF NOT EXISTS idx_scans_time ON scans(scanned_at_utc);
-        CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id)"
+                "CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id)"
             )
             if con.execute("PRAGMA foreign_key_check").fetchone():
                 raise sqlite3.IntegrityError("Inventory migration violates foreign keys.")
@@ -136,7 +135,9 @@ def connect(path: str) -> sqlite3.Connection:
             created_at_utc TEXT NOT NULL,
             details TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_scans_time ON scans(scanned_at_utc);
         CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id);
+        CREATE INDEX IF NOT EXISTS idx_alerts_mac_time ON alerts(mac,created_at_utc);
         CREATE INDEX IF NOT EXISTS idx_alerts_event ON alerts(event_type,created_at_utc);
     """)
     # Existing databases retain historical observations. Pre-verification
@@ -148,6 +149,12 @@ def connect(path: str) -> sqlite3.Connection:
     scan_fields = {row[1] for row in con.execute("PRAGMA table_info(scans)")}
     if "windows_count" not in scan_fields:
         con.execute("ALTER TABLE scans ADD COLUMN windows_count INTEGER NOT NULL DEFAULT 0")
+    alert_fields = {row[1] for row in con.execute("PRAGMA table_info(alerts)")}
+    for name, definition in (("email_status", "TEXT NOT NULL DEFAULT 'DISABLED'"),
+                             ("email_attempts", "INTEGER NOT NULL DEFAULT 0"),
+                             ("email_next_utc", "TEXT"), ("email_sent_utc", "TEXT")):
+        if name not in alert_fields:
+            con.execute(f"ALTER TABLE alerts ADD COLUMN {name} {definition}")
     con.commit()
     _migrate_nullable_ips(con)
     return con
@@ -223,8 +230,11 @@ def ingest_scan(
     router: list[dict[str, Any]] | None = None,
     passes: int = 3,
     *, windows: list[dict[str, Any]] | None = None,
+    email_enabled: bool = False, reminder_seconds: int = 1800,
 ) -> tuple[int, list[dict[str, Any]]]:
-    """Persist scan + events atomically. Only first-ever UNKNOWN MAC raises alert."""
+    """Persist observations and rate-limited unknown-device events atomically."""
+    if reminder_seconds < 300:
+        raise ValueError("Reminder interval must be at least five minutes.")
     router = router or []
     network_obj = ipaddress.IPv4Network(network, strict=True)
     records = merge_observations(arp, router, windows)
@@ -249,7 +259,7 @@ def ingest_scan(
                 detected_name = None
             else:
                 custom_name = None
-            saved = con.execute("SELECT mac FROM devices WHERE mac=?", (mac,)).fetchone()
+            saved = con.execute("SELECT mac, trust_status FROM devices WHERE mac=?", (mac,)).fetchone()
             if saved is None:
                 con.execute(
                     """INSERT INTO devices
@@ -264,12 +274,13 @@ def ingest_scan(
                     ),
                 )
                 con.execute(
-                    """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details)
-                    VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?)""",
+                    """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details,email_status)
+                    VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?,?)""",
                     (scan_id,mac,stamp,
                      "New MAC reported without an IP; admin review required"
                      if item["ip"] is None else
-                     "Previously unseen MAC; requires admin review"),
+                     "Previously unseen MAC; requires admin review",
+                     "PENDING" if email_enabled else "DISABLED"),
                 )
             else:
                 con.execute(
@@ -291,6 +302,21 @@ def ingest_scan(
                         stamp,scan_id,item["evidence"],item.get("arp_passes_seen",0),mac,
                     ),
                 )
+            if saved is not None and saved["trust_status"] == "UNKNOWN":
+                previous = con.execute(
+                    """SELECT created_at_utc FROM alerts WHERE mac=?
+                       AND event_type IN ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER','MANUALLY_UNTRUSTED')
+                       ORDER BY id DESC LIMIT 1""", (mac,),
+                ).fetchone()
+                if previous is not None:
+                    age = (datetime.fromisoformat(stamp) - datetime.fromisoformat(previous[0])).total_seconds()
+                    if age >= reminder_seconds:
+                        con.execute(
+                            """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details,email_status)
+                               VALUES (?, ?, 'UNKNOWN_DEVICE_REMINDER', ?, ?, ?)""",
+                            (scan_id, mac, stamp, "Unapproved device detected again; review required",
+                             "PENDING" if email_enabled else "DISABLED"),
+                        )
             con.execute(
                 """INSERT INTO observations (scan_id,mac,ip,evidence,observed_at_utc)
                 VALUES (?,?,?,?,?)""",
