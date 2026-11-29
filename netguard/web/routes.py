@@ -6,6 +6,7 @@ are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
 from __future__ import annotations
 
 import sqlite3
+import subprocess
 import csv
 import io
 import ipaddress
@@ -17,7 +18,7 @@ from flask import (
     request, session, url_for,
 )
 
-from netguard.notifications import email_config
+from netguard.notifications import email_config, native_desktop_enabled, send_desktop
 from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_alerts
 from netguard.profiles import (
     active_profile, add_profile, edit_profile, list_profiles,
@@ -133,6 +134,7 @@ def register_routes(app):
     def template_context():
         return {
             "csrf_token": csrf_token,
+            "native_desktop": native_desktop_enabled(),
             "active_router": active_router(app),
             "scan_state": app.extensions["netguard_scan"].state_for_profile(active_router(app)),
         }
@@ -348,6 +350,24 @@ def register_routes(app):
             "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
             email_enabled=bool(email_config()), reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
         )
+
+    @app.post("/alerts/test-desktop")
+    @login_required
+    def test_desktop_notification():
+        if not native_desktop_enabled():
+            abort(400, "Windows notifications are unavailable.")
+        now = datetime.now(timezone.utc).timestamp()
+        if now - session.get("last_desktop_test", 0) < 20:
+            flash("Please wait before testing again.", "warning")
+        else:
+            session["last_desktop_test"] = now
+            try:
+                send_desktop({"event_type": "TEST"})
+            except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                flash("Windows notification request failed.", "error")
+            else:
+                flash("Notification submitted to Windows. Confirm that it appeared.", "success")
+        return redirect(url_for("alerts_page"))
 
     @app.get("/history")
     @login_required
