@@ -36,7 +36,7 @@
       <span>Network CIDR <strong class="mono">{{ profile.network }}</strong></span>
       <span>Adapter <strong>{{ profile.host_adapter or profile.interface or 'Automatic / not connected' }}</strong></span>
       <span>Approval policy <strong>{{ 'Private MAC must be Off' if profile.trust_policy == 'OFF_ONLY' else 'Off or Fixed allowed' }}</strong></span>
-      <span>Discovery source <strong>{{ 'OpenWrt hostapd over SSH' if profile.mode == 'openwrt_ssh' else 'ARP + imported snapshot' if profile.mode == 'snapshot' else 'ARP discovery' }}</strong></span>
+      <span>Discovery source <strong>{{ 'Router integration (OpenWrt)' if profile.mode == 'openwrt_ssh' else 'Local discovery + imported device list' if profile.mode == 'snapshot' else 'ARP discovery' }}</strong></span>
       </div>
     </details>
     <details class="ng-network-edit">
@@ -73,10 +73,10 @@
           </div>
           <div class="field"><label>Discovery source<select name="mode">
             <option value="arp" {% if profile.mode == 'arp' %}selected{% endif %}>Local ARP</option>
-            <option value="snapshot" {% if profile.mode == 'snapshot' %}selected{% endif %}>ARP + imported JSON snapshot</option>
-            <option value="openwrt_ssh" {% if profile.mode == 'openwrt_ssh' %}selected{% endif %}>OpenWrt hostapd live Wi-Fi (SSH key)</option>
+            <option value="snapshot" {% if profile.mode == 'snapshot' %}selected{% endif %}>Local discovery + imported device list</option>
+            <option value="openwrt_ssh" {% if profile.mode == 'openwrt_ssh' %}selected{% endif %}>Router integration (OpenWrt)</option>
           </select></label></div>
-          <div class="field"><label>Snapshot file<input name="snapshot_path" value="{{ profile.snapshot_path or '' }}" placeholder="results/clients.json"></label></div>
+          <div class="field"><label>Snapshot file<input name="snapshot_path" value="{{ profile.snapshot_path or '' }}" placeholder="Select an authorized device list"></label></div>
           <div class="form-row">
             <div class="field"><label>OpenWrt SSH username<input name="ssh_user" value="{{ profile.ssh_user or 'root' }}" maxlength="32"></label></div>
             <div class="field"><label>SSH port<input name="ssh_port" type="number" min="1" max="65535" value="{{ profile.ssh_port or 22 }}"></label></div>
@@ -125,7 +125,7 @@
       <input type="hidden" name="action" value="add">
       <div class="field"><label for="profile-name">Network name</label><input id="profile-name" name="name" maxlength="80" placeholder="e.g. Home Wi-Fi" required></div>
       <div class="form-row">
-        <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="Detected gateway or enter from ipconfig" required></div>
+        <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="Detected gateway or enter manually" required></div>
         <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="e.g. 192.168.1.0/24" required></div>
       </div>
       <div class="field"><label for="profile-interface">Network adapter</label>
@@ -155,13 +155,13 @@
           <div class="field"><label for="profile-model">Model</label><input id="profile-model" name="model" maxlength="100"></div>
         </div>
         <div class="field"><label for="profile-mode">Discovery source</label>
-          <select id="profile-mode" name="mode"><option value="arp">Local ARP (recommended)</option><option value="snapshot">ARP + imported JSON snapshot</option><option value="openwrt_ssh">Live OpenWrt hostapd (SSH)</option></select></div>
-        <div class="field"><label for="profile-path">Snapshot path</label><input id="profile-path" name="snapshot_path" placeholder="results/clients.json"></div>
+          <select id="profile-mode" name="mode"><option value="arp">Local ARP (recommended)</option><option value="snapshot">Local discovery + imported device list</option><option value="openwrt_ssh">Router integration (OpenWrt)</option></select></div>
+        <div class="field"><label for="profile-path">Snapshot path</label><input id="profile-path" name="snapshot_path" placeholder="Select an authorized device list"></div>
         <div class="form-row">
           <div class="field"><label for="profile-ssh-user">OpenWrt SSH username</label><input id="profile-ssh-user" name="ssh_user" value="root" maxlength="32"></div>
           <div class="field"><label for="profile-ssh-port">SSH port</label><input id="profile-ssh-port" name="ssh_port" type="number" min="1" max="65535" value="22"></div>
         </div>
-        <small class="ng-help">Live hostapd mode requires OpenWrt with SSH and ubus hostapd support. Generic ISP routers may need another connector.</small>
+        <small class="ng-help">Router integration requires a supported router and authorized access.</small>
       </details>
       <label class="consent"><input type="checkbox" name="authorized" value="yes" required><span>I own or am authorized to scan this local network.</span></label>
       <button type="submit" class="button button--primary">Save network {{ icon('arrow-right') }}</button>
@@ -179,7 +179,7 @@
     {% if profiles %}
     <details class="ng-reset-option">
       <summary>Clear the selected network's records {{ icon('chevron-down') }}</summary>
-      <p>Deletes this network's discovered devices, trusted decisions, alerts, scan history and operator lab records. <strong>Network settings remain.</strong> The continuous monitor can immediately rediscover devices on the next scan.</p>
+      <p>Deletes this network's discovered devices, trusted decisions, alerts, scan history and verification records. <strong>Network settings remain.</strong> The continuous monitor can immediately rediscover devices on the next scan.</p>
       <form method="post" action="{{ url_for('reset_network_data') }}" class="ng-reset-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="scope" value="network">
