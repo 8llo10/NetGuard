@@ -739,8 +739,8 @@ border:1px solid #e8d9e1;border-radius:12px;padding:15px 19px;color:#644254}
 .ng-presence--router-associated>i{background:#40ad78;box-shadow:0 0 0 4px #e5f6ea}
 .ng-presence--router-disconnected{color:#99624d}
 .ng-presence--router-disconnected>i{background:#c38b66;box-shadow:0 0 0 4px #f8eee8}
-.ng-presence--seen-in-scan{color:#346a88}
-.ng-presence--seen-in-scan>i{background:#5d91ae;box-shadow:0 0 0 4px #eaf4f9}
+.ng-presence--recent-arp{color:#346a88}
+.ng-presence--recent-arp>i{background:#5d91ae;box-shadow:0 0 0 4px #eaf4f9}
 .ng-presence--not-verified{color:#756f7a}
 .ng-onboarding-tools{padding:12px;border:1px solid #ede1e7;background:#fcf8fb;
   border-radius:12px;display:flex;flex-direction:column;gap:10px}
