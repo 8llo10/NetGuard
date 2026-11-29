@@ -43,9 +43,9 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $package = [System.IO.Compression.ZipFile]::OpenRead($zip)
           try {
-            $names = @($package.Entries | ForEach-Object { $_.FullName })
+            $names = @($package.Entries | ForEach-Object { $_.FullName.Replace([char]92, [char]47) })
             foreach ($required in @('README.md', 'requirements.txt', 'READ-FIRST.txt', 'netguard/web/__init__.py', 'scripts/setup-netguard.bat', 'docs/CLIENT-HANDOVER-2026-11-29.md')) {
-              if ($names -notcontains $required) { throw "Client ZIP missing required file: $required" }
+              if ($names -notcontains $required) { Write-Host ("Archive contains: " + ($names -join ", ")); throw "Client ZIP missing required file: $required" }
             }
             $unsafe = @($names | Where-Object {
               $normalized = $_.Replace([char]92, [char]47).ToLowerInvariant()
