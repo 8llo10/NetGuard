@@ -12,7 +12,9 @@ from scanner.arp_scan import discover, enrich_devices, validate_network
 from netguard.inventory import connect, ingest_scan
 from netguard.profiles import active_profile, open_profiles
 from netguard.router_snapshot import load_router_snapshot
-from netguard.network import scan_adapter, scapy_interface
+from netguard.network import (
+    scan_adapter, scapy_interface, local_infrastructure_identities, only_remote_clients,
+)
 from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
 from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
@@ -124,6 +126,11 @@ class ScanManager:
         # router or client source. A saved, disconnected hotspot profile must
         # never trigger OpenWrt SSH or a scan of an unrelated CIDR.
         adapter = scan_adapter(subnet, router.get("interface") or None)
+        # This computer (especially Windows Hotspot host) and the configured
+        # gateway are network infrastructure, not devices connected to it.
+        ignored_ips, ignored_macs = local_infrastructure_identities(
+            subnet, gateway=router["gateway"], adapter_ip=adapter["ip"],
+        )
         router_stations = None
         if router["mode"] != "arp":
             self._set_scan_phase(int(router["id"]), "router")
@@ -165,6 +172,14 @@ class ScanManager:
         else:
             found = discover(subnet, selected_iface, timeout, passes)
             arp_devices = enrich_devices(found, labels={})
+        # Filter before ingest_scan so a local host/gateway can neither
+        # inflate client counts nor generate a misleading new-device alert.
+        arp_devices = only_remote_clients(
+            arp_devices, local_ips=ignored_ips, local_macs=ignored_macs,
+        )
+        router_clients = only_remote_clients(
+            router_clients, local_ips=ignored_ips, local_macs=ignored_macs,
+        )
         self._set_scan_phase(int(router["id"]), "saving")
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
