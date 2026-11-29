@@ -20,7 +20,7 @@
 <section class="ng-surface ng-surface--table ng-inventory-surface">
   <header class="ng-device-controls ng-device-controls--enhanced">
     <nav class="ng-tabbar" aria-label="Device filters">
-      <a href="{{ url_for('devices_page') }}" class="{{ 'is-active' if view == 'recent' }}" {% if view == 'recent' %}aria-current="page"{% endif %}>Recently detected <span class="ng-tab-count" data-stat="observed_count">{{ recent_seen_count }}</span></a>
+      <a href="{{ url_for('devices_page', scope='recent') }}" class="{{ 'is-active' if view == 'recent' }}" {% if view == 'recent' %}aria-current="page"{% endif %}>Recently detected <span class="ng-tab-count" data-stat="observed_count">{{ recent_seen_count }}</span></a>
       <a href="{{ url_for('devices_page', scope='all') }}" class="{{ 'is-active' if view == 'all' }}" {% if view == 'all' %}aria-current="page"{% endif %}>All saved</a>
       {% if router and router.mode == 'openwrt_ssh' %}
       <a href="{{ url_for('devices_page', scope='connected') }}" class="{{ 'is-active' if view == 'connected' }}" {% if view == 'connected' %}aria-current="page"{% endif %}>AP connected <span class="ng-tab-count" data-stat="router_confirmed_count">{{ router_confirmed_count }}</span></a>
@@ -47,7 +47,7 @@
   </header>
   <details class="ng-context-help">
     <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
-    <p>Recently detected shows actual responses from the last 90 seconds instead of removing a device after one missed scan. All saved keeps older records. This computer and its network Gateway are excluded from client counts. ARP alone cannot confirm a Wi-Fi connection or disconnection.</p>
+    <p>Recently detected shows actual responses from the last 90 seconds instead of removing a device after one missed scan. All saved is the default device inventory and keeps records even when replies stop. This computer and its network Gateway are excluded from client counts. ARP alone cannot confirm a Wi-Fi connection or disconnection.</p>
   </details>
   <div id="device-refresh-paused" class="ng-live-paused" role="status" hidden>
     {{ icon('info') }} Live rows are paused while Details or Review is open. Close the panel to load the newest scan and trust updates; unsaved form input will not be discarded.
