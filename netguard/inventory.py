@@ -115,6 +115,7 @@ def connect(path: str) -> sqlite3.Connection:
             network TEXT NOT NULL,
             arp_sweeps INTEGER NOT NULL,
             arp_count INTEGER NOT NULL,
+            windows_count INTEGER NOT NULL DEFAULT 0,
             router_snapshot_count INTEGER NOT NULL,
             observed_count INTEGER NOT NULL
         );
@@ -144,6 +145,9 @@ def connect(path: str) -> sqlite3.Connection:
     for field in ("verified_at_utc", "verification_mode", "verified_by"):
         if field not in fields:
             con.execute(f"ALTER TABLE devices ADD COLUMN {field} TEXT")
+    scan_fields = {row[1] for row in con.execute("PRAGMA table_info(scans)")}
+    if "windows_count" not in scan_fields:
+        con.execute("ALTER TABLE scans ADD COLUMN windows_count INTEGER NOT NULL DEFAULT 0")
     con.commit()
     _migrate_nullable_ips(con)
     return con
@@ -162,7 +166,8 @@ def mac_address_kind(mac: str) -> str:
 
 
 def merge_observations(
-    arp: list[dict[str, Any]], router: list[dict[str, Any]]
+    arp: list[dict[str, Any]], router: list[dict[str, Any]],
+    windows: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge only actual scan replies + explicitly online router snapshot records."""
     found: dict[str, dict[str, Any]] = {}
@@ -190,6 +195,21 @@ def merge_observations(
                 "device_type": None, "manufacturer": None, "owner": None,
                 "name_source": None, "arp_passes_seen": 0, "evidence": "ROUTER_SNAPSHOT",
             }
+    for item in windows or []:
+        mac = normalize_mac(str(item["mac"]))
+        source = item["evidence"]
+        if source not in {"WINDOWS_HOTSPOT", "WINDOWS_NEIGHBOR"}:
+            raise ValueError("Unsupported Windows observation source.")
+        if mac in found:
+            current = found[mac]
+            evidence = current["evidence"].split("+")
+            if source not in evidence:
+                current["evidence"] += "+" + source
+            if current["ip"] is None and item["ip"] is not None:
+                current["ip"] = item["ip"]
+        else:
+            found[mac] = {"mac": mac, "ip": item["ip"], "evidence": source,
+                          "arp_passes_seen": 0}
     return sorted(
         found.values(),
         key=lambda x: (x["ip"] is None, ipaddress.IPv4Address(x["ip"]) if x["ip"] else 0),
@@ -202,11 +222,12 @@ def ingest_scan(
     arp: list[dict[str, Any]],
     router: list[dict[str, Any]] | None = None,
     passes: int = 3,
+    *, windows: list[dict[str, Any]] | None = None,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Persist scan + events atomically. Only first-ever UNKNOWN MAC raises alert."""
     router = router or []
     network_obj = ipaddress.IPv4Network(network, strict=True)
-    records = merge_observations(arp, router)
+    records = merge_observations(arp, router, windows)
     for item in records:
         if item["ip"] is not None and ipaddress.IPv4Address(str(item["ip"])) not in network_obj:
             raise ValueError(f"Observation outside approved subnet: {item['ip']}")
@@ -214,9 +235,10 @@ def ingest_scan(
     with con:
         scan_id = con.execute(
             """INSERT INTO scans
-            (scanned_at_utc,network,arp_sweeps,arp_count,router_snapshot_count,observed_count)
-            VALUES (?,?,?,?,?,?)""",
-            (stamp, network, passes, len(arp), len(router), len(records)),
+            (scanned_at_utc,network,arp_sweeps,arp_count,router_snapshot_count,observed_count,windows_count)
+            VALUES (?,?,?,?,?,?,?)""",
+            (stamp, network, passes, len(arp), len(router), len(records),
+             len({item["mac"] for item in windows or []})),
         ).lastrowid
         for item in records:
             mac = item["mac"]
@@ -245,7 +267,7 @@ def ingest_scan(
                     """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details)
                     VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?)""",
                     (scan_id,mac,stamp,
-                     "Router reported a new associated MAC without an IP; admin review required"
+                     "New MAC reported without an IP; admin review required"
                      if item["ip"] is None else
                      "Previously unseen MAC; requires admin review"),
                 )
@@ -356,6 +378,13 @@ def inventory(
             device["presence_label"] = "Disconnected · AP reported"
             device["presence_detail"] = "Recent router event or complete association snapshot"
             device["recently_seen"] = False
+        elif (device["observation_state"] == "OBSERVED_LATEST_SCAN" and
+              "WINDOWS_HOTSPOT" in device["last_evidence"].split("+") and
+              recent(device["last_seen_utc"], seconds=30)):
+            device["presence_status"] = "ROUTER_ASSOCIATED"
+            device["presence_label"] = "Connected · Hotspot reported"
+            device["presence_detail"] = "Recent direct Windows Hotspot client report"
+            device["confirmed_online"] = True
         elif device["recently_seen"]:
             device["presence_status"] = "RECENT_ARP"
             device["presence_label"] = "Detected recently"
