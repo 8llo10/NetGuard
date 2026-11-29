@@ -589,7 +589,7 @@ button, a, summary, input, select, textarea { -webkit-tap-highlight-color: trans
 .ng-presence { color: var(--ng-text-secondary); font-size: 11.5px; font-weight: 650; }
 .ng-presence--router-associated { color: var(--ng-success); }
 .ng-presence--router-disconnected { color: var(--ng-warning); }
-.ng-presence--seen-in-scan { color: #315d78; }
+.ng-presence--recent-arp { color: #315d78; }
 .ng-presence--not-verified { color: var(--ng-text-secondary); }
 
 /* 06 — Alerts and event timeline. Neutral containers, meaningful semantic color. */
