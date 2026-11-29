@@ -34,8 +34,8 @@
     </div>
     <div class="ng-live-scene__footer">
       <div class="ng-live-scene__result">
-        <strong data-stat="observed_count">{{ latest_seen_count }}</strong>
-        <span>Observed MACs<br><small>in latest saved Scan</small></span>
+        <strong data-stat="observed_count">{{ recent_seen_count }}</strong>
+        <span>Recently detected clients<br><small>Real evidence within 90 seconds</small></span>
       </div>
       <div class="ng-live-scene__buttons">
         {% if router %}
@@ -59,7 +59,7 @@
     <div class="ng-live-side__header"><span>NETWORK AT A GLANCE</span><span>{{ icon('shield') }}</span></div>
     <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Unknown · Need review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
     <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
-    <div class="ng-live-side__note">{{ icon('info') }} ARP responds to Scan; it cannot prove current Wi-Fi association.</div>
+    <div class="ng-live-side__note">{{ icon('info') }} This computer and the Gateway are excluded. ARP does not prove an active Wi-Fi connection.</div>
   </div>
 </section>
 
