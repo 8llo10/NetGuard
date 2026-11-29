@@ -72,7 +72,8 @@ def _migrate_nullable_ips(con: sqlite3.Connection) -> None:
                 con.execute(f'DROP TABLE "{table}"')
                 con.execute(f'ALTER TABLE "{upgrade_name}" RENAME TO "{table}"')
             con.execute(
-                "CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id)"
+                "CREATE INDEX IF NOT EXISTS idx_scans_time ON scans(scanned_at_utc);
+        CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen_scan_id)"
             )
             if con.execute("PRAGMA foreign_key_check").fetchone():
                 raise sqlite3.IntegrityError("Inventory migration violates foreign keys.")
