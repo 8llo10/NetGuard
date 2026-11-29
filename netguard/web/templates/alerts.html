@@ -17,7 +17,7 @@
       <p>Allow desktop notifications while NetGuard is open in this browser.</p>
       <small id="desktop-alerts-state" role="status">Notifications are off until you opt in.</small>
     </div>
-    <button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable notifications</button>
+    <div><button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable notifications</button> <button type="button" id="desktop-alerts-test" class="ng-outline-action" disabled>Test notification</button></div>
   </section>
   <section class="ng-desktop-alert-settings"><div><strong>Administrator email</strong><p>{{ 'Email delivery configured' if email_enabled else 'Email delivery not configured' }}</p><small><span>Reminder interval</span>: {{ reminder_minutes|int }} <span>minutes</span> · <span>New observation required</span></small></div></section>
 </details>
