@@ -13,8 +13,9 @@ from netguard.inventory import connect, ingest_scan
 from netguard.profiles import active_profile, open_profiles
 from netguard.router_snapshot import load_router_snapshot
 from netguard.network import (
-    scan_adapter, scapy_interface, local_infrastructure_identities, only_remote_clients,
+    scan_adapter, scapy_interface, local_infrastructure_identities,
 )
+from netguard.discovery_policy import DiscoveryPlan, ClientScope
 from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
 from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
@@ -154,11 +155,11 @@ class ScanManager:
             router_clients = []
 
         selected_iface = scapy_interface(adapter)  # None means Scapy route auto-select
-        # Quick-monitor scans are deliberately bounded: one broadcast ARP
-        # sweep, not three full sweeps every ten seconds. UI polling is
-        # independent and happens once per second.
-        passes = 1 if rapid else int(self.app.config["SCAN_PASSES"])
-        timeout = min(1.5, float(self.app.config["SCAN_TIMEOUT"])) if rapid else float(self.app.config["SCAN_TIMEOUT"])
+        plan = DiscoveryPlan.for_cycle(
+            rapid=rapid, passes=int(self.app.config["SCAN_PASSES"]),
+            timeout=float(self.app.config["SCAN_TIMEOUT"]),
+        )
+        passes, timeout = plan.passes, plan.timeout
         self._set_scan_phase(int(router["id"]), "discovery")
         if router["mode"] == "openwrt_ssh":
             # hostapd can list an associated phone even if Npcap/ARP fails.
@@ -174,12 +175,9 @@ class ScanManager:
             arp_devices = enrich_devices(found, labels={})
         # Filter before ingest_scan so a local host/gateway can neither
         # inflate client counts nor generate a misleading new-device alert.
-        arp_devices = only_remote_clients(
-            arp_devices, local_ips=ignored_ips, local_macs=ignored_macs,
-        )
-        router_clients = only_remote_clients(
-            router_clients, local_ips=ignored_ips, local_macs=ignored_macs,
-        )
+        scope = ClientScope(ignored_ips, ignored_macs)
+        arp_devices = scope.filter(arp_devices)
+        router_clients = scope.filter(router_clients)
         self._set_scan_phase(int(router["id"]), "saving")
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
