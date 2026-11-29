@@ -15,11 +15,11 @@
     router: ["Reading Router", "Checking the authorized Router source before ARP discovery."],
     adapter: ["Checking Adapter", "Verifying that the configured Wi-Fi/Ethernet Adapter matches Network CIDR."],
     discovery: ["ARP Scan running", "Waiting for actual ARP responses from the configured local network."],
-    saving: ["Saving evidence", "Storing the completed Scan in SQLite before the results are shown."],
-    complete: ["Last scan saved", "Results stay unchanged until another Scan finishes."],
+    saving: ["Saving evidence", "Recording the latest network observations."],
+    complete: ["Monitoring active", "Automatic monitoring continues between discovery cycles."],
     error: ["Scan needs attention", "The last Scan failed. Open Network readiness to see what's blocking it."],
-    waiting: ["Ready for first Scan", "No scan results yet. Use Scan now to test your authorized network."],
-    idle: ["Manual Scan mode", "No Scan is currently running. Saved results remain available."]
+    waiting: ["Ready for first Scan", "Waiting for the first automatic scan of the selected network."],
+    idle: ["Monitoring paused", "Previously discovered devices remain available."]
   };
 
   function updateLive(data) {
@@ -31,8 +31,10 @@
     const failed = Boolean(scan.last_error) && !running;
     const phase = running ? (["adapter", "router", "discovery", "saving"].includes(scan.scan_phase)
       ? scan.scan_phase : "adapter") : "idle";
+    const age = scan.last_success_utc ? (Date.now() - Date.parse(scan.last_success_utc)) / 1000 : Infinity;
+    const fresh = Number.isFinite(age) && age >= 0 && age < Math.max(35, Number(scan.monitor_interval_seconds || 10) * 3);
     const visual = !configured ? "unconfigured" : failed ? "error" : running ? phase
-      : hasSaved ? "complete" : scan.monitor_enabled ? "waiting" : "idle";
+      : !scan.monitor_enabled ? "idle" : fresh ? "complete" : "waiting";
     const text = labels[visual] || labels.waiting;
     const translate = (value) => window.NetGuardI18n?.translate(value) || value;
     state.textContent = translate(text[0]);
