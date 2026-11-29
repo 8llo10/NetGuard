@@ -1,6 +1,6 @@
 # NetGuard | Graduation Project Delivery Gate
 
-Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an evidence-based checklist, not a promise of 100% online-client coverage.
+Status checked: 2026-11-29 (code and PDF documentation prepared; physical acceptance pending). This is an evidence-based checklist, not a promise of 100% online-client coverage.
 
 ## Code and web features
 
@@ -16,14 +16,14 @@ Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an 
 - [x] Scan history with UTC timestamps and per-network SQLite data
 - [x] Automatic single-pass scan approx. every 10 seconds (while server running)
 - [x] Status and UI refresh every 1 second without full-page reload
-- [x] Dashboard recent scan feed and resolved first-seen events refresh with actual database updates
+- [x] Dashboard actual Live Scan stages and 7-day saved scan activity refresh with persisted database evidence
 - [x] Event-aware dashboard/alert/device refresh, including alert changes without a new scan ID
 - [x] Optional consent-based browser notifications for new unknown identifiers (administrator browser only, no phone push)
 - [x] Open review forms protect unsaved input and explicitly display when the device list is paused
 
 - [x] Scan errors and last success scoped to the selected profile; repeated missing-adapter exceptions deduplicated in terminal logs
 - [x] Validate an actual connected local adapter before any optional OpenWrt SSH read
-- [x] Real network lab launchpad with read-only active-adapter readiness and six operator shortcuts
+- [x] Real network lab records one physical acceptance check at a time; read-only readiness is under Networks
 - [x] Physical test runbook with real phones, trusted/unknown checks, MAC/IP search, exports and failure notes
 - [x] Latest scan observations and historical inventory clearly separated
 - [x] Five editable Mermaid diagrams in PROJECT-DIAGRAMS.md
@@ -42,7 +42,7 @@ Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an 
 - [ ] Verify approve -> Trusted, revoke -> Unknown, data persistence after restart
 - [ ] Check latest scan vs saved inventory when a phone disconnects
 - [ ] Screenshots of Login, Dashboard, Devices, Unknown, Trusted, Alerts, History, Settings
-- [ ] Confirm 5 diagrams and final report/presentation with the project's supervisor
+- [x] Five project diagrams and a consolidated PDF documentation report prepared\n- [ ] Client/supervisor to review the five diagrams, PDF and real evidence
 
 ## Scope limitations that must be disclosed
 
@@ -56,12 +56,12 @@ Status checked: 2026-11-14 (code-only, physical acceptance pending). This is an 
 
 ## Handover checklist
 
-- [ ] GitHub main pulled and dependencies installed on client's computer
+- [x] Client handover procedure and video plan documented in [CLIENT-HANDOVER-2026-11-29.md](CLIENT-HANDOVER-2026-11-29.md)\n- [ ] GitHub main pulled and dependencies installed on client's computer
 - [ ] Npcap installed with appropriate permissions; password created privately
 - [ ] Real network profile entered from actual ipconfig; consent recorded
 - [ ] Full source and dependencies exported (no credentials, private SQLite or IP/MAC list shared publicly)
 - [ ] Copy/backup local results/ delivered securely to authorized owner if needed
-- [ ] Final report PDF, slide deck, and sanitized real screenshots reviewed and attached
+- [x] Final software documentation PDF prepared (21 pages; five diagrams)\n- [ ] Genuine sanitized screenshots reviewed and added by the physical tester\n- [ ] Client video review and final feedback recorded (no PowerPoint in agreed developer scope)
 - [ ] Supervisor/client approval recorded with date
 
 Use REAL-NETWORK-LAB-ACCEPTANCE.md and REAL-NETWORK-TEST-RECORD.md for the lab script and signature.
