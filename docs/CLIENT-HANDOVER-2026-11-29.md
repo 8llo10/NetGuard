@@ -16,7 +16,7 @@
 - Read-only adapter readiness and explicit in-app physical acceptance checklist.
 - Optional OpenWrt router-side station evidence via authorized, preconfigured SSH. **Not validated on client's router**.
 
-**Verified development evidence:** last GitHub Actions run (17 Nov 2026) passed 156/156 tests on Windows and 156/156 on Linux. A new workflow after this documentation commit must also pass. **Field tests on the actual customer's Router or Hotspot have not been completed or claimed.**
+**Verified development evidence:** the 29 Nov 2026 GitHub Actions workflow passed **156/156 tests on Windows** and **156/156 on Linux**, including a Windows clean-delivery ZIP smoke test ([view CI run](https://github.com/8llo10/NetGuard/actions/runs/46262631531)). **Field tests on the actual customer's Router or Hotspot have not been completed or claimed.**
 
 ## What the client needs before trying it
 
