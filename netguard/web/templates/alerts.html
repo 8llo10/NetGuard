@@ -44,7 +44,9 @@
           <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'REMINDER' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'FIRST SEEN' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ADMIN ACTION' }}</span>
         </strong>
         <span>{{ alert.name }}</span>
-        <small class="mono">{{ alert.mac }}</small>
+        <small><span>Network</span>: {{ alert.network }}</small>
+        <small class="mono">MAC: {{ alert.mac }} · IP: {{ alert.observed_ip or "—" }}</small>
+        {% if alert.observed_evidence %}<small><span>Detection source</span>: {{ alert.observed_evidence | replace("WINDOWS_HOTSPOT","Hotspot") | replace("WINDOWS_NEIGHBOR","Windows neighbor") | replace("ROUTER_SNAPSHOT","Router report") | replace("+"," / ") }}</small>{% endif %}
         <small>{{ alert.details }}</small>
         {% if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small><span>Windows notifications</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Submitted to Windows','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain'}.get(alert.desktop_status, 'Unknown') }}</span></small><small><span>Email</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</span></small>{% endif %}
       </div>
