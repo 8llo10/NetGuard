@@ -79,7 +79,7 @@ class WebIntegrationTests(unittest.TestCase):
     def test_all_seven_pages_render_from_real_db(self):
         self.login()
         for path, marker in [
-            ("/dashboard", b"Live scan evidence"),
+            ("/dashboard", b"Network monitoring"),
             ("/devices", b"Recently detected"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
@@ -119,7 +119,7 @@ class WebIntegrationTests(unittest.TestCase):
                        b"id=\"dashboard-events\"", b"id=\"ng-scan-bars\"",
                        b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
             self.assertIn(marker, dashboard.data)
-        self.assertIn(b"This computer and the Gateway are excluded", dashboard.data)
+        self.assertIn(b"Client counts exclude network infrastructure", dashboard.data)
         self.assertNotIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
         for marker in (b"Recently detected", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
@@ -135,6 +135,9 @@ class WebIntegrationTests(unittest.TestCase):
         settings = self.client.get("/settings").data
         lab = self.client.get("/lab").data
         self.assertEqual(dashboard.count(b"data-scan-trigger"), 0)
+        self.assertNotIn(b"SQLite", dashboard)
+        self.assertNotIn(b"Scapy", dashboard)
+        self.assertNotIn(b"data-scan-trigger", settings)
         self.assertEqual(dashboard.count(b"7-day scan activity"), 1)
         self.assertNotIn(b'id="dashboard-scans"', dashboard)
         self.assertNotIn(b"Open Real network lab", dashboard)
@@ -498,7 +501,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(after["inventory_count"], 1)
         self.assertEqual(after["unknown_count"], 1)
 
-    def test_rapid_monitor_scans_once_and_retains_first_seen_alert(self):
+    def test_rapid_monitor_uses_two_sweeps_and_retains_first_seen_alert(self):
         self.login()
         self.make_profile()
         first = [{"ip": "192.168.68.44", "mac": "02:00:00:00:00:44", "arp_passes_seen": 1}]
@@ -514,7 +517,7 @@ class WebIntegrationTests(unittest.TestCase):
             second_run = manager.scan_once(rapid=True)
             self.assertEqual(first_run["new_alerts"], 1)
             self.assertEqual(second_run["new_alerts"], 0)
-            self.assertEqual(probe.call_args.args[2:], (1.5, 1))
+            self.assertEqual(probe.call_args.args[2:], (1.5, 2))
             self.assertEqual(probe.call_count, 2)
         with closing(connect(str(device_database(self.app)))) as db:
             self.assertEqual(len(inventory(db)), 1)
