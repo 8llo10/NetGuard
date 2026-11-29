@@ -364,6 +364,12 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotEqual(actual["profile_id"], separate["profile_id"])
         self.assertTrue(all(item["count"] == 0 for item in separate["days"]))
 
+    def test_explicit_empty_profile_never_switches_database(self):
+        self.login()
+        self.make_profile()
+        self.assertEqual(device_database(self.app, None).name, "netguard.sqlite3")
+        self.assertNotEqual(device_database(self.app).name, "netguard.sqlite3")
+
     def test_activity_counts_more_than_recent_history_limit(self):
         self.login()
         self.make_profile()
