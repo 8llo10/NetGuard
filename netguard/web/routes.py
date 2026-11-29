@@ -27,7 +27,9 @@ from .auth import (
     lookup_user, verify_user,
 )
 from .services import active_router, device_database
-from netguard.network import active_ipv4_adapters, adapters_with_gateways
+from netguard.network import (
+    active_ipv4_adapters, adapters_with_gateways, local_infrastructure_identities,
+)
 from netguard.diagnostics import assess_profile
 from netguard.data_reset import clear_current_network, clear_everything
 from netguard.wifi_presence import connected_stations, station_events
@@ -47,6 +49,17 @@ def _overview(app) -> dict:
             con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY",
             router_association_enabled=bool(router and router.get("mode") == "openwrt_ssh"),
         )
+        # Legacy records may predate self/gateway filtering. Exclude them
+        # from all client-facing inventory counts without rewriting history.
+        if router:
+            infrastructure_ips, infrastructure_macs = local_infrastructure_identities(
+                ipaddress.IPv4Network(router["network"]), gateway=router["gateway"],
+            )
+            devices = [
+                device for device in devices
+                if (device["last_ip"] or "") not in infrastructure_ips
+                and device["mac"] not in infrastructure_macs
+            ]
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_totals = con.execute(
             """SELECT COUNT(*) AS all_count,
@@ -73,6 +86,7 @@ def _overview(app) -> dict:
         "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
         "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
+        "recent_seen_count": sum(d["recently_seen"] for d in devices),
     }
 
 
@@ -164,7 +178,8 @@ def register_routes(app):
         state = _overview(app)
         state["activity"] = _activity(state["history"])
         state["recent_devices"] = sorted(
-            state["devices"], key=lambda d: d["last_seen_utc"], reverse=True
+            [d for d in state["devices"] if d["recently_seen"]],
+            key=lambda d: d["last_seen_utc"], reverse=True
         )[:7]
         with closing(connect(str(device_database(app, state["router"])))) as con:
             state["recent_alerts"] = recent_alerts(con, limit=4)
@@ -178,16 +193,17 @@ def register_routes(app):
     @login_required
     def devices_page():
         state = _overview(app)
-        scope = request.args.get("scope", "latest")
-        if scope not in {"latest", "all", "connected"}:
+        scope = request.args.get("scope", "recent")
+        if scope not in {"recent", "all", "connected"}:
             abort(400, "Unsupported device scope.")
-        latest = [d for d in state["devices"] if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
+        recent_devices = [d for d in state["devices"] if d["recently_seen"]]
         return render_template(
             "devices.html", **state, active_page="devices",
-            title="Devices", records=(latest if scope == "latest"
+            title="Devices", records=(recent_devices if scope == "recent"
                                      else [d for d in state["devices"] if d["confirmed_online"]]
                                      if scope == "connected" else state["devices"]),
-            heading="Devices", description="Last scan results and saved inventory.",
+            heading="Devices",
+            description="Recently detected clients and saved device history.",
             view=scope,
         )
 
@@ -659,12 +675,12 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "latest", "connected", "unknown", "trusted", "preview"}:
+        if view not in {"all", "recent", "connected", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app)
         rows = state["devices"]
-        if view == "latest":
-            rows = [d for d in rows if d["observation_state"] == "OBSERVED_LATEST_SCAN"]
+        if view == "recent":
+            rows = [d for d in rows if d["recently_seen"]]
         elif view == "connected":
             rows = [d for d in rows if d["confirmed_online"]]
         elif view == "unknown":
@@ -672,7 +688,10 @@ def register_routes(app):
         elif view == "trusted":
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
         if view == "preview":
-            rows = sorted(rows, key=lambda d: d["last_seen_utc"], reverse=True)[:7]
+            rows = sorted(
+                (d for d in rows if d["recently_seen"]),
+                key=lambda d: d["last_seen_utc"], reverse=True,
+            )[:7]
         return render_template(
             "partials/device_rows.html", records=rows,
             preview=view == "preview", router=state["router"], view=view,
@@ -690,7 +709,7 @@ def register_routes(app):
             "monitor_running": bool(state["router"] and scan_state["monitor_enabled"]),
             "router_mode": state["router"]["mode"] if state["router"] else None,
             "last_scan": state["last_scan"],
-            "observed_count": state["latest_seen_count"],
+            "observed_count": state["recent_seen_count"],
             "inventory_count": len(state["devices"]),
             "unknown_count": state["unknown_count"],
             "trusted_count": state["trusted_count"],
