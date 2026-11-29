@@ -364,6 +364,30 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotEqual(actual["profile_id"], separate["profile_id"])
         self.assertTrue(all(item["count"] == 0 for item in separate["days"]))
 
+    def test_activity_counts_more_than_recent_history_limit(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        with closing(connect(str(device_database(self.app)))) as con:
+            for _ in range(65):
+                ingest_scan(con, "192.168.68.0/24", [])
+        days = self.client.get("/api/scan-activity").json["days"]
+        self.assertEqual(sum(day["count"] for day in days), 65)
+
+    def test_pending_scan_is_discarded_after_maintenance(self):
+        self.login()
+        self.make_profile()
+        manager = self.app.extensions["netguard_scan"]
+        with patch("netguard.web.services.threading.Thread") as factory, \
+             patch.object(manager, "scan_once") as scan:
+            self.assertTrue(manager.start_scan(rapid=True))
+            worker = factory.call_args.kwargs["target"]
+            with manager.maintenance():
+                pass
+            worker()
+            scan.assert_not_called()
+            self.assertFalse(manager.state()["running"])
+
     def test_dashboard_preview_uses_recent_device_time_not_trust_sort(self):
         self.login()
         self.make_profile()
