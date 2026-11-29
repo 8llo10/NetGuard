@@ -17,7 +17,7 @@ from netguard.network import (
 )
 from netguard.discovery_policy import DiscoveryPlan, ClientScope
 from netguard.windows_discovery import read_windows_evidence
-from netguard.notifications import email_config, dispatch_one
+from netguard.notifications import email_config, dispatch_one, native_desktop_enabled
 from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
 from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
@@ -194,7 +194,7 @@ class ScanManager:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
                 passes=passes, windows=windows_clients,
-                email_enabled=bool(email_config()),
+                email_enabled=bool(email_config()), desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
                 reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
             )
             new_alerts = con.execute(
@@ -349,7 +349,7 @@ class ScanManager:
 
         def deliver_notifications():
             while not self._stop.wait(3):
-                if not email_config():
+                if not email_config() and not native_desktop_enabled():
                     continue
                 try:
                     # Serialize delivery with reset so an old claim cannot update a reused ID.
@@ -359,7 +359,10 @@ class ScanManager:
                         router = active_router(self.app)
                         if router and not self._maintenance:
                             with closing(connect(str(device_database(self.app, router)))) as con:
-                                dispatch_one(con)
+                                if native_desktop_enabled():
+                                    dispatch_one(con, channel='desktop')
+                                if email_config():
+                                    dispatch_one(con)
                     finally:
                         self._scan_lock.release()
                 except Exception:
