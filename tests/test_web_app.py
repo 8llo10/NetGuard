@@ -450,6 +450,54 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Test Laptop", self.client.get("/alerts").data)
         self.assertIn(b"#2", self.client.get("/history").data)
 
+    def test_windows_hotspot_scan_counts_remote_clients_not_host_or_gateway(self):
+        self.login()
+        self.make_profile(
+            name="Windows Hotspot", network="192.168.137.0/24",
+            gateway="192.168.137.1",
+        )
+        responses = [
+            {"ip": "192.168.137.1", "mac": "02:10:20:30:40:50", "device_name": "My Laptop"},
+            {"ip": "192.168.137.8", "mac": "00:22:33:44:55:66", "device_name": "Local Adapter"},
+            {"ip": "192.168.137.2", "mac": "02:aa:bb:cc:dd:02", "device_name": "Test Phone"},
+        ]
+        with patch(
+            "netguard.web.services.scan_adapter",
+            return_value={"name": "Local Area Connection* 13", "ip": "192.168.137.1"},
+        ), patch(
+            "netguard.web.services.local_infrastructure_identities",
+            return_value=({"192.168.137.1"}, {"00:22:33:44:55:66"}),
+        ), patch(
+            "netguard.web.services.scapy_interface", return_value=None
+        ), patch(
+            "netguard.web.services.discover", return_value=responses
+        ), patch(
+            "netguard.web.services.enrich_devices", return_value=responses
+        ):
+            scan = self.app.extensions["netguard_scan"].scan_once()
+        self.assertEqual(scan["observed_count"], 1)
+        self.assertEqual(scan["new_alerts"], 1)
+        status = self.client.get("/api/status").json
+        self.assertEqual(status["inventory_count"], 1)
+        self.assertEqual(status["unknown_count"], 1)
+        self.assertEqual(status["observed_count"], 1)
+        rows = self.client.get("/devices").data
+        self.assertIn(b"Test Phone", rows)
+        self.assertNotIn(b"My Laptop", rows)
+        self.assertNotIn(b"Local Adapter", rows)
+        with closing(connect(str(device_database(self.app)))) as con:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM devices").fetchone()[0], 1)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0], 1)
+            # Historical local artifacts from earlier versions are filtered
+            # from client inventory, but never silently erased from the audit.
+            from netguard.inventory import ingest_scan
+            ingest_scan(con, "192.168.137.0/24", [
+                {"ip": "192.168.137.1", "mac": "02:10:20:30:40:50"},
+            ])
+        after = self.client.get("/api/status").json
+        self.assertEqual(after["inventory_count"], 1)
+        self.assertEqual(after["unknown_count"], 1)
+
     def test_rapid_monitor_scans_once_and_retains_first_seen_alert(self):
         self.login()
         self.make_profile()
