@@ -474,5 +474,8 @@ def approve_device(
 
 def recent_alerts(con: sqlite3.Connection, limit: int = 20) -> list[dict[str, Any]]:
     return [dict(row) for row in con.execute(
-        "SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (limit,)
+        """SELECT a.*, s.network, o.ip AS observed_ip, o.evidence AS observed_evidence
+           FROM alerts a JOIN scans s ON s.id=a.scan_id
+           LEFT JOIN observations o ON o.scan_id=a.scan_id AND o.mac=a.mac
+           ORDER BY a.id DESC LIMIT ?""", (limit,)
     )]
