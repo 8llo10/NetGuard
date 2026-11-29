@@ -90,11 +90,19 @@ def _overview(app) -> dict:
     }
 
 
-def _activity(history: list[dict]) -> list[dict]:
-    counts = {item["scanned_at_utc"][:10]: 0 for item in history}
-    for item in history:
-        counts[item["scanned_at_utc"][:10]] += 1
+def _activity(app, router: dict | None) -> list[dict]:
+    """Aggregate the full seven-day UTC history, independent of page limits."""
     now = datetime.now(timezone.utc).date()
+    counts = {}
+    if router is not None:
+        start = (now - timedelta(days=6)).isoformat()
+        end = (now + timedelta(days=1)).isoformat()
+        with closing(connect(str(device_database(app, router)))) as con:
+            counts = dict(con.execute(
+                """SELECT substr(scanned_at_utc, 1, 10), COUNT(*) FROM scans
+                   WHERE scanned_at_utc >= ? AND scanned_at_utc < ?
+                   GROUP BY substr(scanned_at_utc, 1, 10)""", (start, end),
+            ).fetchall())
     days = []
     max_value = max(counts.values(), default=1)
     for offset in range(6, -1, -1):
@@ -176,7 +184,7 @@ def register_routes(app):
     @login_required
     def dashboard():
         state = _overview(app)
-        state["activity"] = _activity(state["history"])
+        state["activity"] = _activity(app, state["router"])
         state["recent_devices"] = sorted(
             [d for d in state["devices"] if d["recently_seen"]],
             key=lambda d: d["last_seen_utc"], reverse=True
@@ -661,7 +669,7 @@ def register_routes(app):
         """Seven days of real saved scans, never fabricated live traffic."""
         state = _overview(app)
         return jsonify({
-            "days": _activity(state["history"]),
+            "days": _activity(app, state["router"]),
             "profile_id": state["router"]["id"] if state["router"] else None,
         })
 
