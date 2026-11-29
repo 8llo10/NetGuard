@@ -43,6 +43,7 @@ class ScanManager:
         self._state_lock = threading.Lock()
         self._scan_lock = threading.Lock()
         self._maintenance = False
+        self._configuration_generation = 0
         self._last_attempt: str | None = None
         self._last_success: str | None = None
         self._scan_status_profile_id: int | None = None
@@ -219,6 +220,7 @@ class ScanManager:
                 self._last_finished = None
                 self._last_scan_id = None
                 self._repeated_error_count = 0
+            generation = self._configuration_generation
             self._scan_status_profile_id = attempt_profile_id
             self._running = True
             self._scan_phase = "adapter"
@@ -232,8 +234,10 @@ class ScanManager:
                 # cannot race with a live database insert.
                 with self._scan_lock:
                     with self._state_lock:
-                        if self._maintenance:
+                        if self._maintenance or generation != self._configuration_generation:
                             return
+                    if active_router(self.app) != router_for_attempt:
+                        return
                     result = self.scan_once(rapid=rapid)
                     with self._state_lock:
                         self._last_scan_id = result["scan_id"]
@@ -286,6 +290,7 @@ class ScanManager:
             if self._maintenance:
                 raise RuntimeError("A data reset is already in progress.")
             self._maintenance = True
+            self._configuration_generation += 1
         try:
             with self._scan_lock:
                 yield
