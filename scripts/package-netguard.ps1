@@ -1,4 +1,4 @@
-# Creates an export of only the NetGuard implementation and documentation.
+# Creates a minimal runnable NetGuard source archive. Documentation is delivered as a separate PDF.
 # Never copies results/, .venv/, Git history, screenshots, or any local secrets.
 param(
     [string] $OutputZip = ""
@@ -10,8 +10,8 @@ if ([string]::IsNullOrWhiteSpace($OutputZip)) {
 }
 $OutputZip = [System.IO.Path]::GetFullPath($OutputZip)
 $staging = Join-Path ([System.IO.Path]::GetTempPath()) ("netguard-delivery-" + [guid]::NewGuid().ToString("N"))
-$allowed = @('.py', '.md', '.html', '.css', '.js', '.svg', '.bat', '.ps1', '.txt')
-$folders = @('scanner', 'netguard', 'scripts', 'docs', 'tests')
+$allowed = @('.py', '.html', '.css', '.js', '.svg', '.bat', '.ps1')
+$folders = @('scanner', 'netguard', 'scripts', 'tests')
 $forbidden = @('results', '.venv', '.git', '__pycache__', '.pytest_cache', '.mypy_cache', 'node_modules')
 
 function Assert-SafeSource([string] $filePath) {
@@ -40,34 +40,13 @@ try {
             Copy-Item -LiteralPath $file.FullName -Destination $destination -Force
         }
     }
-    foreach ($filename in @('requirements.txt', 'README.md')) {
+    foreach ($filename in @('requirements.txt', 'device_labels.example.json')) {
         $original = Join-Path $sourceRoot $filename
         if (-not (Test-Path -LiteralPath $original -PathType Leaf)) {
-            throw "Required delivery file missing: $filename"
+            throw "Required source file missing: $filename"
         }
         Copy-Item -LiteralPath $original -Destination (Join-Path $staging $filename)
     }
-
-    $notes = @'
-NetGuard - Client Source Delivery
----------------------------------
-This ZIP contains the local Windows application source, tests, scripts and documentation.
-
-FIRST RUN (Windows)
-1. Extract the entire archive to a folder.
-2. Install Python 3.11+ and Npcap.
-3. Run scripts\setup-netguard.bat once and privately create the admin password.
-4. Run scripts\start-netguard.bat and keep its window open.
-5. On the same PC open http://127.0.0.1:8765 and sign in.
-6. Configure the actual authorized Router/Hotspot in Networks, verify the Adapter/CIDR,
-   then run an actual scan.
-
-Client documentation: attach NetGuard_Final_Documentation.pdf SEPARATELY.
-Hardware test evidence is not included or claimed.
-This archive intentionally excludes your private results/, .venv/, .git and credentials.
-See docs/CLIENT-HANDOVER-2026-11-29.md for the exact acceptance procedure.
-'@
-    Set-Content -LiteralPath (Join-Path $staging "READ-FIRST.txt") -Value $notes -Encoding UTF8
 
     # Do not accidentally overwrite anything inside the tracked source tree.
     $sourcePrefix = $sourceRoot.TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
