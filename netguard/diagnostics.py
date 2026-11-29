@@ -38,7 +38,7 @@ def assess_profile(profile: dict | None, adapters: list[dict[str, Any]]) -> dict
 
     if not network.is_private or network.num_addresses > 256:
         report("subnet", "Scan range", "failed",
-               "For this MVP select one approved private IPv4 network up to 256 addresses.")
+               "Select an authorized private IPv4 network with up to 256 addresses.")
     else:
         report("subnet", "Scan range", "passed",
                f"{network} · subnet mask {network.netmask}. A scan is limited to this range.")
@@ -75,7 +75,7 @@ def assess_profile(profile: dict | None, adapters: list[dict[str, Any]]) -> dict
             else:
                 report("os_gateway", "Windows default gateway", "failed",
                        f"Windows reports gateway {actual_gateway} for this adapter, "
-                       f"but NetGuard is set to {gateway}. Confirm both with ipconfig.")
+                       f"but NetGuard is set to {gateway}. Confirm the gateway in your network settings.")
     else:
         adapter_text = selected_name or "automatic"
         reason = ("Several connected adapters match; select exactly one."
@@ -83,9 +83,9 @@ def assess_profile(profile: dict | None, adapters: list[dict[str, Any]]) -> dict
                   f"No connected adapter matches {network} using {adapter_text}. Check Wi-Fi, adapter and CIDR.")
         report("adapter", "Active network adapter", "failed", reason)
 
-    report("capture", "Npcap / real ARP responses", "not_tested",
-           "Not checked by preflight. Run Scan now on the authorized network; "
-           "Npcap, permissions, isolation and device responses must be verified in practice.")
+    report("capture", "Device discovery", "not_tested",
+           "Discovery is verified by automatic monitoring, not by configuration checks. "
+           "Capture permissions, network isolation and device responses may affect coverage.")
     ready = all(x["status"] == "passed" for x in checks if x["key"] != "capture")
     return {
         "configured": True, "ready_to_try_scan": ready,
