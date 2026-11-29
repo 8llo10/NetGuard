@@ -96,13 +96,23 @@ class InventoryTests(unittest.TestCase):
         ingest_scan(self.con, self.network, [arp("192.168.68.47", mac)])
         device = inventory(self.con)[0]
         self.assertFalse(device["confirmed_online"])
-        self.assertEqual(device["presence_status"], "SEEN_IN_SCAN")
-        self.assertIn("unverified", device["presence_detail"].lower())
+        self.assertEqual(device["presence_status"], "RECENT_ARP")
+        self.assertTrue(device["recently_seen"])
+        self.assertIn("not been verified", device["presence_detail"].lower())
         ingest_scan(self.con, self.network, [])
         device = inventory(self.con)[0]
         self.assertFalse(device["confirmed_online"])
-        self.assertEqual(device["presence_status"], "NOT_VERIFIED")
-        self.assertIn("unknown", device["presence_detail"].lower())
+        self.assertTrue(device["recently_seen"])
+        self.assertEqual(device["presence_status"], "RECENT_ARP")
+        with self.con:
+            self.con.execute(
+                "UPDATE devices SET last_seen_utc=? WHERE mac=?",
+                ("2020-01-01T00:00:00+00:00", mac),
+            )
+        expired = inventory(self.con)[0]
+        self.assertFalse(expired["recently_seen"])
+        self.assertEqual(expired["presence_status"], "NOT_VERIFIED")
+        self.assertIn("does not prove disconnection", expired["presence_detail"].lower())
 
     def test_router_fresh_join_and_leave_distinguish_real_ap_presence(self):
         from netguard.wifi_presence import record_snapshot, record_hostapd_event
