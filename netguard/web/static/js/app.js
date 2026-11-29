@@ -334,7 +334,7 @@
   const supportsDesktopAlerts = "Notification" in window && window.isSecureContext;
   function desktopAlertsOptedIn() {
     try {
-      return supportsDesktopAlerts && window.localStorage.getItem(desktopAlertsKey) === "enabled"
+      return document.body.dataset.nativeDesktop !== "yes" && supportsDesktopAlerts && window.localStorage.getItem(desktopAlertsKey) === "enabled"
         && window.Notification.permission === "granted";
     } catch (_error) {
       return false;
