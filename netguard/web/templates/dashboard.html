@@ -56,9 +56,9 @@
     <a id="scan-error-action" href="{{ url_for('settings_page') }}#network-readiness" class="ng-compact-error-action" {% if not scan_state.last_error %}hidden{% endif %}>Check network readiness {{ icon('arrow-right') }}</a>
   </div>
   <div class="ng-live-scene__side">
-    <div class="ng-live-side__header"><span>NETWORK AT A GLANCE</span><span>{{ icon('shield') }}</span></div>
-    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Unknown · Need review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
-    <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
+    <div class="ng-live-side__header"><span>SAVED DEVICE REVIEWS</span><span>{{ icon('shield') }}</span></div>
+    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Saved Unknown · Need review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
+    <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Saved Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
     <div class="ng-live-side__note">{{ icon('info') }} This computer and the Gateway are excluded. ARP does not prove an active Wi-Fi connection.</div>
   </div>
 </section>
