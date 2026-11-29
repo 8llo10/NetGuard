@@ -217,16 +217,23 @@ def scan_adapter(network: ipaddress.IPv4Network, preferred: str | None = None) -
 
 
 def scapy_interface(adapter: dict) -> Any | None:
-    """Use an interface whose Scapy IPv4 matches Windows' real adapter IP.
-
-    Returning None is Scapy's automatic route selection; if Npcap is missing,
-    Scapy will report that error rather than claiming devices were found.
-    """
+    """Resolve the capture interface explicitly; never scan another adapter silently."""
     try:
         from scapy.all import conf
-    except ImportError:
-        return None
-    for iface in conf.ifaces.values():
-        if str(getattr(iface, "ip", "")) == adapter["ip"]:
-            return iface
-    return None
+    except ImportError as exc:
+        raise RuntimeError("Network capture support is unavailable.") from exc
+
+    def matches():
+        target = str(adapter["ip"])
+        return [iface for iface in conf.ifaces.values()
+                if str(getattr(iface, "ip", "")) == target
+                or target in getattr(iface, "ips", {}).get(4, [])]
+
+    candidates = matches()
+    if not candidates and sys.platform.startswith("win"):
+        # Mobile Hotspot adapters may appear after application startup.
+        conf.ifaces.reload()
+        candidates = matches()
+    if len(candidates) != 1:
+        raise ValueError("Unable to identify the selected network capture adapter. Check network readiness.")
+    return candidates[0]
