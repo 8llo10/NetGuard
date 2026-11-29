@@ -328,6 +328,7 @@
   // They report new UNKNOWN identifiers, never claim a Wi-Fi association
   // and cannot silently message the detected phone.
   const desktopAlertsButton = document.getElementById("desktop-alerts-toggle");
+  const desktopAlertsTest = document.getElementById("desktop-alerts-test");
   const desktopAlertsState = document.getElementById("desktop-alerts-state");
   const desktopAlertsKey = "netguard-desktop-unknown-alerts";
   const supportsDesktopAlerts = "Notification" in window && window.isSecureContext;
@@ -344,6 +345,7 @@
     const enabled = desktopAlertsOptedIn();
     const denied = supportsDesktopAlerts && window.Notification.permission === "denied";
     desktopAlertsButton.disabled = !supportsDesktopAlerts || denied;
+    if (desktopAlertsTest) desktopAlertsTest.disabled = !enabled;
     desktopAlertsButton.textContent = enabled ? "Turn off browser alerts"
       : denied ? "Blocked in browser settings"
       : supportsDesktopAlerts ? "Enable on this computer" : "Not supported";
@@ -371,19 +373,28 @@
     displayDesktopAlertState();
   });
   displayDesktopAlertState();
-
-  function notifyDesktopUnknown(delta, eventKey) {
-    if (!desktopAlertsOptedIn() || delta <= 0) return;
+  desktopAlertsTest?.addEventListener("click", () => {
+    if (!desktopAlertsOptedIn()) return;
     try {
-      const key = "netguard-last-desktop-event:" + eventKey;
-      if (window.localStorage.getItem(key)) return;
-      window.localStorage.setItem(key, "shown");
+      new window.Notification("NetGuard", {body: uiText("This is a notification test."), tag: "netguard-notification-test"});
+    } catch (_error) {
+      if (desktopAlertsState) desktopAlertsState.textContent = uiText("Notification permission unavailable.");
+    }
+  });
+
+  function notifyDesktopUnknown(delta, eventKey, profileId) {
+    if (!desktopAlertsOptedIn() || delta <= 0) return;
+    const display = () => {
+    try {
+      const key = "netguard-last-desktop-event:" + profileId;
+      if (window.localStorage.getItem(key) === eventKey) return;
       const notice = new window.Notification(uiText("NetGuard · new unknown MAC observed"), {
         body: uiText(delta === 1
           ? "One new MAC identifier needs administrator verification."
           : delta + " new MAC identifiers need administrator verification."),
         tag: "netguard-unknown-review",
       });
+      window.localStorage.setItem(key, eventKey);
       notice.onclick = () => {
         window.focus();
         window.location.href = "/unknown";
@@ -391,6 +402,9 @@
     } catch (_error) {
       // Permission can be revoked at any time. In-page alert remains available.
     }
+    };
+    if (navigator.locks) navigator.locks.request("netguard-desktop-notification", display).catch(() => {});
+    else display();
   }
 
   function showScanNotice(message, isError = false) {
@@ -639,7 +653,7 @@
       }
       initialAlertCount = totalAlerts;
       if (initialUnknownAlertCount !== null && unknownAlerts > initialUnknownAlertCount) {
-        notifyDesktopUnknown(unknownAlerts - initialUnknownAlertCount, selectedProfileId + ":" + totalAlerts + ":" + (data.last_scan?.scanned_at_utc || ""));
+        notifyDesktopUnknown(unknownAlerts - initialUnknownAlertCount, selectedProfileId + ":" + totalAlerts + ":" + (data.last_scan?.scanned_at_utc || ""), selectedProfileId);
       }
       initialUnknownAlertCount = unknownAlerts;
       const viewCount = document.querySelector("[data-alert-view-count]");
