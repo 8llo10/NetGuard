@@ -425,8 +425,12 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Scan request failed.");
-        showScanNotice(result.started ? "Scan started. Results will update automatically."
-          : "A scan is already running.");
+        // Dashboard already reports live scan state. Do not show a second
+        // success banner on top of the real scan workbench.
+        if (!document.getElementById("live-scan-track")) {
+          showScanNotice(result.started ? "Scan started. Results will update automatically."
+            : "A scan is already running.");
+        }
       } catch (error) {
         showScanNotice(error.message || "Scan unavailable.", true);
       } finally {
