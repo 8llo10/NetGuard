@@ -55,6 +55,61 @@ def active_ipv4_adapters() -> list[dict[str, Any]]:
     return sorted(found, key=lambda a: (a["name"].lower(), a["ip"]))
 
 
+
+def local_infrastructure_identities(
+    network: ipaddress.IPv4Network, *,
+    gateway: str | None = None, adapter_ip: str | None = None,
+) -> tuple[set[str], set[str]]:
+    """Identify this PC and the configured gateway, not remote Wi-Fi clients.
+
+    Windows Mobile Hotspot often has no default gateway on its hosted adapter:
+    its own 192.168.137.1 address is the gateway for the connected phones.
+    Reject it as a client even if Scapy gets a local ARP echo. Also reject
+    every physical/virtual MAC belonging to this PC, including adapters whose
+    IP changed since a device was stored in SQLite.
+    """
+    local_ips: set[str] = set()
+    local_macs: set[str] = set()
+    for candidate in (gateway, adapter_ip):
+        if not candidate:
+            continue
+        try:
+            address = ipaddress.IPv4Address(str(candidate))
+            if address in network:
+                local_ips.add(str(address))
+        except ValueError:
+            pass
+    for addresses in psutil.net_if_addrs().values():
+        for item in addresses:
+            if item.family == socket.AF_INET:
+                try:
+                    address = ipaddress.IPv4Address(str(item.address))
+                    if address in network:
+                        local_ips.add(str(address))
+                except ValueError:
+                    continue
+            elif item.family == psutil.AF_LINK:
+                mac = str(item.address or "").strip().lower().replace("-", ":")
+                parts = mac.split(":")
+                if len(parts) == 6 and all(
+                    len(part) == 2 and all(ch in "0123456789abcdef" for ch in part)
+                    for part in parts
+                ) and mac != "00:00:00:00:00:00":
+                    local_macs.add(mac)
+    return local_ips, local_macs
+
+
+def only_remote_clients(
+    observations: list[dict[str, Any]], *, local_ips: set[str],
+    local_macs: set[str],
+) -> list[dict[str, Any]]:
+    """Remove infrastructure/self records before saving a scan or raising alerts."""
+    return [
+        item for item in observations
+        if str(item.get("ip") or "") not in local_ips
+        and str(item.get("mac") or "").lower().replace("-", ":") not in local_macs
+    ]
+
 def windows_ipv4_gateways() -> dict[str, str]:
     """Read Windows IPv4 gateways from local OS settings, no probing or writes.
 
