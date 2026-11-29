@@ -44,7 +44,7 @@ jobs:
           $package = [System.IO.Compression.ZipFile]::OpenRead($zip)
           try {
             $names = @($package.Entries | ForEach-Object { $_.FullName.Replace([char]92, [char]47) })
-            foreach ($required in @('README.md', 'requirements.txt', 'READ-FIRST.txt', 'netguard/web/__init__.py', 'scripts/setup-netguard.bat', 'docs/CLIENT-HANDOVER-2026-11-29.md')) {
+            foreach ($required in @('requirements.txt', 'device_labels.example.json', 'netguard/web/__init__.py', 'scanner/arp_scan.py', 'scripts/setup-netguard.bat', 'tests/test_web_app.py')) {
               if ($names -notcontains $required) { Write-Host ("Archive contains: " + ($names -join ", ")); throw "Client ZIP missing required file: $required" }
             }
             $unsafe = @($names | Where-Object {
@@ -55,6 +55,8 @@ jobs:
                 $normalized.EndsWith('.pyc') -or $normalized.EndsWith('.pem') -or $normalized.EndsWith('.key')
             })
             if ($unsafe.Count -gt 0) { throw "Client ZIP includes private or generated files: $($unsafe -join ', ')" }
+            $nonProject = @($names | Where-Object { $_ -match '(^|/)(docs)(/|$)' -or $_.ToLowerInvariant().EndsWith('.md') -or $_.ToLowerInvariant().Contains('readme') -or $_.ToLowerInvariant().Contains('read-first') })
+            if ($nonProject.Count -gt 0) { throw "Client ZIP must contain only project files: $($nonProject -join ', ')" }
           }
           finally {
             $package.Dispose()
