@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from netguard.inventory import connect, ingest_scan, recent_alerts
-from netguard.notifications import dispatch_one
+from netguard.notifications import dispatch_one, notification_content
 
 
 class NotificationTests(unittest.TestCase):
@@ -67,3 +67,36 @@ class NotificationTests(unittest.TestCase):
                 self.assertEqual(len(submitted), 1)
                 self.assertEqual(recent_alerts(con)[0]["desktop_status"], "SENT")
                 self.assertEqual(recent_alerts(con)[0]["email_status"], "DISABLED")
+
+    def test_event_message_uses_original_observed_ip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with closing(connect(str(Path(directory) / "inventory.sqlite3"))) as con:
+                mac = "02:00:00:00:00:45"
+                ingest_scan(con, "192.168.1.0/24", [{"mac": mac, "ip": "192.168.1.45"}],
+                            desktop_enabled=True)
+                ingest_scan(con, "192.168.1.0/24", [{"mac": mac, "ip": "192.168.1.46"}],
+                            desktop_enabled=True)
+                events = []
+                self.assertTrue(dispatch_one(con, events.append, channel="desktop",
+                                             profile_name="Office LAN"))
+                title, body = notification_content(events[0])
+                self.assertIn("New unapproved device", title)
+                self.assertIn("Office LAN", body)
+                self.assertIn("192.168.1.45", body)
+                self.assertNotIn("192.168.1.46", body)
+                self.assertIn(mac, body)
+                self.assertIn("ARP reply", body)
+                self.assertLessEqual(len(body), 255)
+                _, email_body = notification_content(events[0], include_identifiers=False)
+                self.assertNotIn(mac, email_body)
+                self.assertNotIn("192.168.1.45", email_body)
+
+    def test_reminder_and_test_are_distinct(self):
+        title, body = notification_content({"event_type": "UNKNOWN_DEVICE_REMINDER",
+                                             "created_at_utc": "2026-11-29T12:00:00+00:00"})
+        self.assertIn("detected again", title)
+        self.assertIn("IP: Not observed", body)
+        self.assertIn("Unidentified", body)
+        title, body = notification_content({"event_type": "TEST"})
+        self.assertIn("test", title)
+        self.assertIn("No security event", body)
