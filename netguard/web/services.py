@@ -16,6 +16,7 @@ from netguard.network import (
     scan_adapter, scapy_interface, local_infrastructure_identities,
 )
 from netguard.discovery_policy import DiscoveryPlan, ClientScope
+from netguard.windows_discovery import read_windows_evidence
 from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
 from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
@@ -166,7 +167,8 @@ class ScanManager:
         )
         passes, timeout = plan.passes, plan.timeout
         self._set_scan_phase(int(router["id"]), "discovery")
-        if router["mode"] == "openwrt_ssh":
+        windows_clients = read_windows_evidence(adapter, subnet, router["gateway"])
+        if router["mode"] == "openwrt_ssh" or windows_clients:
             # hostapd can list an associated phone even if Npcap/ARP fails.
             # Do not misreport this as an SSH or router failure.
             try:
@@ -174,7 +176,7 @@ class ScanManager:
                 found = discover(subnet, selected_iface, timeout, passes)
                 arp_devices = enrich_devices(found, labels={})
             except (OSError, RuntimeError, ValueError) as exc:
-                self.app.logger.warning("ARP unavailable; keeping real OpenWrt association evidence: %s", exc)
+                self.app.logger.warning("ARP unavailable; keeping independent network observations: %s", exc)
                 arp_devices = []
         else:
             selected_iface = scapy_interface(adapter)
@@ -185,11 +187,12 @@ class ScanManager:
         scope = ClientScope(ignored_ips, ignored_macs)
         arp_devices = scope.filter(arp_devices)
         router_clients = scope.filter(router_clients)
+        windows_clients = scope.filter(windows_clients)
         self._set_scan_phase(int(router["id"]), "saving")
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
-                passes=passes,
+                passes=passes, windows=windows_clients,
             )
             new_alerts = con.execute(
                 "SELECT COUNT(*) FROM alerts WHERE scan_id=?", (scan_id,)
@@ -208,6 +211,7 @@ class ScanManager:
         return {
             "scan_id": scan_id, "arp_count": len(arp_devices),
             "router_snapshot_count": len(router_clients),
+            "windows_count": len({item["mac"] for item in windows_clients}),
             "observed_count": len(observed),
             "new_alerts": new_alerts, "at_utc": utc_stamp(),
         }
