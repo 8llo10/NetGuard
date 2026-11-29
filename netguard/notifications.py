@@ -110,12 +110,12 @@ def dispatch_one(con, send=None, *, channel="email"):
     with con:
         con.execute("BEGIN IMMEDIATE")
         con.execute(
-            f""f"UPDATE alerts SET {channel}_status='CANCELLED'
+            f"""UPDATE alerts SET {channel}_status='CANCELLED'
                WHERE {channel}_status IN ('PENDING','RETRY') AND mac IN
                (SELECT mac FROM devices WHERE trust_status='TRUSTED')"""
         )
         con.execute(
-            f""f"UPDATE alerts SET {channel}_status='UNCERTAIN'
+            f"""UPDATE alerts SET {channel}_status='UNCERTAIN'
                WHERE {channel}_status='SENDING' AND {channel}_next_utc <= ?""", (stamp,)
         )
         row = con.execute(
@@ -128,15 +128,14 @@ def dispatch_one(con, send=None, *, channel="email"):
         event = dict(row)
         attempts = event[f"{channel}_attempts"] + 1
         con.execute(
-            f""f"UPDATE alerts SET {channel}_status='SENDING',{channel}_attempts=?,{channel}_next_utc=?
+            f"""UPDATE alerts SET {channel}_status='SENDING',{channel}_attempts=?,{channel}_next_utc=?
                WHERE id=?""",
             (attempts, (now + timedelta(minutes=5)).isoformat(), event["id"]),
         )
     try:
         send(event)
     except (OSError, smtplib.SMTPException, subprocess.TimeoutExpired, RuntimeError, KeyError, ValueError):
-        # Never retry an ambiguous transmission automatically: SMTP may have
-        # accepted it before the connection failed. A new reminder is separate.
+        # Never retry ambiguous delivery automatically; a new reminder is separate.
         with con:
             con.execute(
                 f"UPDATE alerts SET {channel}_status='UNCERTAIN',{channel}_next_utc=NULL WHERE id=? AND {channel}_status='SENDING'",
@@ -145,7 +144,7 @@ def dispatch_one(con, send=None, *, channel="email"):
     else:
         with con:
             con.execute(
-                f""f"UPDATE alerts SET {channel}_status='SENT',{channel}_sent_utc=?,{channel}_next_utc=NULL
+                f"""UPDATE alerts SET {channel}_status='SENT',{channel}_sent_utc=?,{channel}_next_utc=NULL
                    WHERE id=? AND {channel}_status='SENDING'""",
                 (datetime.now(timezone.utc).isoformat(), event["id"]),
             )
