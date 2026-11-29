@@ -13,6 +13,9 @@ from pathlib import Path
 from typing import Any
 
 MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
+# ARP replies are intermittent. A missed sweep must not remove a recently
+# observed device from the operational list. This is NOT online verification.
+RECENT_EVIDENCE_SECONDS = 90
 
 
 def normalize_mac(value: str) -> str:
@@ -332,6 +335,12 @@ def inventory(
             "OBSERVED_LATEST_SCAN" if device["last_seen_scan_id"] == latest
             else "NOT_OBSERVED_LATEST_SCAN"
         )
+        # The latest single sweep is deliberately not a presence toggle.
+        # Use a bounded window of actual recent evidence to avoid row flicker,
+        # while never claiming a device is truly online based on ARP alone.
+        device["recently_seen"] = recent(
+            device["last_seen_utc"], seconds=RECENT_EVIDENCE_SECONDS,
+        )
         station = stations.get(device["mac"])
         device["confirmed_online"] = False
         if station and bool(station["associated"]) and recent(station["last_seen_utc"]):
@@ -339,19 +348,27 @@ def inventory(
             device["presence_label"] = "Connected · AP verified"
             device["presence_detail"] = "Recent direct router association"
             device["confirmed_online"] = True
+            device["recently_seen"] = True
         elif (station and not bool(station["associated"]) and
               recent(station["last_change_utc"])):
             device["presence_status"] = "ROUTER_DISCONNECTED"
             device["presence_label"] = "Disconnected · AP reported"
             device["presence_detail"] = "Recent router event or complete association snapshot"
-        elif device["observation_state"] == "OBSERVED_LATEST_SCAN":
-            device["presence_status"] = "SEEN_IN_SCAN"
-            device["presence_label"] = "Seen in latest scan"
-            device["presence_detail"] = "ARP response or imported evidence; current connection unverified"
+            device["recently_seen"] = False
+        elif device["recently_seen"]:
+            device["presence_status"] = "RECENT_ARP"
+            device["presence_label"] = "Detected recently"
+            device["presence_detail"] = (
+                "A real scan recently detected this MAC; an active Wi-Fi "
+                "connection has not been verified"
+            )
         else:
             device["presence_status"] = "NOT_VERIFIED"
-            device["presence_label"] = "Not seen in latest scan"
-            device["presence_detail"] = "Current connection unknown; an absent ARP reply is not an offline event"
+            device["presence_label"] = "Not detected recently"
+            device["presence_detail"] = (
+                "No recent response; this does not prove disconnection. "
+                "Check saved history or a supported router association source."
+            )
         output.append(device)
     return output
 
