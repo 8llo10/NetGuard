@@ -9,7 +9,7 @@
     </span>
   </div>
   {% else %}
-  <div class="ng-empty ng-empty--quiet">{{ icon('devices') }}<strong>No devices yet</strong><p>Scan your authorized network to get started.</p></div>
+  <div class="ng-empty ng-empty--quiet">{{ icon('devices') }}<strong>No clients detected recently</strong><p>Check the Hotspot or open All saved for earlier observations.</p></div>
   {% endfor %}
 {% else %}
   {% for device in records %}
@@ -113,6 +113,6 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="5"><div class="ng-empty">{{ icon('devices') }}<strong>No devices in this view</strong><p>Try All saved or run a new scan.</p></div></td></tr>
+  <tr><td colspan="5"><div class="ng-empty">{{ icon('devices') }}<strong>{{ "No clients detected recently" if view == "recent" else "No devices in this view" }}</strong><p>{{ "Devices stay in All saved even after recent evidence expires. Check the Hotspot connection or run Scan now." if view == "recent" else "Try All saved or run a new scan." }}</p></div></td></tr>
   {% endfor %}
 {% endif %}
