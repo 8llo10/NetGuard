@@ -5,10 +5,10 @@
   <div>
     <span class="ng-kicker">NETWORK OPERATIONS</span>
     <h1>Dashboard</h1>
-    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Live scan evidence</p>
+    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Network monitoring</p>
   </div>
 </header>
-<section class="ng-live-scene" aria-label="Real live scan console">
+<section class="ng-live-scene" aria-label="Network monitoring">
   <div class="ng-live-scene__primary">
     <div class="ng-live-scene__top">
       <div><span class="ng-live-scene__eyebrow">{{ icon('scan') }} LIVE SCAN</span>
@@ -28,14 +28,14 @@
     <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
       <div class="ng-live-track__guide"><span id="live-track-fill"></span></div>
       <div class="ng-live-track__step" data-scan-stage="adapter"><span class="ng-live-track__symbol">{{ icon('router') }}</span><strong>Adapter</strong><small>Validate network</small></div>
-      <div class="ng-live-track__step" data-scan-stage="discovery"><span class="ng-live-track__symbol">{{ icon('scan') }}</span><strong>ARP Scan</strong><small>Discover replies</small></div>
-      <div class="ng-live-track__step" data-scan-stage="saving"><span class="ng-live-track__symbol">{{ icon('database') }}</span><strong>Save</strong><small>SQLite evidence</small></div>
+      <div class="ng-live-track__step" data-scan-stage="discovery"><span class="ng-live-track__symbol">{{ icon('scan') }}</span><strong>ARP Scan</strong><small>Detect devices</small></div>
+      <div class="ng-live-track__step" data-scan-stage="saving"><span class="ng-live-track__symbol">{{ icon('database') }}</span><strong>Save</strong><small>Record observations</small></div>
       <div class="ng-live-track__step" data-scan-stage="complete"><span class="ng-live-track__symbol">{{ icon('check') }}</span><strong>Results</strong><small>View observations</small></div>
     </div>
     <div class="ng-live-scene__footer">
       <div class="ng-live-scene__result">
         <strong data-stat="observed_count">{{ recent_seen_count }}</strong>
-        <span>Recently detected clients<br><small>Real evidence within 90 seconds</small></span>
+        <span>Recently detected clients<br><small>Responses within 90 seconds</small></span>
       </div>
       <div class="ng-live-scene__buttons">
         {% if not router %}
@@ -51,10 +51,10 @@
     <a id="scan-error-action" href="{{ url_for('settings_page') }}#network-readiness" class="ng-compact-error-action" {% if not scan_state.last_error %}hidden{% endif %}>Check network readiness {{ icon('arrow-right') }}</a>
   </div>
   <div class="ng-live-scene__side">
-    <div class="ng-live-side__header"><span>SAVED DEVICE REVIEWS</span><span>{{ icon('shield') }}</span></div>
-    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Saved Unknown · Need review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
-    <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Saved Trusted</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
-    <div class="ng-live-side__note">{{ icon('info') }} This computer and the Gateway are excluded. ARP does not prove an active Wi-Fi connection.</div>
+    <div class="ng-live-side__header"><span>DEVICE SECURITY</span><span>{{ icon('shield') }}</span></div>
+    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Unknown · Needs review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
+    <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Trusted devices</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
+    <div class="ng-live-side__note">{{ icon('info') }} Client counts exclude network infrastructure. Detection does not confirm an active connection.</div>
   </div>
 </section>
 
