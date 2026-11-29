@@ -80,7 +80,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.login()
         for path, marker in [
             ("/dashboard", b"Live scan evidence"),
-            ("/devices", b"Latest scan"),
+            ("/devices", b"Recently detected"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
             ("/alerts", b"New identifiers"),
@@ -122,7 +122,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"ARP responds to Scan", dashboard.data)
         self.assertNotIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
-        for marker in (b"Latest scan", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
+        for marker in (b"Recently detected", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
             self.assertIn(marker, devices.data)
         settings = self.client.get("/settings")
         self.assertIn(b'id="profile-interface"', settings.data)
@@ -187,7 +187,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(status["unknown_count"], 0)
         self.assertEqual(status["router_confirmed_count"], 0)
         self.assertIn(b"192.168.68.77", self.client.get("/trusted").data)
-        self.assertIn(b"Seen in latest scan", self.client.get("/trusted").data)
+        self.assertIn(b"Detected recently", self.client.get("/trusted").data)
         self.assertNotIn(b"Connected \xc2\xb7 AP verified", self.client.get("/trusted").data)
 
         revoked = self.client.post("/devices/untrust", data={
@@ -385,7 +385,8 @@ class WebIntegrationTests(unittest.TestCase):
                     ("2020-01-01T00:00:00+00:00", older),
                 )
         rendered = self.client.get("/api/device-rows?view=preview").data
-        self.assertLess(rendered.index(b"Newer Phone"), rendered.index(b"Older Trusted"))
+        self.assertIn(b"Newer Phone", rendered)
+        self.assertNotIn(b"Older Trusted", rendered)
         self.assertIn(b"id=\"ng-scan-bars\"", self.client.get("/dashboard").data)
 
 
@@ -419,9 +420,9 @@ class WebIntegrationTests(unittest.TestCase):
     def test_scanner_writes_real_observations_and_alerts(self):
         self.login()
         self.make_profile()
-        first = [{"ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc", "arp_passes_seen": 3}]
+        first = [{"ip": "192.168.68.120", "mac": "10:68:38:54:d5:bc", "arp_passes_seen": 3}]
         enriched = [{
-            "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+            "ip": "192.168.68.120", "mac": "10:68:38:54:d5:bc",
             "device_name": "Test Laptop", "name_source": "network_lookup",
             "manufacturer": "Example OUI", "device_type": "Computer",
             "owner": None, "arp_passes_seen": 3,
@@ -712,13 +713,13 @@ class WebIntegrationTests(unittest.TestCase):
         unknown = self.client.get("/api/device-rows?view=unknown")
         trusted = self.client.get("/api/device-rows?view=trusted")
         self.assertIn(b"02:00:00:00:00:44", unknown.data)
-        self.assertIn(b"02:00:00:00:00:44", self.client.get("/api/device-rows?view=latest").data)
+        self.assertIn(b"02:00:00:00:00:44", self.client.get("/api/device-rows?view=recent").data)
         self.assertNotIn(b"02:00:00:00:00:44", trusted.data)
         preview = self.client.get("/api/device-rows?view=preview")
         self.assertIn(b"02:00:00:00:00:44", preview.data)
         self.assertEqual(self.client.get("/api/device-rows?view=invalid").status_code, 400)
 
-    def test_seen_last_scan_scope_keeps_history_separate(self):
+    def test_recent_client_scope_survives_a_missed_scan_without_losing_history(self):
         self.login()
         self.make_profile()
         from netguard.inventory import ingest_scan
@@ -726,17 +727,29 @@ class WebIntegrationTests(unittest.TestCase):
             ingest_scan(con, "192.168.68.0/24", [
                 {"ip": "192.168.68.33", "mac": "02:00:00:00:00:33", "device_name": "OldPhone"},
             ])
+            # The second actual scan misses OldPhone. A single missing ARP
+            # reply must NOT remove it from the recently detected view.
             ingest_scan(con, "192.168.68.0/24", [
                 {"ip": "192.168.68.44", "mac": "02:00:00:00:00:44", "device_name": "NewPhone"},
             ])
-        latest = self.client.get("/devices")
+        recent = self.client.get("/devices")
         saved = self.client.get("/devices?scope=all")
-        self.assertIn(b"NewPhone", latest.data)
-        self.assertNotIn(b"OldPhone", latest.data)
+        self.assertIn(b"NewPhone", recent.data)
+        self.assertIn(b"OldPhone", recent.data)
         self.assertIn(b"OldPhone", saved.data)
         self.assertIn(b"NewPhone", saved.data)
         self.assertEqual(self.client.get("/devices?scope=wrong").status_code, 400)
-        self.assertNotIn(b"OldPhone", self.client.get("/api/device-rows?view=latest").data)
+        self.assertIn(b"OldPhone", self.client.get("/api/device-rows?view=recent").data)
+        self.assertEqual(self.client.get("/api/status").json["observed_count"], 2)
+        with closing(connect(str(device_database(self.app)))) as con:
+            with con:
+                con.execute(
+                    "UPDATE devices SET last_seen_utc=? WHERE mac=?",
+                    ("2020-01-01T00:00:00+00:00", "02:00:00:00:00:33"),
+                )
+        self.assertNotIn(b"OldPhone", self.client.get("/devices").data)
+        self.assertIn(b"OldPhone", self.client.get("/devices?scope=all").data)
+        self.assertEqual(self.client.get("/api/status").json["observed_count"], 1)
 
     def test_status_provides_scan_timestamp(self):
         self.login()
