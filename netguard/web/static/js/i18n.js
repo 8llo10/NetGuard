@@ -172,6 +172,8 @@
     "Recent direct Windows Hotspot client report": "بيانات حديثة مباشرة من نقطة اتصال Windows",
     "Windows observations": "أجهزة مرصودة من Windows",
     "Connection status is confirmed only by a supported access point or local hotspot. A missed response does not prove disconnection.": "تؤكد حالة الاتصال من نقطة وصول مدعومة أو نقطة الاتصال المحلية. عدم الاستجابة لا يثبت الانفصال.",
+    "Test notification": "اختبار الإشعار",
+    "This is a notification test.": "هذا إشعار تجريبي للتحقق من الاستقبال.",
     "Administrator notifications": "إشعارات المسؤول",
     "Desktop notifications": "إشعارات الكمبيوتر",
     "Allow desktop notifications while NetGuard is open in this browser.": "فعّل إشعارات الكمبيوتر أثناء فتح NetGuard في المتصفح.",
