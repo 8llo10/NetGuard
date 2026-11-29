@@ -71,8 +71,24 @@ def _probe_once(
         "retry": 0,
         "verbose": False,
     }
-    if interface:
+    if interface is not None:
         options["iface"] = interface
+        # Scapy otherwise derives ARP source fields from its routing table,
+        # which can select the upstream Wi-Fi rather than the hosted adapter.
+        # Bind both Ethernet and ARP identities to the actual selected NIC.
+        from scapy.all import conf
+        from scapy.interfaces import resolve_iface
+        nic = resolve_iface(interface)
+        source_ip = str(getattr(nic, "ip", "") or "")
+        source_mac = str(getattr(nic, "mac", "") or "")
+        try:
+            valid_ip = ipaddress.IPv4Address(source_ip) in network
+        except ValueError:
+            valid_ip = False
+        if valid_ip and re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", source_mac) and source_mac != "00:00:00:00:00:00":
+            packet[Ether].src = source_mac
+            packet[ARP].hwsrc = source_mac
+            packet[ARP].psrc = source_ip
     answered, _ = srp(packet, **options)
     return interpret_answers(answered)
 
