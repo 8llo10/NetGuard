@@ -15,14 +15,14 @@
         <h2 id="live-scan-title">Network discovery</h2>
       </div>
       <span class="ng-live-scene__state" id="live-scan-state" data-state="{{ 'unconfigured' if not router else 'error' if scan_state.last_error else 'running' if scan_state.running else 'complete' if last_scan else 'ready' }}">
-        {{ 'Set up network' if not router else 'Check connection' if scan_state.last_error else 'Scanning now' if scan_state.running else 'Last scan saved' if last_scan else 'Ready to scan' }}
+        {{ 'Set up network' if not router else 'Check connection' if scan_state.last_error else 'Scanning now' if scan_state.running else 'Checking monitor status' }}
       </span>
     </div>
     <p id="live-scan-description" class="ng-live-scene__description" role="status" aria-live="polite">
       {% if not router %}Choose an authorized network to begin a real scan.
       {% elif scan_state.last_error %}The last scan failed. Check Network readiness before scanning again.
       {% elif scan_state.running %}NetGuard is checking the actual network. Results appear after the scan finishes.
-      {% elif last_scan %}Continuous discovery active
+      {% elif last_scan %}Results stay unchanged until another Scan finishes.
       {% else %}Waiting for successful scan{% endif %}
     </p>
     <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
