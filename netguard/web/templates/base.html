@@ -9,10 +9,10 @@
   <title>{{ title or 'NetGuard' }} · NetGuard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/clean.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261129-recent-devices') }}">
-  <script src="{{ url_for('static', filename='js/i18n.js', v='20261129-recent-devices') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/app.js', v='20261129-recent-devices') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/ux-live.js', v='20261129-recent-devices') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261129-continuous-monitor') }}">
+  <script src="{{ url_for('static', filename='js/i18n.js', v='20261129-continuous-monitor') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='20261129-continuous-monitor') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/ux-live.js', v='20261129-continuous-monitor') }}" defer></script>
 </head>
 <body data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}" data-profile-id="{{ active_router.id if active_router else '' }}" data-alert-count="{{ alert_count if alert_count is defined else '' }}" data-unknown-alert-count="{{ unknown_alert_count if unknown_alert_count is defined else '' }}" data-wifi-event-id="{{ latest_wifi_event_id if latest_wifi_event_id is defined else '' }}" data-confirmed-count="{{ router_confirmed_count if router_confirmed_count is defined else '' }}" data-trusted-count="{{ trusted_count if trusted_count is defined else '' }}" data-unknown-count="{{ unknown_count if unknown_count is defined else '' }}" data-recent-count="{{ recent_seen_count if recent_seen_count is defined else '' }}">
 {% from 'macros.html' import icon %}
@@ -74,12 +74,6 @@
         <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every second; ARP network sweeps run separately">
           <i class="live-badge__dot" aria-hidden="true"></i><span id="live-badge-text">Connecting</span>
         </span>
-        {% if active_router and active_page != 'dashboard' %}
-        <form action="{{ url_for('scan_action') }}" method="post" class="scan-form">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button type="submit" class="button button--primary button--small" data-scan-trigger aria-label="Scan now" title="Run a new full ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
-        </form>
-        {% endif %}
       </div>
     </header>
     <div class="page-wrap">
