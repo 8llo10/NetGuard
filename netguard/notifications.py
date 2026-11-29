@@ -1,4 +1,4 @@
-"""Administrator email delivery; no secrets or network identifiers in messages."""
+"""Event-specific local notifications and privacy-conscious email delivery."""
 from __future__ import annotations
 
 import os
@@ -21,6 +21,40 @@ def email_config():
     return host, sender, recipient
 
 
+def notification_content(event, *, include_identifiers=True):
+    """Render the actual event; never infer a connection from an observation."""
+    kind = event["event_type"]
+    if kind == "TEST":
+        return "NetGuard | Notification test", "Windows notification test only. No security event occurred."
+    titles = {
+        "NEW_UNKNOWN_DEVICE": "New unapproved device",
+        "UNKNOWN_DEVICE_REMINDER": "Unapproved device detected again",
+        "MANUALLY_UNTRUSTED": "Device trust revoked",
+    }
+    if kind not in titles:
+        raise ValueError("Unsupported security event")
+    def clean(value, limit):
+        return " ".join(str(value or "").split())[:limit]
+    title = "NetGuard | " + titles[kind]
+    if not include_identifiers:
+        return title, "Review the device in NetGuard > Alerts. Event time (UTC): " + event["created_at_utc"]
+    network = clean(event.get("profile_name"), 36) or clean(event.get("network"), 32) or "Unavailable"
+    ip = clean(event.get("observed_ip"), 39) or "Not observed"
+    mac = clean(event.get("mac"), 17) or "Unavailable"
+    name = clean(event.get("device_name"), 30) or "Unidentified"
+    evidence = clean(event.get("observed_evidence"), 55)
+    labels = {"ARP": "ARP reply", "WINDOWS_NEIGHBOR": "Windows neighbor",
+              "WINDOWS_HOTSPOT": "Hotspot report", "ROUTER_SNAPSHOT": "Router report"}
+    source = ", ".join(labels.get(part, part) for part in evidence.split("+") if part) or "Not recorded"
+    try:
+        stamp = datetime.fromisoformat(event["created_at_utc"]).astimezone().strftime("%H:%M")
+    except (ValueError, TypeError, KeyError):
+        stamp = "Unavailable"
+    return title, (f"Network: {network} | {stamp}\n"
+                   f"Device: {name}\nIP: {ip} | MAC: {mac}\n"
+                   f"Evidence: {source}\nAction: Review Unknown devices")[:255]
+
+
 def send_email(event):
     config = email_config()
     if not config:
@@ -29,12 +63,9 @@ def send_email(event):
     message = EmailMessage()
     message["From"] = sender
     message["To"] = recipient
-    message["Subject"] = "NetGuard: device review required"
-    message.set_content(
-        "An unapproved device was detected on a monitored network.\n"
-        "Open NetGuard and review the Alerts page.\n"
-        "Event time (UTC): " + event["created_at_utc"]
-    )
+    title, body = notification_content(event, include_identifiers=False)
+    message["Subject"] = title
+    message.set_content(body)
     context = ssl.create_default_context()
     with smtplib.SMTP(host, 587, timeout=10) as client:
         client.ehlo()
@@ -51,7 +82,7 @@ def native_desktop_enabled():
 
 
 # Use the Windows notification area directly, without a browser or online service.
-# Fixed message text prevents interpreting network data as PowerShell code.
+# Pass event details as environment data, never interpolate them into PowerShell.
 _NATIVE_SCRIPT = r"""
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -61,7 +92,7 @@ try {
     $icon.Icon = [System.Drawing.SystemIcons]::Warning
     $icon.Text = 'NetGuard'
     $icon.Visible = $true
-    $icon.BalloonTipTitle = 'NetGuard - Network security'
+    $icon.BalloonTipTitle = $env:NETGUARD_DESKTOP_TITLE
     $icon.BalloonTipText = $env:NETGUARD_DESKTOP_MESSAGE
     $icon.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Warning
     $icon.ShowBalloonTip(5000)
@@ -82,14 +113,10 @@ def send_desktop(event):
         raise RuntimeError("Windows desktop notifications are unavailable")
     if os.environ.get("SESSIONNAME", "").lower() == "services":
         raise RuntimeError("An interactive Windows session is required")
-    messages = {
-        "TEST": "Notification test. NetGuard is running.",
-        "NEW_UNKNOWN_DEVICE": "A new unapproved device was detected. Review NetGuard.",
-        "UNKNOWN_DEVICE_REMINDER": "An unapproved device was detected again. Review NetGuard.",
-    }
+    title, body = notification_content(event)
     result = subprocess.run(
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _NATIVE_SCRIPT],
-        env=dict(os.environ, NETGUARD_DESKTOP_MESSAGE=messages[event["event_type"]]),
+        env=dict(os.environ, NETGUARD_DESKTOP_MESSAGE=body, NETGUARD_DESKTOP_TITLE=title),
         capture_output=True, timeout=20, check=False,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
@@ -97,7 +124,7 @@ def send_desktop(event):
         raise RuntimeError("Windows notification request failed")
 
 
-def dispatch_one(con, send=None, *, channel="email"):
+def dispatch_one(con, send=None, *, channel="email", profile_name=None):
     if channel not in {"email", "desktop"}:
         raise ValueError("Unsupported notification channel")
     if send is None:
@@ -119,13 +146,19 @@ def dispatch_one(con, send=None, *, channel="email"):
                WHERE {channel}_status='SENDING' AND {channel}_next_utc <= ?""", (stamp,)
         )
         row = con.execute(
-            f"""SELECT * FROM alerts WHERE {channel}_status IN ('PENDING','RETRY')
-               AND ({channel}_next_utc IS NULL OR {channel}_next_utc <= ?)
-               ORDER BY id LIMIT 1""", (stamp,)
+            f"""SELECT a.*, s.network, o.ip AS observed_ip, o.evidence AS observed_evidence,
+                      COALESCE(d.custom_name,d.detected_name) AS device_name
+               FROM alerts a JOIN scans s ON s.id=a.scan_id
+               JOIN devices d ON d.mac=a.mac
+               LEFT JOIN observations o ON o.scan_id=a.scan_id AND o.mac=a.mac
+               WHERE a.{channel}_status IN ('PENDING','RETRY')
+               AND (a.{channel}_next_utc IS NULL OR a.{channel}_next_utc <= ?)
+               ORDER BY a.id LIMIT 1""", (stamp,)
         ).fetchone()
         if row is None:
             return False
         event = dict(row)
+        event["profile_name"] = profile_name
         attempts = event[f"{channel}_attempts"] + 1
         con.execute(
             f"""UPDATE alerts SET {channel}_status='SENDING',{channel}_attempts=?,{channel}_next_utc=?
