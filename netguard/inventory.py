@@ -152,7 +152,10 @@ def connect(path: str) -> sqlite3.Connection:
     alert_fields = {row[1] for row in con.execute("PRAGMA table_info(alerts)")}
     for name, definition in (("email_status", "TEXT NOT NULL DEFAULT 'DISABLED'"),
                              ("email_attempts", "INTEGER NOT NULL DEFAULT 0"),
-                             ("email_next_utc", "TEXT"), ("email_sent_utc", "TEXT")):
+                             ("email_next_utc", "TEXT"), ("email_sent_utc", "TEXT"),
+                             ("desktop_status", "TEXT NOT NULL DEFAULT 'DISABLED'"),
+                             ("desktop_attempts", "INTEGER NOT NULL DEFAULT 0"),
+                             ("desktop_next_utc", "TEXT"), ("desktop_sent_utc", "TEXT")):
         if name not in alert_fields:
             con.execute(f"ALTER TABLE alerts ADD COLUMN {name} {definition}")
     con.commit()
@@ -230,7 +233,7 @@ def ingest_scan(
     router: list[dict[str, Any]] | None = None,
     passes: int = 3,
     *, windows: list[dict[str, Any]] | None = None,
-    email_enabled: bool = False, reminder_seconds: int = 1800,
+    email_enabled: bool = False, desktop_enabled: bool = False, reminder_seconds: int = 1800,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Persist observations and rate-limited unknown-device events atomically."""
     if reminder_seconds < 300:
@@ -274,13 +277,14 @@ def ingest_scan(
                     ),
                 )
                 con.execute(
-                    """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details,email_status)
-                    VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?,?)""",
+                    """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status)
+                    VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?,?,?)""",
                     (scan_id,mac,stamp,
                      "New MAC reported without an IP; admin review required"
                      if item["ip"] is None else
                      "Previously unseen MAC; requires admin review",
-                     "PENDING" if email_enabled else "DISABLED"),
+                     "PENDING" if email_enabled else "DISABLED",
+                     "PENDING" if desktop_enabled else "DISABLED"),
                 )
             else:
                 con.execute(
@@ -312,10 +316,11 @@ def ingest_scan(
                     age = (datetime.fromisoformat(stamp) - datetime.fromisoformat(previous[0])).total_seconds()
                     if age >= reminder_seconds:
                         con.execute(
-                            """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details,email_status)
-                               VALUES (?, ?, 'UNKNOWN_DEVICE_REMINDER', ?, ?, ?)""",
+                            """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status)
+                               VALUES (?, ?, 'UNKNOWN_DEVICE_REMINDER', ?, ?, ?, ?)""",
                             (scan_id, mac, stamp, "Unapproved device detected again; review required",
-                             "PENDING" if email_enabled else "DISABLED"),
+                             "PENDING" if email_enabled else "DISABLED",
+                     "PENDING" if desktop_enabled else "DISABLED"),
                         )
             con.execute(
                 """INSERT INTO observations (scan_id,mac,ip,evidence,observed_at_utc)
