@@ -28,6 +28,12 @@
 4. Two consenting physical test clients if possible.
 5. The person's actual Windows network/adapter must match NetGuard's saved profile; never reuse an old `192.168.x.x/24` range after switching networks.
 
+## One-click clean source export for customer delivery
+
+On the developer's Windows computer, open the latest `main` source folder and **double-click `scripts/package-netguard.bat`**. It creates `NetGuard-Client-Delivery.zip` **beside** the NetGuard project folder. This ZIP includes code, scripts, tests, requirements and Markdown documentation, but intentionally excludes `results/`, `.venv/`, `.git/`, SQLite files, credentials and local secrets. The build is checked by the Windows GitHub Actions workflow. The consolidated PDF documentation is sent **separately**.
+
+Do not send a full ZIP of your original working folder, which might include real phone MAC/IP data. Do not delete or reset your working `results/` as part of delivery.
+
 ## On the Windows computer - GUI-based instructions
 
 1. Obtain an authorized copy of the repository from the developer. If access is via private GitHub, the owner must invite the customer's GitHub account explicitly; never share passwords.
