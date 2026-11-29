@@ -22,8 +22,8 @@
       {% if not router %}Choose an authorized network to begin a real scan.
       {% elif scan_state.last_error %}The last scan failed. Check Network readiness before scanning again.
       {% elif scan_state.running %}NetGuard is checking the actual network. Results appear after the scan finishes.
-      {% elif last_scan %}Results stay unchanged until another Scan finishes.
-      {% else %}No scan results yet. Start the first scan on this network.{% endif %}
+      {% elif last_scan %}Continuous discovery active
+      {% else %}Waiting for successful scan{% endif %}
     </p>
     <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
       <div class="ng-live-track__guide"><span id="live-track-fill"></span></div>
@@ -38,18 +38,13 @@
         <span>Recently detected clients<br><small>Real evidence within 90 seconds</small></span>
       </div>
       <div class="ng-live-scene__buttons">
-        {% if router %}
-        <form action="{{ url_for('scan_action') }}" method="post" class="scan-form">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button class="ng-live-cta button button--primary" type="submit" data-scan-trigger aria-label="Run scan" title="Run a real ARP scan">{{ icon('scan') }} <span>Scan now</span></button>
-        </form>
-        {% else %}
+        {% if not router %}
         <a class="ng-live-cta button button--primary" href="{{ url_for('settings_page') }}">{{ icon('router') }} Add network</a>
         {% endif %}
       </div>
     </div>
     <div class="ng-live-scan-meta">
-      <span class="sr-only"><strong id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong></span>
+      <span><strong id="monitor-state">{% if not router %}Choose a network{% elif scan_state.last_error %}Scan error{% elif scan_state.monitor_enabled %}Continuous discovery active{% else %}Manual scanning{% endif %}</strong></span>
       <span>Last scan: <time id="last-scan-label">{{ last_scan.scanned_at_utc | replace('T',' ') if last_scan else 'Not yet' }}</time></span>
     </div>
     <div id="scan-error" class="ng-error ng-compact-error" role="alert" {% if not scan_state.last_error %}hidden{% endif %}>{{ scan_state.last_error or '' }}</div>
