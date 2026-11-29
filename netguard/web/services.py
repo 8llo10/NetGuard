@@ -155,7 +155,6 @@ class ScanManager:
         else:
             router_clients = []
 
-        selected_iface = scapy_interface(adapter)  # None means Scapy route auto-select
         plan = DiscoveryPlan.for_cycle(
             rapid=rapid, passes=int(self.app.config["SCAN_PASSES"]),
             timeout=float(self.app.config["SCAN_TIMEOUT"]),
@@ -166,12 +165,14 @@ class ScanManager:
             # hostapd can list an associated phone even if Npcap/ARP fails.
             # Do not misreport this as an SSH or router failure.
             try:
+                selected_iface = scapy_interface(adapter)
                 found = discover(subnet, selected_iface, timeout, passes)
                 arp_devices = enrich_devices(found, labels={})
             except (OSError, RuntimeError, ValueError) as exc:
                 self.app.logger.warning("ARP unavailable; keeping real OpenWrt association evidence: %s", exc)
                 arp_devices = []
         else:
+            selected_iface = scapy_interface(adapter)
             found = discover(subnet, selected_iface, timeout, passes)
             arp_devices = enrich_devices(found, labels={})
         # Filter before ingest_scan so a local host/gateway can neither
