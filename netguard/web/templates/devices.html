@@ -47,7 +47,7 @@
   </header>
   <details class="ng-context-help">
     <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
-    <p>Recently detected shows actual responses from the last 90 seconds instead of removing a device after one missed scan. All saved is the default device inventory and keeps records even when replies stop. This computer and its network Gateway are excluded from client counts. ARP alone cannot confirm a Wi-Fi connection or disconnection.</p>
+    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client. Network infrastructure is excluded from client counts.</p>
   </details>
   <div id="device-refresh-paused" class="ng-live-paused" role="status" hidden>
     {{ icon('info') }} Live rows are paused while Details or Review is open. Close the panel to load the newest scan and trust updates; unsaved form input will not be discarded.
@@ -60,7 +60,7 @@
   </div>
   <p class="ng-no-results" data-no-matches hidden>No matching devices. Try a full MAC address, an IP, or a name.</p>
   <footer class="ng-table-foot">
-    <span>{{ icon('info') }} Only a fresh direct OpenWrt association is labelled Connected. One missed ARP response does not remove a recently detected device, and a missed response never proves it disconnected.</span>
+    <span>{{ icon('info') }} Connection status is confirmed only by a supported network access point. A missed response does not prove disconnection.</span>
     <a href="{{ url_for('history_page') }}">Scan history {{ icon('arrow-right') }}</a>
   </footer>
 </section>
