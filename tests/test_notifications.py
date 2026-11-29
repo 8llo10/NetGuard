@@ -50,3 +50,20 @@ class NotificationTests(unittest.TestCase):
                 self.assertTrue(dispatch_one(con, fail))
                 self.assertEqual(recent_alerts(con)[0]["email_status"], "UNCERTAIN")
                 self.assertFalse(dispatch_one(con, fail))
+
+    def test_desktop_queue_is_independent_and_persistent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "inventory.sqlite3")
+            with closing(connect(path)) as con:
+                ingest_scan(con, "192.168.1.0/24",
+                            [{"mac": "02:00:00:00:00:44", "ip": "192.168.1.44"}],
+                            desktop_enabled=True)
+                self.assertEqual(recent_alerts(con)[0]["desktop_status"], "PENDING")
+                self.assertEqual(recent_alerts(con)[0]["email_status"], "DISABLED")
+            with closing(connect(path)) as con:
+                submitted = []
+                self.assertTrue(dispatch_one(con, submitted.append, channel="desktop"))
+                self.assertFalse(dispatch_one(con, submitted.append, channel="desktop"))
+                self.assertEqual(len(submitted), 1)
+                self.assertEqual(recent_alerts(con)[0]["desktop_status"], "SENT")
+                self.assertEqual(recent_alerts(con)[0]["email_status"], "DISABLED")
