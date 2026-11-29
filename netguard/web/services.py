@@ -25,8 +25,13 @@ def active_router(app) -> dict | None:
         return active_profile(con)
 
 
-def device_database(app, router: dict | None = None) -> Path:
-    if router is None:
+_USE_ACTIVE_PROFILE = object()
+
+
+def device_database(app, router=_USE_ACTIVE_PROFILE) -> Path:
+    # Explicit None represents no selected network at the caller's snapshot.
+    # Only a truly omitted argument may resolve the active profile again.
+    if router is _USE_ACTIVE_PROFILE:
         router = active_router(app)
     if router:
         return Path(app.config["DATA_DIR"]) / f"router_{router['id']}.sqlite3"
