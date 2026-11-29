@@ -119,7 +119,7 @@ class WebIntegrationTests(unittest.TestCase):
                        b"id=\"dashboard-events\"", b"id=\"ng-scan-bars\"",
                        b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
             self.assertIn(marker, dashboard.data)
-        self.assertIn(b"ARP responds to Scan", dashboard.data)
+        self.assertIn(b"This computer and the Gateway are excluded", dashboard.data)
         self.assertNotIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
         for marker in (b"Recently detected", b"All saved", b"Unknown", b"Trusted", b"Search devices"):
