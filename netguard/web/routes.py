@@ -6,6 +6,7 @@ are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
 from __future__ import annotations
 
 import sqlite3
+import hashlib
 import subprocess
 import csv
 import io
@@ -90,6 +91,8 @@ def _overview(app) -> dict:
         "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
         "recent_seen_count": sum(d["recently_seen"] for d in devices),
+        "disconnected_count": sum(d["presence_status"] == "ROUTER_DISCONNECTED" for d in devices),
+        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"]) for d in devices)).encode()).hexdigest()[:16],
     }
 
 
@@ -207,14 +210,15 @@ def register_routes(app):
     def devices_page():
         state = _overview(app)
         scope = request.args.get("scope", "all")
-        if scope not in {"recent", "all", "connected"}:
+        if scope not in {"recent", "all", "connected", "disconnected"}:
             abort(400, "Unsupported device scope.")
         recent_devices = [d for d in state["devices"] if d["recently_seen"]]
         return render_template(
             "devices.html", **state, active_page="devices",
             title="Devices", records=(recent_devices if scope == "recent"
                                      else [d for d in state["devices"] if d["confirmed_online"]]
-                                     if scope == "connected" else state["devices"]),
+                                     if scope == "connected" else [d for d in state["devices"] if d["presence_status"] == "ROUTER_DISCONNECTED"]
+                                     if scope == "disconnected" else state["devices"]),
             heading="Devices",
             description="Recently detected clients and saved device history.",
             view=scope,
@@ -746,6 +750,8 @@ def register_routes(app):
             "unknown_count": state["unknown_count"],
             "trusted_count": state["trusted_count"],
             "router_confirmed_count": state["router_confirmed_count"],
+            "disconnected_count": state["disconnected_count"],
+            "presence_revision": state["presence_revision"],
             "alert_count": state["alert_count"],
             "unknown_alert_count": state["unknown_alert_count"],
             "latest_wifi_event_id": state["latest_wifi_event_id"],
