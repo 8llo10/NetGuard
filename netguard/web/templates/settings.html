@@ -183,6 +183,18 @@
 </section>
 {% endif %}
 <details class="ng-danger-accordion">
+  <summary>{{ icon('shield') }} Administrator activity {{ icon('chevron-down') }}</summary>
+  <section class="ng-surface">
+    <header class="ng-surface-head"><div><h2>Administrator activity</h2><p>Recent administrative actions, retained separately from network history.</p></div></header>
+    <div class="ng-table-wrap"><table class="ng-table">
+      <thead><tr><th>Time (UTC)</th><th>Administrator</th><th>Action</th><th>Network ID</th><th>Target</th></tr></thead>
+      <tbody>{% for event in admin_audit %}
+      <tr><td>{{ event.created_at_utc }}</td><td>{{ event.actor }}</td><td>{{ {'LOGIN':'Signed in','LOGOUT':'Signed out','DEVICE_APPROVED':'Device approved','DEVICE_LABEL_UPDATED':'Device details edited','DEVICE_TRUST_REVOKED':'Trust revoked','NETWORK_ADD':'Network added','NETWORK_EDIT':'Network edited','NETWORK_SELECT':'Network selected','NETWORK_DATA_RESET':'Network records cleared','ALL_NETWORK_DATA_RESET':'All network records cleared'}.get(event.action,event.action) }}</td><td>{{ event.network_id or '—' }}</td><td>{{ event.target or '—' }}</td></tr>
+      {% else %}<tr><td colspan="5">No administrative actions recorded yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</details>
+<details class="ng-danger-accordion">
   <summary>{{ icon('shield') }} Advanced: data management {{ icon('chevron-down') }}</summary>
 <section class="ng-surface ng-danger-zone" aria-label="Clear saved network data">
   <header class="ng-surface-head">
