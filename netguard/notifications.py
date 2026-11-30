@@ -78,7 +78,7 @@ def notification_content(event, *, include_identifiers=True):
     """Render the actual event; never infer a connection from an observation."""
     kind = event["event_type"]
     if kind == "TEST":
-        return "NetGuard | Notification test", "Windows notification test only. No security event occurred."
+        return "NetGuard | Notification test", "Notification test only. No security event occurred."
     titles = {
         "NEW_UNKNOWN_DEVICE": "New unapproved device",
         "UNKNOWN_DEVICE_REMINDER": "Unapproved device detected again",
