@@ -74,6 +74,12 @@ def _overview(app, *, include_history=True) -> dict:
                         AS new_unknown_count
                FROM alerts"""
         ).fetchone()
+        event_revision_rows = []
+        for table in ("alerts", "network_events"):
+            event_revision_rows.extend(tuple(row) for row in con.execute(
+                f"SELECT id,desktop_status,email_status FROM {table} ORDER BY id DESC LIMIT 150"
+            ))
+        event_revision = hashlib.sha256(repr(event_revision_rows).encode()).hexdigest()[:16]
         wifi_events_available = con.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wifi_events'"
         ).fetchone() is not None
@@ -86,6 +92,7 @@ def _overview(app, *, include_history=True) -> dict:
         "router": router, "devices": devices,
         "last_scan": dict(last) if last is not None else None,
         "alert_count": alert_totals["all_count"],
+        "event_revision": event_revision,
         "unknown_alert_count": alert_totals["new_unknown_count"],
         "latest_wifi_event_id": latest_wifi_event_id,
         "history": history,
@@ -95,7 +102,7 @@ def _overview(app, *, include_history=True) -> dict:
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
         "recent_seen_count": sum(d["recently_seen"] for d in devices),
         "disconnected_count": sum(d["presence_status"] == "ROUTER_DISCONNECTED" for d in devices),
-        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"]) for d in devices)).encode()).hexdigest()[:16],
+        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"], d["trust_status"], d["name"], d["last_ip"], d["owner"]) for d in devices)).encode()).hexdigest()[:16],
     }
 
 
@@ -782,6 +789,7 @@ def register_routes(app):
             "router_confirmed_count": state["router_confirmed_count"],
             "disconnected_count": state["disconnected_count"],
             "presence_revision": state["presence_revision"],
+            "event_revision": state["event_revision"],
             "alert_count": state["alert_count"],
             "unknown_alert_count": state["unknown_alert_count"],
             "latest_wifi_event_id": state["latest_wifi_event_id"],
