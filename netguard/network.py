@@ -208,10 +208,10 @@ def scan_adapter(network: ipaddress.IPv4Network, preferred: str | None = None) -
             f"network adapter{f' named {preferred!r}' if preferred else ''}. "
             f"Active adapters: {available}. Check Wi-Fi connection and CIDR."
         )
-    if len(matches) > 1 and not preferred:
+    if len(matches) > 1:
         raise ValueError(
             "More than one active adapter matches this network. "
-            "Select the intended adapter in Network Settings."
+            "Select an unambiguous adapter in Network Settings; check for multiple IPv4 addresses."
         )
     return matches[0]
 
