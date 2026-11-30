@@ -377,9 +377,11 @@ class ScanManager:
                         if router and not self._maintenance:
                             with closing(connect(str(device_database(self.app, router)))) as con:
                                 if native_desktop_enabled():
-                                    dispatch_one(con, channel='desktop', profile_name=router['name'])
+                                    if not dispatch_one(con, channel='desktop', profile_name=router['name'], network_event=True):
+                                        dispatch_one(con, channel='desktop', profile_name=router['name'])
                                 if email_config():
-                                    dispatch_one(con, profile_name=router['name'])
+                                    if not dispatch_one(con, profile_name=router['name'], network_event=True):
+                                        dispatch_one(con, profile_name=router['name'])
                     finally:
                         self._scan_lock.release()
                 except Exception:
