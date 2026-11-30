@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import secrets
+import hashlib
 from contextlib import closing
 import sqlite3
 import threading
@@ -25,6 +26,12 @@ def initialize_auth(path: str | Path) -> None:
                 created_at_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
             )
         """)
+        con.execute("""CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires_at INTEGER NOT NULL
+        )""")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_admin_session_expiry ON admin_sessions(expires_at)")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_admin_session_user ON admin_sessions(user_id)")
         con.commit()
 
 
@@ -38,13 +45,14 @@ def create_admin(path: str | Path, username: str, password: str) -> None:
     name = username.strip()
     if len(name) < 3 or len(name) > 64 or not all(ch.isalnum() or ch in "_.-" for ch in name):
         raise ValueError("Username must contain 3–64 letters, digits, underscores, dots or dashes.")
-    if len(password) < 12:
-        raise ValueError("Admin password must be at least 12 characters.")
+    if not 12 <= len(password) <= 256:
+        raise ValueError("Admin password must be 12–256 characters.")
     initialize_auth(path)
     hashed = generate_password_hash(password, method="scrypt")
     with closing(sqlite3.connect(str(path))) as con:
         if con.execute("SELECT 1 FROM users WHERE username=?", (name,)).fetchone():
             con.execute("UPDATE users SET password_hash=? WHERE username=?", (hashed, name))
+            con.execute("DELETE FROM admin_sessions WHERE user_id=(SELECT id FROM users WHERE username=?)", (name,))
         else:
             con.execute("INSERT INTO users(username,password_hash) VALUES (?,?)", (name, hashed))
         con.commit()
@@ -58,14 +66,60 @@ def lookup_user(user_id):
 
 
 def verify_user(username: str, password: str):
+    if not 3 <= len(username) <= 64 or not 1 <= len(password) <= 256:
+        return None
     with closing(auth_connection()) as con:
         record = con.execute(
             "SELECT id,username,password_hash FROM users WHERE username=?", (username,)
         ).fetchone()
-    if record and check_password_hash(record["password_hash"], password):
+    # Perform a comparable password check even for an unknown username.
+    candidate = record["password_hash"] if record else _DUMMY_HASH
+    valid = check_password_hash(candidate, password)
+    if record and valid:
         return record
     # Avoid exposing whether a username exists; don't use a default password.
     return None
+
+
+_DUMMY_HASH = generate_password_hash(secrets.token_urlsafe(32), method="scrypt")
+
+
+def _session_digest(token):
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def establish_session(user_id):
+    token = secrets.token_urlsafe(32)
+    now = int(time.time())
+    with closing(auth_connection()) as con, con:
+        con.execute("DELETE FROM admin_sessions WHERE expires_at<=?", (now,))
+        con.execute("INSERT INTO admin_sessions VALUES (?,?,?)", (_session_digest(token), user_id, now+43200))
+    session.clear()
+    session["auth_token"] = token
+    session.permanent = True
+
+
+def current_admin():
+    token = session.get("auth_token")
+    if not isinstance(token, str) or len(token) != 43 or not token.isascii():
+        if "user_id" in session or token:
+            session.clear()
+        return None
+    with closing(auth_connection()) as con:
+        user = con.execute("""SELECT u.id,u.username FROM users u JOIN admin_sessions s
+            ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?""",
+            (_session_digest(token), int(time.time()))).fetchone()
+    if user is None:
+        session.clear()
+    return user
+
+
+def revoke_session():
+    token = session.get("auth_token")
+    if isinstance(token,str) and token.isascii():
+        with closing(auth_connection()) as con, con:
+            con.execute("DELETE FROM admin_sessions WHERE token_hash=?", (_session_digest(token),))
+    session.clear()
 
 
 def csrf_token() -> str:
@@ -100,12 +154,17 @@ class LoginLimiter:
         with self.lock:
             now = time.monotonic()
             recent = [t for t in self.attempts.get(address, []) if now - t < 300]
-            self.attempts[address] = recent
+            if recent:
+                self.attempts[address] = recent
+            else:
+                self.attempts.pop(address, None)
             return len(recent) >= 6
 
     def fail(self, address: str):
         with self.lock:
-            self.attempts.setdefault(address, []).append(time.monotonic())
+            now = time.monotonic()
+            recent = [t for t in self.attempts.get(address, []) if now-t < 300]
+            self.attempts[address] = (recent + [now])[-6:]
 
     def clear(self, address: str):
         with self.lock:
