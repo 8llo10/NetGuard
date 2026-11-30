@@ -21,22 +21,21 @@
 <div class="app-shell" id="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="{{ url_for('dashboard') }}" aria-label="NetGuard overview">
-      <span class="brand-logo">{{ icon('shield') }}</span>
+      <span class="brand-logo"><img class="ng-brand-asset" src="{{ url_for('static', filename='assets/ui/logo.svg') }}" alt="" aria-hidden="true"></span>
       <span class="brand-copy"><strong>netguard<span class="brand-period">.</span></strong><small>NETWORK MONITOR</small></span>
     </a>
     <div class="nav-label">WORKSPACE</div>
     <nav class="nav-list" aria-label="Primary navigation">
-      <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}is-current{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}>{{ icon('dashboard') }}<span>Overview</span></a>
-      <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page in ('devices','unknown','trusted') %}is-current{% endif %}" {% if active_page in ('devices','unknown','trusted') %}aria-current="page"{% endif %}>{{ icon('devices') }}<span>Devices</span></a>
-      <a href="{{ url_for('alerts_page') }}" class="nav-link {% if active_page == 'alerts' %}is-current{% endif %}" {% if active_page == 'alerts' %}aria-current="page"{% endif %}>{{ icon('bell') }}<span>Alerts</span></a>
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}is-current{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}><img class="ng-nav-asset" src="{{ url_for('static', filename='assets/ui/overview.svg') }}" alt="" aria-hidden="true"><span>Overview</span></a>
+      <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page in ('devices','unknown','trusted') %}is-current{% endif %}" {% if active_page in ('devices','unknown','trusted') %}aria-current="page"{% endif %}><img class="ng-nav-asset" src="{{ url_for('static', filename='assets/ui/devices.svg') }}" alt="" aria-hidden="true"><span>Devices</span></a>
 {% if active_router and active_router.mode == 'openwrt_ssh' %}
       <a href="{{ url_for('wifi_page') }}" class="nav-link {% if active_page == 'wifi' %}is-current{% endif %}" {% if active_page == 'wifi' %}aria-current="page"{% endif %}>{{ icon('router') }}<span>Live Wi-Fi</span></a>
 {% endif %}
-      <a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}is-current{% endif %}" {% if active_page == 'history' %}aria-current="page"{% endif %}>{{ icon('history') }}<span>Scan history</span></a>
+      <a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}is-current{% endif %}" {% if active_page == 'history' %}aria-current="page"{% endif %}><img class="ng-nav-asset" src="{{ url_for('static', filename='assets/ui/history.svg') }}" alt="" aria-hidden="true"><span>Scan history</span></a>
     </nav>
     <div class="nav-label nav-label--second">SYSTEM</div>
     <nav class="nav-list" aria-label="System navigation">
-      <a href="{{ url_for('settings_page') }}" class="nav-link {% if active_page == 'settings' %}is-current{% endif %}" {% if active_page == 'settings' %}aria-current="page"{% endif %}>{{ icon('settings') }}<span>Networks</span></a>
+      <a href="{{ url_for('settings_page') }}" class="nav-link {% if active_page == 'settings' %}is-current{% endif %}" {% if active_page == 'settings' %}aria-current="page"{% endif %}><img class="ng-nav-asset" src="{{ url_for('static', filename='assets/ui/networks.svg') }}" alt="" aria-hidden="true"><span>Networks</span></a>
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-bottom">
@@ -44,7 +43,6 @@
         <button type="button" data-ui-language="en" aria-pressed="true">English</button>
         <button type="button" data-ui-language="ar" aria-pressed="false" lang="ar">العربية</button>
       </div>
-      <span class="sidebar-local"><i aria-hidden="true"></i> Local installation</span>
       <div class="user-card">
         <div class="avatar">{{ g.user['username'][0]|upper }}</div>
         <div class="user-info"><strong>{{ g.user['username'] }}</strong><small>Administrator</small></div>
@@ -72,6 +70,7 @@
           {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>{{ icon('chevron-down') }}
         </a>
         {% endif %}
+        <a href="{{ url_for('alerts_page') }}" class="ng-header-alert{% if active_page == 'alerts' %} is-current{% endif %}" aria-label="Alerts" title="Alerts" {% if active_page == 'alerts' %}aria-current="page"{% endif %}><img class="ng-header-alert-img" src="{{ url_for('static', filename='assets/ui/alerts.svg') }}" alt="" aria-hidden="true"></a>
         <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every three seconds; discovery runs separately">
           <i class="live-badge__dot" aria-hidden="true"></i><span id="live-badge-text">Connecting</span>
         </span>

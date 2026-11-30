@@ -10,7 +10,7 @@
   const phases = ["adapter", "discovery", "saving", "complete"];
   let chartBusy = false;
   const labels = {
-    unconfigured: ["Set up network", "Choose an authorized network to begin a real scan."],
+    unconfigured: ["Set up network", "Choose a network to start scanning."],
     scanning: ["Scanning now", "NetGuard is examining actual network evidence. Counts update after the scan is saved."],
     router: ["Reading Router", "Checking the authorized Router source before ARP discovery."],
     adapter: ["Checking Adapter", "Verifying that the configured Wi-Fi/Ethernet Adapter matches Network CIDR."],

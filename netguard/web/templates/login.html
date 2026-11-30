@@ -3,14 +3,14 @@
 {% block auth_content %}
 <main class="auth-screen ng-login">
   <section class="auth-brand-panel" aria-label="NetGuard">
-    <div class="auth-brand">{{ icon('shield') }} <span>netguard.</span></div>
+    <div class="auth-brand"><img class="ng-login-logo" src="{{ url_for('static', filename='assets/ui/logo.svg') }}" alt="" aria-hidden="true"> <span>netguard.</span></div>
     <div class="auth-brand-content">
-      <span class="eyebrow eyebrow--light">LOCAL NETWORK VISIBILITY</span>
+      <img class="ng-login-security" src="{{ url_for('static', filename='assets/ui/security.svg') }}" alt="" aria-hidden="true">
       <h1>Know your network.<br><em>Review the unknown.</em></h1>
-      <p>A clear view of devices, observations and trust decisions.</p>
+      
       <div class="auth-features"><span>{{ icon('devices') }} Device discovery</span><span>{{ icon('check') }} Trust review</span><span>{{ icon('bell') }} Alerts</span></div>
     </div>
-    <div class="auth-brand-footer">NETGUARD · ROGUE DEVICE DETECTION SYSTEM</div>
+
   </section>
   <section class="auth-form-panel">
     <div class="auth-form-wrap">
@@ -36,7 +36,7 @@
         <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" maxlength="256" required>
         <button type="submit" class="button button--primary button--wide">Sign in {{ icon('arrow-right') }}</button>
       </form>
-      <p class="auth-note">{{ icon('lock') }} Local installation · private device data</p>
+
     </div>
   </section>
 </main>

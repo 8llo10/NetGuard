@@ -123,7 +123,7 @@ class WebIntegrationTests(unittest.TestCase):
             ("/devices", b"Recently detected"),
             ("/unknown", b"Unknown devices"),
             ("/trusted", b"Trusted devices"),
-            ("/alerts", b"New identifiers"),
+            ("/alerts", b"Network activity"),
             ("/history", b"Scan history"),
             ("/settings", b"Connect your network"),
         ]:
@@ -160,7 +160,7 @@ class WebIntegrationTests(unittest.TestCase):
                        b"id=\"dashboard-events\"", b"id=\"ng-scan-bars\"",
                        b"id=\"monitor-state\"", b"id=\"last-scan-label\""):
             self.assertIn(marker, dashboard.data)
-        self.assertIn(b"Client counts exclude network infrastructure", dashboard.data)
+        self.assertIn(b"Recently detected clients", dashboard.data)
         self.assertNotIn(b"NETWORK DIAGRAM", dashboard.data)
         devices = self.client.get("/devices")
         for marker in (b"Recently detected", b"All saved", b"Unknown", b"Trusted", b"Search devices"):

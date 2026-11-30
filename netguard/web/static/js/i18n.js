@@ -127,6 +127,7 @@
     "Observed hotspot rejoins": "مرات إعادة الاتصال المرصودة من الهوتسبوت",
     "Review status": "حالة المراجعة",
     "Recently detected shows devices observed within 90 seconds. All saved retains every discovered client as evidence, not as an approval. Unknown devices not seen for 30 days move to Archived unknown without deleting evidence. Detection episodes count renewed observations after at least 90 seconds without evidence, not confirmed connections. Network infrastructure is excluded from client counts.": "يعرض الرصد الأخير الأجهزة المرصودة خلال 90 ثانية. يحتفظ السجل الكامل بالأدلة وليس بالاعتمادات. تُؤرشف الأجهزة غير المعتمدة بعد 30 يومًا دون رصد، دون حذف الأدلة. يحسب عداد الرصد مرات الظهور المتجدد بعد 90 ثانية دون دليل، وليس الاتصالات المؤكدة. تُستبعد البنية التحتية من العدادات.",
+    "Choose a network to start scanning.": "اختر شبكة لبدء الفحص.",
     "Recorded identities": "هويات الأجهزة المرصودة",
     "Recently detected · Unapproved": "مرصودة مؤخرًا · غير معتمدة",
     "All saved · History": "السجل الكامل للأجهزة",
