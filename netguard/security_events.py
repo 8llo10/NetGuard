@@ -63,7 +63,7 @@ def record(con, kind, key, network, stamp, details, *, mac=None, ip=None,
          "PENDING" if email else "DISABLED", "PENDING" if desktop else "DISABLED"))
     return True
 
-def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=False, cooldown=1800, gateway=None):
+def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=False, cooldown=1800, gateway=None, arp_pairs=None):
     # Only current ARP replies or live hotspot/neighbor evidence can support
     # a possible IP conflict. Imported snapshots are not live evidence.
     live = [r for r in records if r.get("ip") and
@@ -71,6 +71,10 @@ def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=
     by_ip = {}
     for r in live:
         by_ip.setdefault(r["ip"],set()).add(r["mac"])
+    # Preserve all independently observed ARP pairs before MAC-level merging.
+    for r in arp_pairs or []:
+        if r.get("ip"):
+            by_ip.setdefault(r["ip"],set()).add(r["mac"].lower())
     options = dict(scan_id=scan_id, desktop=desktop, email=email, cooldown=cooldown)
     for ip, macs in by_ip.items():
         if len(macs) > 1:
@@ -80,7 +84,7 @@ def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=
             continue
         mac = next(iter(macs))
         previous = state(con,"ip-owner:"+ip)
-        if previous and previous != mac:
+        if previous and previous != mac and any(r["ip"] == ip and r["mac"] == mac for r in live):
             record(con,"IP_OWNER_CHANGED","owner:"+ip,network,stamp,
                    f"Previous MAC {previous}; current MAC {mac}. DHCP reassignment is possible.",
                    mac=mac,ip=ip,evidence="Current discovery cycle",**options)
