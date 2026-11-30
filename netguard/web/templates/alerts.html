@@ -27,12 +27,15 @@
 </details>
 <section class="ng-surface ng-surface--events ng-alert-workspace">
   <header class="ng-alert-header">
-    <div><h2>Network activity</h2><p>Device discoveries, unresolved-device reminders and trust changes.</p></div>
+    <div><h2>Network activity</h2><p>Device discoveries, network incidents, monitoring health and trust changes.</p></div>
   </header>
   <div class="ng-event-filters" data-event-filters>
     <button type="button" data-event-filter="all" class="is-active" aria-pressed="true">All events</button>
     <button type="button" data-event-filter="NEW_UNKNOWN_DEVICE" aria-pressed="false">New devices</button>
     <button type="button" data-event-filter="UNKNOWN_DEVICE_REMINDER" aria-pressed="false">Reminders</button>
+    {% for kind in ('IP_CONFLICT','DEVICE_IP_CHANGED','IP_OWNER_CHANGED','GATEWAY_MAC_CHANGED','MONITORING_FAILURE','NETWORK_UNREACHABLE','MONITORING_RESTORED') %}
+    <button type="button" data-event-filter="{{ kind }}" aria-pressed="false">{{ event_labels[kind] }}</button>
+    {% endfor %}
     <button type="button" data-event-filter="MANUALLY_UNTRUSTED" aria-pressed="false">Trust revoked</button>
   </div>
   <div class="ng-event-rows ng-dynamic">
@@ -40,19 +43,19 @@
     <article class="ng-event-row" data-event-type="{{ alert.event_type }}">
       <span class="ng-event-icon {{ 'ng-event-icon--approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'ng-event-icon--unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ng-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'device-unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'trust-revoked') }}</span>
       <div class="ng-event-info">
-        <strong>{{ 'Unknown device reminder' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'New unknown device' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'Trust revoked' }}
-          <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'REMINDER' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'FIRST SEEN' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ADMIN ACTION' }}</span>
+        <strong>{{ event_labels.get(alert.event_type, alert.event_type) }}
+          <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'REMINDER' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'FIRST SEEN' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'NETWORK EVENT' if alert.network_event else 'ADMIN ACTION' }}</span>
         </strong>
         <span>{{ alert.name }}</span>
         <small><span>Network</span>: {{ alert.network }}</small>
-        <small class="mono">MAC: {{ alert.mac }} · IP: {{ alert.observed_ip or "—" }}</small>
+        {% if alert.mac or alert.observed_ip %}<small class="mono">MAC: {{ alert.mac or "—" }} · IP: {{ alert.observed_ip or "—" }}</small>{% endif %}
         {% if alert.observed_evidence %}<small><span>Detection source</span>: {{ alert.observed_evidence | replace("WINDOWS_HOTSPOT","Hotspot") | replace("WINDOWS_NEIGHBOR","Windows neighbor") | replace("ROUTER_SNAPSHOT","Router report") | replace("+"," / ") }}</small>{% endif %}
         <small>{{ alert.details }}</small>
-        {% if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small><span>Windows notifications</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Submitted to Windows','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain'}.get(alert.desktop_status, 'Unknown') }}</span></small><small><span>Email</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</span></small>{% endif %}
+        {% if alert.network_event or alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small><span>Windows notifications</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Submitted to Windows','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain'}.get(alert.desktop_status, 'Unknown') }}</span></small><small><span>Email</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</span></small>{% endif %}
       </div>
       <div class="ng-event-meta">
         <time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>
-        <a href="{{ url_for('trusted_page') if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else url_for('unknown_page') }}" class="ng-event-link">{{ 'View trusted' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'Review' }} {{ icon('arrow-right') }}</a>
+        {% if not alert.network_event %}<a href="{{ url_for('trusted_page') if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else url_for('unknown_page') }}" class="ng-event-link">{{ 'View trusted' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'Review' }} {{ icon('arrow-right') }}</a>{% endif %}
       </div>
     </article>
     {% else %}
