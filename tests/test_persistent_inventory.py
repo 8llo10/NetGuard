@@ -249,6 +249,7 @@ class InventoryTests(unittest.TestCase):
         import sqlite3
         legacy = sqlite3.connect(self.path)
         legacy.executescript("""
+            PRAGMA user_version=0;
             DROP TABLE IF EXISTS observations;
             DROP TABLE IF EXISTS alerts;
             DROP TABLE IF EXISTS devices;
