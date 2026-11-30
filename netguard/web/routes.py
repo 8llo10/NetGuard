@@ -177,14 +177,14 @@ def register_routes(app):
         if g.user:
             return redirect(url_for("dashboard"))
         address = request.remote_addr or "local"
-        if limiter.blocked(address):
+        if not limiter.reserve(address):
             flash("Too many attempts. Try again in five minutes.", "error")
             return redirect(url_for("login_page"))
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         user = verify_user(username, password)
         if user is None:
-            limiter.fail(address)
+            audit_action("Unauthenticated", "LOGIN_FAILED")
             flash("Incorrect username or password.", "error")
             return redirect(url_for("login_page"))
         limiter.clear(address)
@@ -646,11 +646,11 @@ def register_routes(app):
             return redirect(url_for("settings_page"))
         password = request.form.get("password", "")
         address = str(g.user["id"])
-        if reset_limiter.blocked(address):
+        if not reset_limiter.reserve(address):
             flash("Too many password attempts. Try again in five minutes.", "error")
             return redirect(url_for("settings_page"))
         if not password or verify_user(g.user["username"], password) is None:
-            reset_limiter.fail(address)
+            audit_action(g.user["username"], "RESET_AUTH_FAILED")
             flash("Administrator password is incorrect. Nothing was erased.", "error")
             return redirect(url_for("settings_page"))
         reset_limiter.clear(address)
