@@ -406,8 +406,9 @@ def inventory(
 ) -> list[dict[str, Any]]:
     latest = con.execute("SELECT MAX(id) FROM scans").fetchone()[0]
     rows = con.execute(
-        """SELECT * FROM devices
-        ORDER BY trust_status ASC, last_seen_utc DESC, last_ip ASC"""
+        """SELECT d.*, o.ip AS latest_observed_ip
+        FROM devices d LEFT JOIN observations o ON o.scan_id=d.last_seen_scan_id AND o.mac=d.mac
+        ORDER BY d.trust_status ASC, d.last_seen_utc DESC, d.last_ip ASC"""
     ).fetchall()
     # Only a fresh direct AP association can establish Wi-Fi presence.
     # An ARP reply proves a recent response, never an association or departure.
@@ -466,6 +467,7 @@ def inventory(
         device["recently_seen"] = recent(
             device["last_seen_utc"], seconds=RECENT_EVIDENCE_SECONDS,
         )
+        device["ip_is_recent"] = bool(device["recently_seen"] and device["latest_observed_ip"] and device["latest_observed_ip"] == device["last_ip"])
         station = stations.get(device["mac"])
         hotspot = hotspot_stations.get(device['mac'])
         hotspot_status = evaluate_hotspot(hotspot, recent)
