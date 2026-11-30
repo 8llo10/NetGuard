@@ -29,7 +29,10 @@ def _secret_key(directory: Path) -> str:
             path.chmod(0o600)
         except FileExistsError:
             pass
-    return path.read_text(encoding="utf-8").strip()
+    secret = path.read_text(encoding="utf-8").strip()
+    if len(secret) < 32:
+        raise ValueError("Invalid local session secret. Check the private data directory.")
+    return secret
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -43,7 +46,9 @@ def create_app(test_config: dict | None = None) -> Flask:
         AUTH_DB=data_dir / "web_auth.sqlite3",
         PROFILES_DB=data_dir / "router_profiles.sqlite3",
         SECRET_KEY=_secret_key(data_dir),
+        TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"],
         SESSION_COOKIE_HTTPONLY=True,
+        SESSION_REFRESH_EACH_REQUEST=False,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("NETGUARD_COOKIE_SECURE", "") == "1",
         PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
@@ -71,6 +76,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "connect-src 'self'; object-src 'none'; "
             "base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
         )
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.headers["Cache-Control"] = "no-store"
         return response
 
