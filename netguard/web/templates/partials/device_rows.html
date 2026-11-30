@@ -9,7 +9,7 @@
     </span>
   </div>
   {% else %}
-  <div class="ng-empty ng-empty--quiet">{{ icon('devices') }}<strong>No clients detected recently</strong><p>Check the Hotspot or open All saved for earlier observations.</p></div>
+  <div class="ng-empty ng-empty--quiet">{{ icon('devices') }}<strong>No clients detected recently</strong><p>Open All saved for earlier observations or check Network readiness.</p></div>
   {% endfor %}
 {% else %}
   {% for device in records %}
@@ -31,8 +31,8 @@
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
           <span>First seen</span><strong>{{ device.first_seen_utc | replace('T', ' ') }}</strong>
           <span>Last seen</span><strong>{{ device.last_seen_utc | replace('T', ' ') }}</strong>
-          <span>Last evidence</span><strong>{{ device.last_evidence | replace('_', ' ') }}</strong>
-          <span>Presence confidence</span><strong>{{ device.presence_detail }}</strong>
+          <span>Last evidence</span><strong data-ui-copy>{{ device.last_evidence | replace("WINDOWS_HOTSPOT","Hotspot report") | replace("WINDOWS_NEIGHBOR","Windows neighbor") | replace("ROUTER_SNAPSHOT","Router report") | replace("+"," / ") }}</strong>
+          <span>Presence confidence</span><strong data-ui-copy>{{ device.presence_detail }}</strong>
           <span>MAC category</span><strong>{{ 'Possibly private / locally administered' if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' else 'Vendor assigned or other' }}</strong>
           {% if device.verified_at_utc %}
           <span>Approved after check</span><strong>{{ device.verified_at_utc | replace('T', ' ') }} ({{ device.verification_mode }})</strong>
@@ -113,6 +113,6 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="5"><div class="ng-empty">{{ icon('devices') }}<strong>{{ "No clients detected recently" if view == "recent" else "No devices in this view" }}</strong><p>{{ "Devices stay in All saved even after recent evidence expires. Check the Hotspot connection or run Scan now." if view == "recent" else "Try All saved or run a new scan." }}</p></div></td></tr>
+  <tr><td colspan="5"><div class="ng-empty">{{ icon('devices') }}<strong>{{ "No clients detected recently" if view == "recent" else "No devices in this view" }}</strong><p>{{ "Devices stay in All saved even after recent evidence expires. Check Network readiness if detection is delayed." if view == "recent" else "Try All saved or wait for the next automatic discovery cycle." }}</p></div></td></tr>
   {% endfor %}
 {% endif %}
