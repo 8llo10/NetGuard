@@ -91,10 +91,17 @@ def parse_windows_evidence(payload: dict, network: ipaddress.IPv4Network) -> lis
     return records
 
 
+class WindowsEvidence(list):
+    """List-compatible results with explicit successful hotspot enumeration."""
+    def __init__(self, records=(), *, hotspot_complete=False):
+        super().__init__(records)
+        self.hotspot_complete = hotspot_complete
+
+
 def read_windows_evidence(adapter: dict, network: ipaddress.IPv4Network,
                           gateway: str) -> list[dict]:
     if not sys.platform.startswith("win"):
-        return []
+        return WindowsEvidence()
     import os
     env = dict(os.environ, NETGUARD_ADAPTER_IP=str(ipaddress.IPv4Address(adapter["ip"])),
                NETGUARD_GATEWAY=str(ipaddress.IPv4Address(gateway)))
@@ -105,10 +112,13 @@ def read_windows_evidence(adapter: dict, network: ipaddress.IPv4Network,
             timeout=7, check=False,
         )
         if result.returncode != 0:
-            return []
+            return WindowsEvidence()
         payload = json.loads(result.stdout.lstrip("\ufeff"))
         if not isinstance(payload, dict):
-            return []
-        return parse_windows_evidence(payload, network)
+            return WindowsEvidence()
+        clients = payload.get("clients")
+        complete = (payload.get("hotspot") is True and isinstance(clients, list)
+                    and all(isinstance(row, dict) and _mac(row.get("mac")) for row in clients))
+        return WindowsEvidence(parse_windows_evidence(payload, network), hotspot_complete=complete)
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError):
-        return []
+        return WindowsEvidence()
