@@ -218,6 +218,10 @@ def merge_observations(
         if mac in found:
             current = found[mac]
             evidence = current["evidence"].split("+")
+            if current.get("captured_at_utc") and evidence == ["ROUTER_SNAPSHOT"]:
+                # An old imported IP is not a live IP just because the MAC is associated.
+                current["ip"] = item["ip"]
+                current.pop("captured_at_utc", None)
             if source not in evidence:
                 current["evidence"] += "+" + source
             if current["ip"] is None and item["ip"] is not None:
