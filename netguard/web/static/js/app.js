@@ -471,6 +471,8 @@
     document.body.dataset.trustedCount || "",
     document.body.dataset.unknownCount || "",
     document.body.dataset.recentCount || "",
+    document.body.dataset.presenceRevision || "",
+    document.body.dataset.eventRevision || "",
   ].join("|");
   let fetching = false;
   let fragmentFetching = false;
@@ -561,8 +563,11 @@
         cache: "no-store",
         headers: { Accept: "text/html" },
       });
+      if (res.redirected) { window.location.reload(); return; }
       if (!res.ok) return;
       const responseText = await res.text();
+      // A review panel may have opened while the request was in flight.
+      if (editing()) { if (pause) pause.hidden = false; return; }
       if (liveRows) {
         // This HTML has already been escaped by our server-side Jinja templates.
         liveRows.innerHTML = responseText;
@@ -627,6 +632,7 @@
         credentials: "same-origin", cache: "no-store",
         headers: { Accept: "application/json" },
       });
+      if (response.redirected) { window.location.reload(); return; }
       if (!response.ok) throw new Error("Status unavailable");
       const data = await response.json();
       const selectedProfileId = data.profile_id == null ? "" : String(data.profile_id);
@@ -687,23 +693,27 @@
       const routerFresh = Number.isFinite(routerSuccessAge)
         && routerSuccessAge >= 0 && routerSuccessAge < 40
         && !scan.router_error;
+      const degraded = Object.values(scan.discovery_sources || {}).some(item => item?.status === "failed");
       const monitorHealthy = configured && active && !scan.last_error
         && (busy || evidenceFresh) && (!isRouterMode || routerFresh);
-      if (badge) badge.classList.toggle("live-badge--stale", !monitorHealthy);
+      if (badge) badge.classList.toggle("live-badge--stale", !monitorHealthy || degraded);
       if (liveLabel) {
         liveLabel.textContent = !configured ? "No network"
           : scan.reset_in_progress ? "Resetting data"
           : busy ? "Scanning..."
           : isRouterMode && scan.router_error ? "OpenWrt unavailable"
           : scan.last_error ? "Scan error"
+          : degraded && evidenceFresh ? "Reduced coverage"
           : isRouterMode && routerFresh ? "Wi-Fi · " + Math.round(routerSuccessAge) + "s ago"
-          : monitorHealthy ? "Monitoring active"
+          : degraded && evidenceFresh ? "Reduced coverage"
+        : monitorHealthy ? "Monitoring active"
           : isRouterMode ? "Waiting for router" 
           : active ? "Waiting for successful scan" : "Manual mode";
       }
       if (monitor) monitor.textContent = !configured ? "Choose a network"
         : scan.last_error ? "Scan error"
         : busy ? "Scanning local network..."
+        : degraded && evidenceFresh ? "Reduced coverage"
         : monitorHealthy ? "Continuous discovery active"
         : active ? "Monitoring scheduled · no fresh scan evidence"
         : "Manual scanning";
@@ -717,13 +727,14 @@
       if (lastSuccess) lastSuccess.textContent = scan.last_success_utc
         ? textForTime(scan.last_success_utc) : "None yet";
       const recovery = document.getElementById("scan-error-action");
-      if (recovery) recovery.hidden = !scan.last_error;
+      if (recovery) recovery.hidden = !scan.last_error && !degraded;
       const error = document.getElementById("scan-error");
       if (error) {
         error.hidden = !scan.last_error;
         error.textContent = scan.last_error || "";
       }
       if (scan.last_error && scan.last_error !== lastReportedError && !error) {
+        document.querySelectorAll(".ng-scan-flash").forEach((el) => el.remove());
         const notice = document.createElement("div");
         notice.setAttribute("role", "alert");
         notice.className = "flash flash--error ng-scan-flash";
@@ -765,6 +776,7 @@
         String(data.unknown_count ?? ""),
         String(data.observed_count ?? ""),
         String(data.presence_revision ?? ""),
+        String(data.event_revision ?? ""),
       ].join("|");
       if (revision !== displayedRevision) {
         await refreshFragment(revision, current);
