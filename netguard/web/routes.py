@@ -28,7 +28,7 @@ from netguard.profiles import (
 )
 from .auth import (
     LoginLimiter, csrf_token, csrf_valid, login_required,
-    lookup_user, verify_user,
+    current_admin, establish_session, revoke_session, verify_user,
 )
 from .services import active_router, device_database
 from netguard.network import (
@@ -128,10 +128,11 @@ def _activity(app, router: dict | None) -> list[dict]:
 
 def register_routes(app):
     limiter = LoginLimiter()
+    reset_limiter = LoginLimiter()
 
     @app.before_request
     def prepare_user_and_csrf():
-        g.user = lookup_user(session.get("user_id"))
+        g.user = current_admin()
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             token = request.form.get("_csrf") or request.headers.get("X-CSRF-Token")
             if not csrf_valid(token):
@@ -180,15 +181,13 @@ def register_routes(app):
             flash("Incorrect username or password.", "error")
             return redirect(url_for("login_page"))
         limiter.clear(address)
-        session.clear()
-        session["user_id"] = user["id"]
-        session.permanent = True
+        establish_session(user["id"])
         return redirect(url_for("dashboard"))
 
     @app.post("/logout")
     @login_required
     def logout():
-        session.clear()
+        revoke_session()
         return redirect(url_for("login_page"))
 
     @app.get("/")
@@ -630,9 +629,15 @@ def register_routes(app):
             flash(f"Type {expected} exactly to confirm deletion.", "error")
             return redirect(url_for("settings_page"))
         password = request.form.get("password", "")
+        address = str(g.user["id"])
+        if reset_limiter.blocked(address):
+            flash("Too many password attempts. Try again in five minutes.", "error")
+            return redirect(url_for("settings_page"))
         if not password or verify_user(g.user["username"], password) is None:
+            reset_limiter.fail(address)
             flash("Administrator password is incorrect. Nothing was erased.", "error")
             return redirect(url_for("settings_page"))
+        reset_limiter.clear(address)
         manager = app.extensions["netguard_scan"]
         try:
             with manager.maintenance():
@@ -647,7 +652,7 @@ def register_routes(app):
                     )
         except (ValueError, OSError, sqlite3.Error, RuntimeError) as exc:
             app.logger.warning("Network reset was not completed: %s", exc)
-            flash(f"Could not complete the reset: {exc}", "error")
+            flash("Could not complete the reset. Check the local application log.", "error")
         else:
             if scope == "network":
                 flash(
