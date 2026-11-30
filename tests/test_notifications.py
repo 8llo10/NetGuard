@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from netguard.inventory import connect, ingest_scan, recent_alerts
-from netguard.notifications import dispatch_one, notification_content
+from netguard.notifications import dispatch_one, notification_content, DeliveryRateLimited, send_telegram
 
 
 class NotificationTests(unittest.TestCase):
@@ -100,3 +100,36 @@ class NotificationTests(unittest.TestCase):
         title, body = notification_content({"event_type": "TEST"})
         self.assertIn("test", title)
         self.assertIn("No security event", body)
+
+    def test_mobile_queue_is_independent_and_rate_limit_is_deferred(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with closing(connect(str(Path(directory) / "inventory.sqlite3"))) as con:
+                ingest_scan(con, "192.168.1.0/24", [{"mac":"02:00:00:00:00:72","ip":"192.168.1.72"}], telegram_enabled=True)
+                def limited(event):
+                    raise DeliveryRateLimited(60)
+                self.assertTrue(dispatch_one(con, limited, channel="telegram"))
+                self.assertEqual(recent_alerts(con)[0]["telegram_status"], "RETRY")
+                delivered = []
+                self.assertFalse(dispatch_one(con, delivered.append, channel="telegram"))
+                with con:
+                    con.execute("UPDATE alerts SET telegram_next_utc='2000-01-01T00:00:00+00:00'")
+                self.assertTrue(dispatch_one(con, delivered.append, channel="telegram"))
+                self.assertEqual(recent_alerts(con)[0]["telegram_status"], "SENT")
+                self.assertEqual(recent_alerts(con)[0]["desktop_status"], "DISABLED")
+                self.assertFalse(dispatch_one(con, delivered.append, channel="telegram"))
+
+    def test_telegram_request_is_private_and_does_not_enable_paid_sending(self):
+        import json
+        from unittest.mock import MagicMock
+        event = {"event_type":"NEW_UNKNOWN_DEVICE","created_at_utc":"2026-11-30T06:00:00+00:00",
+                 "mac":"02:00:00:00:00:73","observed_ip":"192.168.1.73"}
+        with patch("netguard.notifications.telegram_config", return_value=("123:dummy-test-token","12345")), patch("netguard.notifications.build_opener") as opener:
+            response = MagicMock()
+            response.__enter__.return_value.read.return_value = b'{"ok":true}'
+            opener.return_value.open.return_value = response
+            send_telegram(event)
+            request = opener.return_value.open.call_args.args[0]
+            payload = json.loads(request.data)
+            self.assertFalse(payload["allow_paid_broadcast"])
+            self.assertNotIn(event["mac"],payload["text"])
+            self.assertNotIn(event["observed_ip"],payload["text"])
