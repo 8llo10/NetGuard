@@ -15,10 +15,9 @@ from typing import Any
 from .inventory import normalize_mac
 
 
-def load_router_snapshot(path: str, network: str) -> list[dict[str, Any]]:
-    root = Path("results").resolve()
+def load_router_snapshot(path: str, network: str, *, allowed_root=None) -> list[dict[str, Any]]:
     source = Path(path).resolve(strict=True)
-    if not source.is_relative_to(root) or not source.is_file() or source.suffix.lower() != ".json":
+    if (allowed_root is not None and not source.is_relative_to(Path(allowed_root).resolve())) or not source.is_file() or source.suffix.lower() != ".json":
         raise ValueError("Select a JSON report inside the private results directory.")
     with source.open("rb") as handle:
         raw = handle.read(2_000_001)
