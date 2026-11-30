@@ -4,7 +4,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from netguard.inventory import connect, ingest_scan
-from netguard.lab_acceptance import acceptance_csv, acceptance_report, record_check
+from netguard.lab_acceptance import LAB_CHECKS, acceptance_csv, acceptance_report, record_check
 
 
 class LabAcceptanceTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class LabAcceptanceTests(unittest.TestCase):
 
     def test_no_tests_or_scans_are_claimed_as_complete_initially(self):
         report = acceptance_report(self.con)
-        self.assertEqual(len(report["checks"]), 8)
+        self.assertEqual(len(report["checks"]), len(LAB_CHECKS))
         self.assertEqual(report["operator_passed"], 0)
         self.assertEqual(report["counts"]["scans"], 0)
         self.assertFalse(report["all_operator_passed"])
@@ -84,7 +84,7 @@ class LabAcceptanceTests(unittest.TestCase):
         output = acceptance_csv(report)
         self.assertIn("LAB-01", output)
         self.assertIn("FAIL", output)
-        self.assertEqual(len(output.splitlines()), 9)
+        self.assertEqual(len(output.splitlines()), len(LAB_CHECKS) + 1)
         self.assertNotIn("02:00:00:00:00:44", output)
         self.assertNotIn("private phone", output)
 
