@@ -2124,3 +2124,8 @@ html[dir="rtl"] .ng-device-dialog__close { margin-inline-start:auto; }
 }
 /* When the action already has a page, no second hero button is needed. */
 .ng-live-scene__buttons { justify-content:flex-end; }
+
+/* Evidence chart works under strict CSP without inline styles. */
+.ng-scan-bars__column > svg { width:100%;height:100%;display:block; }
+.ng-scan-bars__column rect { fill:#577a4d; }
+.ng-live-scene__state[data-state="degraded"], .ng-live-scene__state[data-state="stale"] { color:var(--ng-warning); }
