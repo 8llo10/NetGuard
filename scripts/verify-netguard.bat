@@ -9,6 +9,8 @@ if not exist "results\acceptance-workspace" mkdir "results\acceptance-workspace"
 set "NETGUARD_DATA_DIR=%CD%\results\acceptance-workspace"
 set "NETGUARD_DESKTOP_ALERTS=0"
 set "NETGUARD_SMTP_HOST="
+set "NETGUARD_TELEGRAM_TOKEN="
+set "NETGUARD_TELEGRAM_CHAT_ID="
 set "REPORT=%NETGUARD_DATA_DIR%\automated-verification.txt"
 echo NetGuard automated verification > "%REPORT%"
 git rev-parse HEAD >> "%REPORT%" 2>&1

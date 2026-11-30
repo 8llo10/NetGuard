@@ -55,7 +55,7 @@ jobs:
             $unsafe = @($names | Where-Object {
               $normalized = $_.Replace([char]92, [char]47).ToLowerInvariant()
               $parts = $normalized.Split([char]47)
-              ($parts -contains 'results') -or ($parts -contains '.venv') -or ($parts -contains '.git') -or ($parts -contains '__pycache__') -or
+              ($parts -contains 'backups') -or ($parts -contains 'future_work') -or ($normalized.EndsWith('start-with-mobile-notifications.ps1')) -or ($parts -contains 'results') -or ($parts -contains '.venv') -or ($parts -contains '.git') -or ($parts -contains '__pycache__') -or
                 $normalized.EndsWith('.sqlite3') -or $normalized.EndsWith('.db') -or
                 $normalized.EndsWith('.pyc') -or $normalized.EndsWith('.pem') -or $normalized.EndsWith('.key')
             })

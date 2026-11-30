@@ -27,3 +27,7 @@ Thumbs.db
 
 # Manual owner labels contain identifying information
 device_labels.json
+
+# Local runtime locks and backup snapshots
+.netguard-runtime.lock
+backups/

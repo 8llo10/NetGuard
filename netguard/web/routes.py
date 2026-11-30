@@ -104,7 +104,7 @@ def _overview(app, *, include_history=True) -> dict:
         event_revision_rows = []
         for table in ("alerts", "network_events"):
             event_revision_rows.extend(tuple(row) for row in con.execute(
-                f"SELECT id,desktop_status,email_status,telegram_status FROM {table} ORDER BY id DESC LIMIT 150"
+                f"SELECT id,desktop_status FROM {table} ORDER BY id DESC LIMIT 150"
             ))
         event_revision = hashlib.sha256(repr(event_revision_rows).encode()).hexdigest()[:16]
         wifi_events_available = con.execute(
@@ -434,11 +434,6 @@ def register_routes(app):
                 flash("Notification submitted to Windows. Confirm that it appeared.", "success")
         return redirect(url_for("alerts_page", fragment=1) if request.form.get("popup") == "1" else url_for("alerts_page"))
 
-    @app.post("/alerts/test-mobile")
-    @login_required
-    def test_mobile_notification():
-        abort(404)  # External delivery is reserved for future work.
-
     @app.get("/history")
     @login_required
     def history_page():
@@ -633,18 +628,18 @@ def register_routes(app):
             with closing(connect(str(path))) as con:
                 yield from con.execute("""
                     SELECT 'device',a.id,a.created_at_utc,a.event_type,s.network,a.mac,o.ip,
-                           a.details,a.desktop_status,a.email_status,a.telegram_status
+                           a.details,a.desktop_status
                     FROM alerts a JOIN scans s ON s.id=a.scan_id
                     LEFT JOIN observations o ON o.scan_id=a.scan_id AND o.mac=a.mac
                     UNION ALL
                     SELECT 'network',id,created_at_utc,event_type,network,mac,observed_ip,
-                           details,desktop_status,email_status,telegram_status
+                           details,desktop_status
                     FROM network_events ORDER BY 3 DESC,2 DESC
                 """)
         audit_action(g.user["username"], "EVENT_REPORT_EXPORTED", network_id=router["id"] if router else None)
         return csv_download(app,"netguard-security-events.csv",
             ["event_scope","event_id","created_at_utc","event_type","network_cidr","mac","observed_ip",
-             "details","desktop_delivery","email_delivery","mobile_delivery"],rows())
+             "details","desktop_delivery"],rows())
 
     @app.post("/settings/router")
     @login_required

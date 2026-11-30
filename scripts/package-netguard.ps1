@@ -12,7 +12,7 @@ $OutputZip = [System.IO.Path]::GetFullPath($OutputZip)
 $staging = Join-Path ([System.IO.Path]::GetTempPath()) ("netguard-delivery-" + [guid]::NewGuid().ToString("N"))
 $allowed = @('.py', '.html', '.css', '.js', '.svg', '.bat', '.ps1')
 $folders = @('scanner', 'netguard', 'scripts', 'tests')
-$forbidden = @('results', '.venv', '.git', '__pycache__', '.pytest_cache', '.mypy_cache', 'node_modules')
+$forbidden = @('results', 'backups', 'future_work', '.venv', '.git', '__pycache__', '.pytest_cache', '.mypy_cache', 'node_modules')
 
 function Assert-SafeSource([string] $filePath) {
     $parts = $filePath.Substring($sourceRoot.Length).TrimStart([char[]]@('\', '/')) -split '[\\/]'
@@ -31,6 +31,8 @@ try {
         }
         Get-ChildItem -LiteralPath $absoluteFolder -Recurse -File | ForEach-Object {
             $file = $_
+            if ($file.Name -eq 'start-with-mobile-notifications.ps1') { return }
+            if (($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { return }
             if (-not ($allowed -contains $file.Extension.ToLowerInvariant())) { return }
             if (-not (Assert-SafeSource $file.FullName)) { return }
             $relative = $file.FullName.Substring($sourceRoot.Length).TrimStart([char[]]@('\', '/'))

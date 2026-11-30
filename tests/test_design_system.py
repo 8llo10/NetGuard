@@ -151,7 +151,10 @@ class UnifiedDesignSystemTests(unittest.TestCase):
                      "notice-error", "notice-success", "notice-warning",
                      "empty-alerts"):
             self.assertIn(icon, icons)
-        alerts = (TEMPLATES / "alerts.html").read_text(encoding="utf-8")
+        alerts = (TEMPLATES / "partials" / "alerts_popup.html").read_text(encoding="utf-8")
+        wrapper = (TEMPLATES / "alerts.html").read_text(encoding="utf-8")
+        self.assertIn("include 'partials/alerts_popup.html'", wrapper)
+        self.assertNotIn("ng-event-row", wrapper)
         recent = (TEMPLATES / "partials" / "recent_events.html").read_text(
             encoding="utf-8"
         )

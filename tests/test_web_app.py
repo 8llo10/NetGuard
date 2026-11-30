@@ -68,7 +68,9 @@ class WebIntegrationTests(unittest.TestCase):
         events = self.client.get("/export/security-events.csv")
         rows = list(csv.DictReader(io.StringIO(events.get_data(as_text=True))))
         self.assertEqual(rows[0]["event_type"], "NEW_UNKNOWN_DEVICE")
-        self.assertIn("mobile_delivery", rows[0])
+        self.assertIn("desktop_delivery", rows[0])
+        self.assertNotIn("mobile_delivery", rows[0])
+        self.assertNotIn("email_delivery", rows[0])
 
     def test_live_revision_tracks_delivery_and_label_changes(self):
         self.login()
