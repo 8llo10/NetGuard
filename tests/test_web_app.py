@@ -135,7 +135,8 @@ class WebIntegrationTests(unittest.TestCase):
     def test_static_assets_are_available(self):
         self.login()
         for path in ("/static/css/app.css", "/static/css/clean.css", "/static/js/app.js", "/static/img/icons.svg"):
-            self.assertEqual(self.client.get(path).status_code, 200)
+            with self.client.get(path) as response:
+                self.assertEqual(response.status_code, 200)
 
     def test_user_can_save_router_profile_and_read_status(self):
         self.login()
@@ -338,7 +339,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="ng-scan-bars"', dashboard.data)
         self.assertIn(b"data-unknown-alert-count=\"0\"", dashboard.data)
         self.assertIn(b"data-profile-id", dashboard.data)
-        self.assertIn(b"Browser notifications (optional)", self.client.get("/alerts").data)
+        self.assertIn(b"Administrator notifications", self.client.get("/alerts").data)
 
         mac = "02:00:00:00:00:65"
         with closing(connect(str(device_database(self.app)))) as con:
@@ -490,12 +491,14 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertIn(b"Configure a router", result.data)
 
-    def test_scanner_writes_real_observations_and_alerts(self):
+    @patch("netguard.network.psutil.net_if_addrs", return_value={})
+    @patch("netguard.web.services.read_windows_evidence", return_value=[])
+    def test_scanner_writes_real_observations_and_alerts(self, _windows, _adapters):
         self.login()
         self.make_profile()
-        first = [{"ip": "192.168.68.120", "mac": "10:68:38:54:d5:bc", "arp_passes_seen": 3}]
+        first = [{"ip": "192.168.68.120", "mac": "02:00:00:00:00:bc", "arp_passes_seen": 3}]
         enriched = [{
-            "ip": "192.168.68.120", "mac": "10:68:38:54:d5:bc",
+            "ip": "192.168.68.120", "mac": "02:00:00:00:00:bc",
             "device_name": "Test Laptop", "name_source": "network_lookup",
             "manufacturer": "Example OUI", "device_type": "Computer",
             "owner": None, "arp_passes_seen": 3,
@@ -607,7 +610,7 @@ class WebIntegrationTests(unittest.TestCase):
             "ssh_user": "root", "ssh_port": "22",
         }, follow_redirects=True)
         self.assertEqual(edit.status_code, 200)
-        self.assertIn(b"OpenWrt hostapd over SSH", edit.data)
+        self.assertIn(b"Router integration (OpenWrt)", edit.data)
         wifi = self.client.get("/wifi")
         self.assertEqual(wifi.status_code, 200)
         self.assertIn(b"Waiting for the first successful OpenWrt", wifi.data)
@@ -788,7 +791,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(lab.status_code, 200)
         self.assertIn(b"Physical acceptance checklist", lab.data)
         self.assertIn(b'id="ng-lab-check-picker"', lab.data)
-        self.assertIn(b"0 / 8", lab.data)
+        self.assertIn(b"0 / 15", lab.data)
         self.assertNotIn(b'id="preflight-refresh"', lab.data)
         self.assertNotIn(b"Network readiness details", lab.data)
         self.assertNotIn(b"Test a real device in 3 steps", lab.data)
@@ -994,7 +997,7 @@ class WebIntegrationTests(unittest.TestCase):
         from netguard.profiles import active_profile, open_profiles
         with closing(connect(str(device_database(self.app)))) as con:
             ingest_scan(con, "192.168.68.0/24", [{
-                "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+                "ip": "192.168.68.119", "mac": "02:00:00:00:00:bc",
             }])
         self.make_profile(name="Second Network", network="10.20.30.0/24", gateway="10.20.30.1")
         switch = self.client.post("/settings/router", data={
@@ -1012,13 +1015,14 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
 
-    def test_network_name_can_be_edited_without_losing_observations(self):
+    @patch("netguard.network.psutil.net_if_addrs", return_value={})
+    def test_network_name_can_be_edited_without_losing_observations(self, _adapters):
         self.login()
         self.make_profile()
         from netguard.inventory import ingest_scan
         with closing(connect(str(device_database(self.app)))) as con:
             ingest_scan(con, "192.168.68.0/24", [{
-                "ip": "192.168.68.119", "mac": "10:68:38:54:d5:bc",
+                "ip": "192.168.68.119", "mac": "02:00:00:00:00:bc",
             }])
         update = self.client.post("/settings/router", data={
             "_csrf": self.csrf(), "action": "edit", "name": "Test Network",
@@ -1047,7 +1051,7 @@ class WebIntegrationTests(unittest.TestCase):
         checks = {item["key"]: item for item in response.json["checks"]}
         self.assertEqual(checks["capture"]["status"], "not_tested")
         self.assertIn(b"Network readiness", settings.data)
-        self.assertIn(b"Read-only validation", settings.data)
+        self.assertIn(b"Local settings and recent discovery evidence", settings.data)
 
     def test_scan_export_is_real_authenticated_and_omits_device_identifiers(self):
         self.assertEqual(self.client.get("/export/scan-history.csv").status_code, 302)
@@ -1089,7 +1093,7 @@ class WebIntegrationTests(unittest.TestCase):
         page = self.client.get("/lab")
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"PHYSICAL ACCEPTANCE", page.data)
-        self.assertIn(b'<span class="ng-lab-progress">0 / 8</span>', page.data)
+        self.assertIn(b'<span class="ng-lab-progress">0 / 15</span>', page.data)
         self.assertIn(b"No simulated evidence", page.data)
         self.assertIn(b"LAB-03", page.data)
 
@@ -1112,7 +1116,7 @@ class WebIntegrationTests(unittest.TestCase):
             "scan_id": str(real_scan_id),
         }, follow_redirects=True)
         self.assertIn(b"Operator result recorded", saved.data)
-        self.assertIn(b'<span class="ng-lab-progress">1 / 8</span>', saved.data)
+        self.assertIn(b'<span class="ng-lab-progress">1 / 15</span>', saved.data)
         exported = self.client.get("/lab/export.csv")
         self.assertEqual(exported.status_code, 200)
         self.assertIn(b"LAB-03", exported.data)
@@ -1127,17 +1131,17 @@ class WebIntegrationTests(unittest.TestCase):
             "_csrf": self.csrf(), "check_id": "LAB-01",
             "status": "PASS", "note": "Matched the gateway in Windows.",
         })
-        self.assertIn(b'<span class="ng-lab-progress">1 / 8</span>', self.client.get("/lab").data)
+        self.assertIn(b'<span class="ng-lab-progress">1 / 15</span>', self.client.get("/lab").data)
         self.make_profile("Other Network", "10.20.30.0/24", "10.20.30.1")
         self.client.post("/settings/router", data={
             "_csrf": self.csrf(), "action": "select", "name": "Other Network",
         })
-        self.assertIn(b'<span class="ng-lab-progress">0 / 8</span>', self.client.get("/lab").data)
+        self.assertIn(b'<span class="ng-lab-progress">0 / 15</span>', self.client.get("/lab").data)
         self.assertNotIn(b"Matched the gateway in Windows.", self.client.get("/lab/export.csv").data)
         self.client.post("/settings/router", data={
             "_csrf": self.csrf(), "action": "select", "name": "Test Network",
         })
-        self.assertIn(b'<span class="ng-lab-progress">1 / 8</span>', self.client.get("/lab").data)
+        self.assertIn(b'<span class="ng-lab-progress">1 / 15</span>', self.client.get("/lab").data)
 
     def test_dashboard_has_scan_error_container(self):
         self.login()
