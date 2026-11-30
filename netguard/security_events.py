@@ -96,6 +96,10 @@ def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=
                    mac=mac,ip=ip,evidence=r["evidence"],**options)
     if gateway:
         ip,mac = gateway
+        if state(con,"gateway-ip") != ip:
+            set_state(con,"gateway-ip",ip)
+            set_state(con,"gateway-mac","")
+            set_state(con,"gateway-candidate","")
         previous = state(con,"gateway-mac")
         candidate = state(con,"gateway-candidate")
         if not previous:
