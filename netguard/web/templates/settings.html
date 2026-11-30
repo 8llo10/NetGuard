@@ -204,7 +204,7 @@
     {% if profiles %}
     <details class="ng-reset-option">
       <summary>Clear the selected network's records {{ icon('chevron-down') }}</summary>
-      <p>Deletes this network's discovered devices, trusted decisions, alerts, scan history and verification records. <strong>Network settings remain.</strong> The continuous monitor can immediately rediscover devices on the next scan.</p>
+      <p>Deletes this network's discovered devices, trusted decisions, alerts, scan history and verification records. <strong>Network settings remain.</strong> Administrative audit records are retained. The continuous monitor can immediately rediscover devices on the next scan.</p>
       <form method="post" action="{{ url_for('reset_network_data') }}" class="ng-reset-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="scope" value="network">
@@ -218,7 +218,7 @@
     {% endif %}
     <details class="ng-reset-option ng-reset-option--all">
       <summary>Delete all networks and stored evidence {{ icon('chevron-down') }}</summary>
-      <p>Removes <strong>all saved network profiles</strong> and clears devices, trusted records, alerts, history and lab results from all local network databases. Monitoring cannot scan again until a new network is configured. <strong>Your administrator login and password are kept.</strong> Any separately imported JSON source files are not erased.</p>
+      <p>Removes <strong>all saved network profiles</strong> and clears devices, trusted records, alerts, history and lab results from all local network databases. Monitoring cannot scan again until a new network is configured. <strong>Your administrator login and password are kept.</strong> Administrative audit records and separately imported JSON source files are not erased.</p>
       <form method="post" action="{{ url_for('reset_network_data') }}" class="ng-reset-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="scope" value="all">
