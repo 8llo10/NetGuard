@@ -5,7 +5,12 @@ import shutil
 
 def storage_health(con, path):
     path = Path(path)
-    size = sum(p.stat().st_size for p in (path, Path(str(path)+"-wal"), Path(str(path)+"-shm")) if p.exists())
+    size = 0
+    for part in (path, Path(str(path)+"-wal"), Path(str(path)+"-shm")):
+        try:
+            size += part.stat().st_size
+        except FileNotFoundError:
+            pass  # WAL sidecars may disappear after a concurrent checkpoint.
     pages = con.execute("PRAGMA page_count").fetchone()[0]
     free_pages = con.execute("PRAGMA freelist_count").fetchone()[0]
     page_size = con.execute("PRAGMA page_size").fetchone()[0]
