@@ -123,6 +123,7 @@ def _overview(app, *, include_history=True) -> dict:
         "latest_wifi_event_id": latest_wifi_event_id,
         "history": history,
         "unknown_count": sum(d["trust_status"] == "UNKNOWN" for d in devices),
+        "recent_unknown_count": sum(d["trust_status"] == "UNKNOWN" and d["recently_seen"] for d in devices),
         "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
         "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
@@ -250,7 +251,7 @@ def register_routes(app):
     @login_required
     def devices_page():
         state = _overview(app)
-        scope = request.args.get("scope", "all")
+        scope = request.args.get("scope", "recent")
         if scope not in {"recent", "all", "connected", "disconnected"}:
             abort(400, "Unsupported device scope.")
         recent_devices = [d for d in state["devices"] if d["recently_seen"]]
@@ -866,6 +867,7 @@ def register_routes(app):
             "observed_count": state["recent_seen_count"],
             "inventory_count": len(state["devices"]),
             "unknown_count": state["unknown_count"],
+            "recent_unknown_count": state["recent_unknown_count"],
             "trusted_count": state["trusted_count"],
             "router_confirmed_count": state["router_confirmed_count"],
             "disconnected_count": state["disconnected_count"],

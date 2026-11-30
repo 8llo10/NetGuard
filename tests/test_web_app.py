@@ -871,10 +871,14 @@ class WebIntegrationTests(unittest.TestCase):
                     "UPDATE devices SET last_seen_utc=? WHERE mac=?",
                     ("2020-01-01T00:00:00+00:00", "02:00:00:00:00:33"),
                 )
-        self.assertIn(b"OldPhone", self.client.get("/devices").data)
+        self.assertNotIn(b"OldPhone", self.client.get("/devices").data)
         self.assertNotIn(b"OldPhone", self.client.get("/devices?scope=recent").data)
         self.assertIn(b"OldPhone", self.client.get("/devices?scope=all").data)
         self.assertEqual(self.client.get("/api/status").json["observed_count"], 1)
+        status = self.client.get("/api/status").json
+        self.assertEqual(status["unknown_count"], 2)
+        self.assertEqual(status["recent_unknown_count"], 1)
+        self.assertIn(b"OldPhone", self.client.get("/unknown").data)
 
     def test_status_provides_scan_timestamp(self):
         self.login()

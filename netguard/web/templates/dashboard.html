@@ -52,7 +52,7 @@
   </div>
   <div class="ng-live-scene__side">
     <div class="ng-live-side__header"><span>DEVICE SECURITY</span><span>{{ icon('shield') }}</span></div>
-    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Unknown · Needs review</span><strong data-stat="unknown_count">{{ unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
+    <a href="{{ url_for('unknown_page') }}" class="ng-live-side__unknown"><span>Recently detected · Unapproved</span><strong data-stat="recent_unknown_count">{{ recent_unknown_count }}</strong><span>Review devices {{ icon('arrow-right') }}</span></a>
     <a href="{{ url_for('trusted_page') }}" class="ng-live-side__trusted">{{ icon('device-approved') }} <span>Trusted devices</span><strong data-stat="trusted_count">{{ trusted_count }}</strong>{{ icon('arrow-right') }}</a>
     <div class="ng-live-side__note">{{ icon('info') }} Client counts exclude network infrastructure. Detection does not confirm an active connection.</div>
   </div>

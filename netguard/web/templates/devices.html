@@ -11,9 +11,9 @@
 </div>
 
 <div class="ng-device-summary" aria-label="Inventory counts">
-  <span><strong data-stat="inventory_count">{{ devices|length }}</strong> Saved identities</span>
+  <span><strong data-stat="inventory_count">{{ devices|length }}</strong> Recorded identities</span>
   <span><strong data-stat="trusted_count">{{ trusted_count }}</strong> Trusted</span>
-  <span><strong data-stat="unknown_count">{{ unknown_count }}</strong> Need review</span>
+  <span><strong data-stat="recent_unknown_count">{{ recent_unknown_count }}</strong> Recently detected · Unapproved</span>
   <span class="ng-device-summary__note">One record per MAC · approvals persist after rescans</span>
 </div>
 
@@ -21,7 +21,7 @@
   <header class="ng-device-controls ng-device-controls--enhanced">
     <nav class="ng-tabbar" aria-label="Device filters">
       <a href="{{ url_for('devices_page', scope='recent') }}" class="{{ 'is-active' if view == 'recent' }}" {% if view == 'recent' %}aria-current="page"{% endif %}>Recently detected <span class="ng-tab-count" data-stat="observed_count">{{ recent_seen_count }}</span></a>
-      <a href="{{ url_for('devices_page', scope='all') }}" class="{{ 'is-active' if view == 'all' }}" {% if view == 'all' %}aria-current="page"{% endif %}>All saved</a>
+      <a href="{{ url_for('devices_page', scope='all') }}" class="{{ 'is-active' if view == 'all' }}" {% if view == 'all' %}aria-current="page"{% endif %}>All saved · History</a>
       {% if router %}
       <a href="{{ url_for('devices_page', scope='connected') }}" class="{{ 'is-active' if view == 'connected' }}" {% if view == 'connected' %}aria-current="page"{% endif %}>Confirmed connected <span class="ng-tab-count" data-stat="router_confirmed_count">{{ router_confirmed_count }}</span></a>
       <a href="{{ url_for('devices_page', scope='disconnected') }}" class="{{ 'is-active' if view == 'disconnected' }}" {% if view == 'disconnected' %}aria-current="page"{% endif %}>Reported disconnected <span class="ng-tab-count" data-stat="disconnected_count">{{ disconnected_count }}</span></a>
@@ -48,7 +48,7 @@
   </header>
   <details class="ng-context-help">
     <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
-    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client. Network infrastructure is excluded from client counts.</p>
+    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client as evidence, not as an approval. Unknown includes historical unapproved devices. Network infrastructure is excluded from client counts.</p>
   </details>
   <div id="device-refresh-paused" class="ng-live-paused" role="status" hidden>
     {{ icon('info') }} Live rows are paused while Details or Review is open. Close the panel to load the newest scan and trust updates; unsaved form input will not be discarded.

@@ -745,7 +745,7 @@
       }
       lastReportedError = scan.last_error || "";
 
-      const keys = ["inventory_count", "observed_count", "unknown_count", "trusted_count", "router_confirmed_count", "disconnected_count"];
+      const keys = ["inventory_count", "observed_count", "unknown_count", "recent_unknown_count", "trusted_count", "router_confirmed_count", "disconnected_count"];
       keys.forEach((key) => {
         document.querySelectorAll('[data-stat="' + key + '"]').forEach((node) => {
           node.textContent = String(data[key] ?? 0);
