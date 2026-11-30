@@ -19,7 +19,7 @@ MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
 # ARP replies are intermittent. A missed sweep must not remove a recently
 # observed device from the operational list. This is NOT online verification.
 RECENT_EVIDENCE_SECONDS = 90
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _SCHEMA_LOCK = threading.RLock()
 
 
@@ -188,6 +188,12 @@ def _initialize_inventory(con):
     _migrate_nullable_ips(con)
     initialize_events(con)
     ensure_hotspot(con)
+    for table in ("alerts", "network_events"):
+        fields = {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
+        for name, definition in (("telegram_status","TEXT NOT NULL DEFAULT 'DISABLED'"), ("telegram_attempts","INTEGER NOT NULL DEFAULT 0"), ("telegram_next_utc","TEXT"), ("telegram_sent_utc","TEXT")):
+            if name not in fields:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+        con.execute(f"CREATE INDEX IF NOT EXISTS idx_{table}_telegram_queue ON {table}(id) WHERE telegram_status IN ('PENDING','RETRY')")
     # Indexes on the rebuilt tables must be created after nullable-IP migration.
     con.executescript("""
         CREATE INDEX IF NOT EXISTS idx_devices_seen_time ON devices(last_seen_utc);
@@ -286,7 +292,7 @@ def ingest_scan(
     router: list[dict[str, Any]] | None = None,
     passes: int = 3,
     *, windows: list[dict[str, Any]] | None = None,
-    email_enabled: bool = False, desktop_enabled: bool = False, reminder_seconds: int = 1800,
+    email_enabled: bool = False, desktop_enabled: bool = False, telegram_enabled: bool = False, reminder_seconds: int = 1800,
     gateway_observation=None, hotspot_complete=False,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Persist observations and rate-limited unknown-device events atomically."""
@@ -320,7 +326,7 @@ def ingest_scan(
             reconcile_hotspot(con, windows or [], stamp)
         inspect_scan(con, network, stamp, scan_id, records, desktop=desktop_enabled,
                      email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation,
-                     arp_pairs=arp)
+                     arp_pairs=arp, telegram=telegram_enabled)
         for item in records:
             mac = item["mac"]
             observed_at = item.get("captured_at_utc") if item["evidence"] == "ROUTER_SNAPSHOT" else None
@@ -347,14 +353,15 @@ def ingest_scan(
                     ),
                 )
                 con.execute(
-                    """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status)
-                    VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?,?,?)""",
+                    """INSERT INTO alerts (scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status,telegram_status)
+                    VALUES (?,?,'NEW_UNKNOWN_DEVICE',?,?,?,?,?)""",
                     (scan_id,mac,stamp,
                      "New MAC reported without an IP; admin review required"
                      if item["ip"] is None else
                      "Previously unseen MAC; requires admin review",
                      "PENDING" if email_enabled else "DISABLED",
-                     "PENDING" if desktop_enabled else "DISABLED"),
+                     "PENDING" if desktop_enabled else "DISABLED",
+                     "PENDING" if telegram_enabled else "DISABLED"),
                 )
             elif observed_at >= saved["last_seen_utc"]:
                 con.execute(
@@ -386,11 +393,12 @@ def ingest_scan(
                     age = (datetime.fromisoformat(stamp) - datetime.fromisoformat(previous[0])).total_seconds()
                     if age >= reminder_seconds:
                         con.execute(
-                            """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status)
-                               VALUES (?, ?, 'UNKNOWN_DEVICE_REMINDER', ?, ?, ?, ?)""",
+                            """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status,telegram_status)
+                               VALUES (?, ?, 'UNKNOWN_DEVICE_REMINDER', ?, ?, ?, ?, ?)""",
                             (scan_id, mac, stamp, "Unapproved device detected again; review required",
                              "PENDING" if email_enabled else "DISABLED",
-                     "PENDING" if desktop_enabled else "DISABLED"),
+                     "PENDING" if desktop_enabled else "DISABLED",
+                     "PENDING" if telegram_enabled else "DISABLED"),
                         )
             con.execute(
                 """INSERT INTO observations (scan_id,mac,ip,evidence,observed_at_utc)
