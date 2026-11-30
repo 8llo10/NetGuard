@@ -41,6 +41,32 @@ from netguard.wifi_presence import connected_stations, station_events
 from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
 
 
+def csv_cell(value):
+    # Spreadsheet formula injection: user-controlled names and notes are text.
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def csv_download(app, filename, headers, rows):
+    def generate():
+        buffer = io.StringIO(newline="")
+        writer = csv.writer(buffer)
+        for row in (headers,):
+            writer.writerow(row)
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+        for row in rows:
+            writer.writerow(csv_cell(value) for value in row)
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+    response = app.response_class(generate(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
 def _table_rows(con, sql: str, params=()) -> list[dict]:
     return [dict(row) for row in con.execute(sql, params)]
 
@@ -578,29 +604,53 @@ def register_routes(app):
         Authenticated, no external upload and no sample or fabricated results.
         """
         router = active_router(app)
-        with closing(connect(str(device_database(app, router)))) as con:
-            rows = con.execute("""
-                SELECT s.id, s.scanned_at_utc, s.network, s.arp_sweeps,
-                       s.arp_count, s.router_snapshot_count, s.observed_count,
-                       (SELECT COUNT(*) FROM alerts a
-                        WHERE a.scan_id=s.id AND a.event_type='NEW_UNKNOWN_DEVICE')
-                       AS new_unknown_alerts, s.windows_count
-                FROM scans s ORDER BY s.id DESC
-            """).fetchall()
-        stream = io.StringIO(newline="")
-        writer = csv.writer(stream)
-        writer.writerow([
-            "scan_id", "scanned_at_utc", "network_cidr", "arp_sweeps",
-            "arp_responses", "router_records_including_mac_only", "observed_identifiers",
-            "new_unknown_alerts", "windows_observations",
-        ])
-        for item in rows:
-            writer.writerow(tuple(item))
-        response = app.response_class(stream.getvalue(), mimetype="text/csv")
-        response.headers["Content-Disposition"] = (
-            "attachment; filename=netguard-real-scan-history.csv"
-        )
-        return response
+        path = device_database(app, router)
+        def rows():
+            with closing(connect(str(path))) as con:
+                yield from con.execute("""
+                    SELECT s.id, s.scanned_at_utc, s.network, s.arp_sweeps,
+                           s.arp_count, s.router_snapshot_count, s.observed_count,
+                           (SELECT COUNT(*) FROM alerts a WHERE a.scan_id=s.id
+                            AND a.event_type='NEW_UNKNOWN_DEVICE'), s.windows_count
+                    FROM scans s ORDER BY s.id DESC
+                """)
+        return csv_download(app, "netguard-real-scan-history.csv",
+            ["scan_id","scanned_at_utc","network_cidr","arp_sweeps","arp_responses",
+             "router_records_including_mac_only","observed_identifiers","new_unknown_alerts",
+             "windows_observations"], rows())
+
+    @app.get("/export/devices.csv")
+    @login_required
+    def export_devices():
+        state = _overview(app, include_history=False)
+        columns = ("mac","name","last_ip","latest_observed_ip","ip_is_recent","trust_status",
+                   "presence_status","first_seen_utc","last_seen_utc","last_evidence","manufacturer","owner")
+        audit_action(g.user["username"], "DEVICE_REPORT_EXPORTED",
+                     network_id=state["router"]["id"] if state["router"] else None)
+        return csv_download(app, "netguard-device-inventory.csv", columns,
+                            (tuple(d.get(k) for k in columns) for d in state["devices"]))
+
+    @app.get("/export/security-events.csv")
+    @login_required
+    def export_security_events():
+        router = active_router(app)
+        path = device_database(app, router)
+        def rows():
+            with closing(connect(str(path))) as con:
+                yield from con.execute("""
+                    SELECT 'device',a.id,a.created_at_utc,a.event_type,s.network,a.mac,o.ip,
+                           a.details,a.desktop_status,a.email_status,a.telegram_status
+                    FROM alerts a JOIN scans s ON s.id=a.scan_id
+                    LEFT JOIN observations o ON o.scan_id=a.scan_id AND o.mac=a.mac
+                    UNION ALL
+                    SELECT 'network',id,created_at_utc,event_type,network,mac,observed_ip,
+                           details,desktop_status,email_status,telegram_status
+                    FROM network_events ORDER BY 3 DESC,2 DESC
+                """)
+        audit_action(g.user["username"], "EVENT_REPORT_EXPORTED", network_id=router["id"] if router else None)
+        return csv_download(app,"netguard-security-events.csv",
+            ["event_scope","event_id","created_at_utc","event_type","network_cidr","mac","observed_ip",
+             "details","desktop_delivery","email_delivery","mobile_delivery"],rows())
 
     @app.post("/settings/router")
     @login_required
