@@ -97,13 +97,13 @@
   <header class="ng-preflight-head">
     <div>
       <h2>Network readiness</h2>
-      <p>{{ preflight.network_name }} · Read-only validation</p>
+      <p>{{ preflight.network_name }} · Local settings and recent discovery evidence</p>
     </div>
     <button type="button" class="ng-outline-action" id="preflight-refresh">Check again</button>
   </header>
   <div class="ng-preflight-result" id="preflight-result"
        data-ready="{{ 'yes' if preflight.ready_to_try_scan else 'no' }}">{{ preflight.message }}</div>
-  <details class="ng-preflight-details" {% if not preflight.ready_to_try_scan %}open{% endif %}><summary>View connection checks {{ icon('chevron-down') }}</summary>
+  <details class="ng-preflight-details" {% if not preflight.ready_to_try_scan or scan_state.diagnostic %}open{% endif %}><summary>View connection checks {{ icon('chevron-down') }}</summary>
   <div class="ng-preflight-checks" id="preflight-checks">
     {% for check in preflight.checks %}
     <div class="ng-preflight-check ng-preflight-check--{{ check.status }}">
