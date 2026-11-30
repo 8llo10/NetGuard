@@ -203,6 +203,12 @@ def dispatch_one(con, send=None, *, channel="email", profile_name=None, network_
             f"""UPDATE {table} SET {channel}_status='UNCERTAIN'
                WHERE {channel}_status='SENDING' AND {channel}_next_utc <= ?""", (stamp,)
         )
+        if channel == "telegram":
+            # Respect a server-provided pause across both queues for this network.
+            deferred = con.execute("""SELECT 1 FROM alerts WHERE telegram_status='RETRY' AND telegram_next_utc>?
+                UNION ALL SELECT 1 FROM network_events WHERE telegram_status='RETRY' AND telegram_next_utc>? LIMIT 1""", (stamp,stamp)).fetchone()
+            if deferred:
+                return False
         query = (f"""SELECT a.*, NULL AS device_name FROM network_events a
                    WHERE a.{channel}_status IN ('PENDING','RETRY')
                    AND (a.{channel}_next_utc IS NULL OR a.{channel}_next_utc <= ?)
