@@ -170,7 +170,8 @@ class ScanManager:
         passes, timeout = plan.passes, plan.timeout
         self._set_scan_phase(int(router["id"]), "discovery")
         windows_clients = read_windows_evidence(adapter, subnet, router["gateway"])
-        if router["mode"] == "openwrt_ssh" or windows_clients:
+        hotspot_complete = getattr(windows_clients, 'hotspot_complete', False)
+        if router["mode"] == "openwrt_ssh" or windows_clients or hotspot_complete:
             # hostapd can list an associated phone even if Npcap/ARP fails.
             # Do not misreport this as an SSH or router failure.
             try:
@@ -199,7 +200,7 @@ class ScanManager:
                 passes=passes, windows=windows_clients,
                 email_enabled=bool(email_config()), desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
                 reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
-                gateway_observation=gateway_observation,
+                gateway_observation=gateway_observation, hotspot_complete=hotspot_complete,
             )
             with con:
                 monitor_health(con, str(subnet), success=True, desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=bool(email_config()))
