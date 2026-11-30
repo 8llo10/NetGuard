@@ -734,7 +734,7 @@
       }
       lastReportedError = scan.last_error || "";
 
-      const keys = ["inventory_count", "observed_count", "unknown_count", "trusted_count", "router_confirmed_count"];
+      const keys = ["inventory_count", "observed_count", "unknown_count", "trusted_count", "router_confirmed_count", "disconnected_count"];
       keys.forEach((key) => {
         document.querySelectorAll('[data-stat="' + key + '"]').forEach((node) => {
           node.textContent = String(data[key] ?? 0);
@@ -745,6 +745,7 @@
         const view = total.dataset.viewCount;
         const number = view === "recent" ? data.observed_count
           : view === "connected" ? data.router_confirmed_count
+          : view === "disconnected" ? data.disconnected_count
           : view === "unknown" ? data.unknown_count
           : view === "trusted" ? data.trusted_count : data.inventory_count;
         total.textContent = number + " devices";
@@ -763,6 +764,7 @@
         String(data.trusted_count ?? ""),
         String(data.unknown_count ?? ""),
         String(data.observed_count ?? ""),
+        String(data.presence_revision ?? ""),
       ].join("|");
       if (revision !== displayedRevision) {
         await refreshFragment(revision, current);
