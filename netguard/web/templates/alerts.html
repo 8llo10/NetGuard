@@ -23,8 +23,6 @@
     <div><button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable notifications</button> <button type="button" id="desktop-alerts-test" class="ng-outline-action" disabled>Test notification</button></div>
   </section>
   {% endif %}
-  <section class="ng-desktop-alert-settings"><div><strong>Administrator email</strong><p>{{ 'Email delivery configured' if email_enabled else 'Email delivery not configured' }}</p><small><span>Reminder interval</span>: {{ reminder_minutes|int }} <span>minutes</span> · <span>New observation required</span></small></div></section>
-  <section class="ng-desktop-alert-settings"><div><strong>Mobile notifications (Telegram)</strong><p>{{ 'Mobile delivery configured' if telegram_enabled else 'Mobile delivery not configured' }}</p><small>Optional private bot. No IP or MAC is sent externally.</small></div>{% if telegram_enabled %}<form action="{{ url_for('test_mobile_notification') }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="ng-outline-action">Test mobile notification</button></form>{% endif %}</section>
 </details>
 <section class="ng-surface ng-surface--events ng-alert-workspace">
   <header class="ng-alert-header">
@@ -50,7 +48,7 @@
         {% if alert.mac or alert.observed_ip %}<small class="mono">MAC: {{ alert.mac or "—" }} · IP: {{ alert.observed_ip or "—" }}</small>{% endif %}
         {% if alert.observed_evidence %}<small><span data-ui-copy>Detection source</span>: {{ alert.observed_evidence | replace("WINDOWS_HOTSPOT","Hotspot") | replace("WINDOWS_NEIGHBOR","Windows neighbor") | replace("ROUTER_SNAPSHOT","Router report") | replace("+"," / ") }}</small>{% endif %}
         <small>{{ alert.details }}</small>
-        {% if alert.network_event or alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small data-ui-copy><span>Windows notifications</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Submitted to Windows','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain'}.get(alert.desktop_status, 'Unknown') }}</span></small><small data-ui-copy><span>Email</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</span></small><small data-ui-copy><span>Mobile notifications (Telegram)</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by Telegram','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.telegram_status, 'Unknown') }}</span></small>{% endif %}
+        {% if alert.network_event or alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small data-ui-copy><span>Windows notifications</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Submitted to Windows','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain'}.get(alert.desktop_status, 'Unknown') }}</span></small>{% endif %}
       </div>
       <div class="ng-event-meta">
         <time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>

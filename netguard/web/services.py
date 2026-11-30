@@ -19,7 +19,7 @@ from netguard.network import (
 )
 from netguard.discovery_policy import DiscoveryPlan, ClientScope
 from netguard.windows_discovery import read_windows_evidence
-from netguard.notifications import email_config, dispatch_one, native_desktop_enabled, telegram_config
+from netguard.notifications import dispatch_one, native_desktop_enabled
 from netguard.openwrt import read_associated_clients, event_stream_command, parse_hostapd_event
 from netguard.wifi_presence import record_snapshot, record_hostapd_event
 
@@ -240,12 +240,12 @@ class ScanManager:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
                 passes=passes if sources["arp"]["status"] == "passed" else 0, windows=windows_clients,
-                email_enabled=bool(email_config()), telegram_enabled=bool(telegram_config()) and not self.app.config['TESTING'], desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
+                email_enabled=False, telegram_enabled=False, desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
                 reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
                 gateway_observation=gateway_observation, hotspot_complete=hotspot_complete,
             )
             with con:
-                monitor_health(con, str(subnet), success=True, desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=bool(email_config()), telegram=bool(telegram_config()) and not self.app.config['TESTING'])
+                monitor_health(con, str(subnet), success=True, desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=False, telegram=False)
             new_alerts = con.execute(
                 "SELECT COUNT(*) FROM alerts WHERE scan_id=?", (scan_id,)
             ).fetchone()[0]
@@ -341,7 +341,7 @@ class ScanManager:
                                 with closing(connect(str(device_database(self.app, router_for_attempt)))) as con, con:
                                     monitor_health(con, router_for_attempt['network'], success=False,
                                                    adapter_error=isinstance(exc, ValueError) and failed_phase == 'adapter',
-                                                   desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=bool(email_config()), telegram=bool(telegram_config()) and not self.app.config['TESTING'])
+                                                   desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=False, telegram=False)
                     except Exception:
                         self.app.logger.exception('Could not persist monitoring health')
                 if should_log:
@@ -418,7 +418,7 @@ class ScanManager:
 
         def deliver_notifications():
             while not self._stop.wait(3):
-                if not email_config() and not native_desktop_enabled() and not telegram_config():
+                if not native_desktop_enabled():
                     continue
                 try:
                     # Delivery must not block device discovery. Maintenance takes both locks.
@@ -431,12 +431,6 @@ class ScanManager:
                                 if native_desktop_enabled():
                                     if not dispatch_one(con, channel='desktop', profile_name=router['name'], network_event=True):
                                         dispatch_one(con, channel='desktop', profile_name=router['name'])
-                                if email_config():
-                                    if not dispatch_one(con, profile_name=router['name'], network_event=True):
-                                        dispatch_one(con, profile_name=router['name'])
-                                if telegram_config():
-                                    if not dispatch_one(con, channel='telegram', profile_name=router['name'], network_event=True):
-                                        dispatch_one(con, channel='telegram', profile_name=router['name'])
                     finally:
                         self._notification_lock.release()
                 except Exception:

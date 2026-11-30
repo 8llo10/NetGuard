@@ -413,7 +413,7 @@ def register_routes(app):
             item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
             "partials/alerts_popup.html" if request.args.get("fragment") == "1" else "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
-            email_enabled=bool(email_config()), telegram_enabled=bool(telegram_config()), reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
+            email_enabled=False, telegram_enabled=False, reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
         )
 
     @app.post("/alerts/test-desktop")
@@ -437,20 +437,7 @@ def register_routes(app):
     @app.post("/alerts/test-mobile")
     @login_required
     def test_mobile_notification():
-        if not telegram_config():
-            abort(400, "Mobile notifications are not configured.")
-        now = datetime.now(timezone.utc).timestamp()
-        if now - session.get("last_mobile_test", 0) < 20:
-            flash("Please wait before testing again.", "warning")
-        else:
-            session["last_mobile_test"] = now
-            try:
-                send_telegram({"event_type":"TEST"})
-            except (OSError, RuntimeError, ValueError):
-                flash("Mobile notification request failed.", "error")
-            else:
-                flash("Mobile notification accepted. Confirm that it appeared on your phone.", "success")
-        return redirect(url_for("alerts_page", fragment=1) if request.form.get("popup") == "1" else url_for("alerts_page"))
+        abort(404)  # External delivery is reserved for future work.
 
     @app.get("/history")
     @login_required
