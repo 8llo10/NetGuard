@@ -28,7 +28,7 @@ from netguard.profiles import (
 )
 from .auth import (
     LoginLimiter, csrf_token, csrf_valid, login_required,
-    current_admin, establish_session, revoke_session, verify_user,
+    current_admin, establish_session, revoke_session, verify_user, audit_action, recent_admin_audit,
 )
 from .services import active_router, device_database
 from netguard.network import (
@@ -182,11 +182,13 @@ def register_routes(app):
             return redirect(url_for("login_page"))
         limiter.clear(address)
         establish_session(user["id"])
+        audit_action(user["username"], "LOGIN")
         return redirect(url_for("dashboard"))
 
     @app.post("/logout")
     @login_required
     def logout():
+        audit_action(g.user["username"], "LOGOUT")
         revoke_session()
         return redirect(url_for("login_page"))
 
@@ -274,6 +276,7 @@ def register_routes(app):
             except ValueError as exc:
                 flash(str(exc), "error")
             else:
+                audit_action(g.user["username"], "DEVICE_APPROVED", network_id=router["id"], target=normalize_mac(mac))
                 flash("Device added to Trusted.", "success")
         return redirect(url_for("unknown_page"))
 
@@ -298,6 +301,8 @@ def register_routes(app):
                         "UPDATE devices SET custom_name=?,owner=? WHERE mac=?",
                         (name, owner or None, mac),
                     ).rowcount
+            if updated:
+                audit_action(g.user["username"], "DEVICE_LABEL_UPDATED", network_id=router["id"], target=mac)
             flash("Device label updated." if updated else "Device not found.",
                   "success" if updated else "error")
         except ValueError as exc:
@@ -340,6 +345,8 @@ def register_routes(app):
                             (scan, mac, datetime.now(timezone.utc).isoformat(),
                              "Administrator revoked trust"),
                         )
+            if cur.rowcount:
+                audit_action(g.user["username"], "DEVICE_TRUST_REVOKED", network_id=router["id"], target=mac)
             flash("Device moved to Unknown." if cur.rowcount else "Device not found.",
                   "success" if cur.rowcount else "error")
         return redirect(url_for("trusted_page"))
@@ -516,6 +523,7 @@ def register_routes(app):
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
             profiles=profiles, local_adapters=adapters, preflight=readiness, storage=storage,
+            admin_audit=recent_admin_audit(),
         )
 
     @app.get("/api/network-preflight")
@@ -611,6 +619,7 @@ def register_routes(app):
         except (ValueError, sqlite3.IntegrityError) as exc:
             flash(f"Could not save router: {exc}", "error")
         else:
+            audit_action(g.user["username"], "NETWORK_" + action.upper())
             # The 10-second monitor will keep running even with browser closed.
             # When a profile is added/selected/edited, begin its first scan now.
             if manager.monitor_enabled and not app.config["TESTING"]:
@@ -654,6 +663,7 @@ def register_routes(app):
             app.logger.warning("Network reset was not completed: %s", exc)
             flash("Could not complete the reset. Check the local application log.", "error")
         else:
+            audit_action(g.user["username"], "NETWORK_DATA_RESET" if scope == "network" else "ALL_NETWORK_DATA_RESET", network_id=router["id"] if scope == "network" else None)
             if scope == "network":
                 flash(
                     f"Cleared {result['devices']} devices, {result['scans']} scans "
