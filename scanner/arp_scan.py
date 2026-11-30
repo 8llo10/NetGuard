@@ -40,57 +40,68 @@ def validate_network(text: str) -> ipaddress.IPv4Network:
     return network
 
 
-def interpret_answers(answered: Any) -> list[dict[str, str | None]]:
-    """Convert received ARP responses to unique, predictable device records."""
-    from scapy.all import ARP
+def interpret_answers(answered: Any, network=None) -> list[dict[str, str | None]]:
+    """Validate replies against the original request and local usable subnet."""
+    from scapy.all import ARP, Ether
 
-    devices: dict[tuple[str, str], dict[str, str | None]] = {}
-    for _sent, response in answered:
-        layer = response[ARP]
-        ip = str(layer.psrc).strip()
-        mac = str(layer.hwsrc).strip().lower()
+    devices = {}
+    for sent, response in answered:
         try:
-            ipaddress.IPv4Address(ip)
-        except ValueError:
+            if not response.haslayer(ARP) or not sent.haslayer(ARP):
+                continue
+            layer, request = response[ARP], sent[ARP]
+            ip = ipaddress.IPv4Address(str(layer.psrc))
+            mac = str(layer.hwsrc).strip().lower()
+            if int(layer.op) != 2 or int(request.op) != 1:
+                continue
+            if str(request.pdst) != str(ip) or str(layer.pdst) != str(request.psrc):
+                continue
+            if str(layer.hwdst).lower() != str(request.hwsrc).lower():
+                continue
+            if not re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", mac):
+                continue
+            if mac == "00:00:00:00:00:00" or int(mac[:2], 16) & 1:
+                continue
+            if network is not None and (ip not in network or ip in (network.network_address, network.broadcast_address)):
+                continue
+            if response.haslayer(Ether) and str(response[Ether].src).lower() != mac:
+                continue
+            devices[(str(ip), mac)] = {"ip": str(ip), "mac": mac, "hostname": None}
+        except (ValueError, TypeError, AttributeError, IndexError):
             continue
-        if not mac or mac == "00:00:00:00:00:00":
-            continue
-        devices[(ip, mac)] = {"ip": ip, "mac": mac, "hostname": None}
-    return sorted(devices.values(), key=lambda device: ipaddress.IPv4Address(str(device["ip"])))
+    return sorted(devices.values(), key=lambda d: (ipaddress.IPv4Address(d["ip"]), d["mac"]))
 
 
 def _probe_once(
     network: ipaddress.IPv4Network, interface: str | None, timeout: float
 ) -> list[dict[str, str | None]]:
-    """One real ARP sweep. No TCP/port scanning and no device blocking."""
-    from scapy.all import ARP, Ether, srp
+    """One bounded, interface-bound ARP sweep of usable local hosts."""
+    from scapy.all import ARP, Ether, srp, conf
+    from scapy.interfaces import resolve_iface
 
-    packet = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=str(network))
-    options: dict[str, Any] = {
-        "timeout": timeout,
-        "retry": 0,
-        "verbose": False,
-    }
-    if interface is not None:
-        options["iface"] = interface
-        # Scapy otherwise derives ARP source fields from its routing table,
-        # which can select the upstream Wi-Fi rather than the hosted adapter.
-        # Bind both Ethernet and ARP identities to the actual selected NIC.
-        from scapy.all import conf
-        from scapy.interfaces import resolve_iface
-        nic = resolve_iface(interface)
-        source_ip = str(getattr(nic, "ip", "") or "")
-        source_mac = str(getattr(nic, "mac", "") or "")
+    nic = resolve_iface(interface) if interface is not None else conf.iface
+    addresses = set()
+    for value in [getattr(nic, "ip", None), *getattr(nic, "ips", {}).get(4, [])]:
         try:
-            valid_ip = ipaddress.IPv4Address(source_ip) in network
+            ip = ipaddress.IPv4Address(str(value))
+            if ip in network and ip not in (network.network_address, network.broadcast_address):
+                addresses.add(str(ip))
         except ValueError:
-            valid_ip = False
-        if valid_ip and re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", source_mac) and source_mac != "00:00:00:00:00:00":
-            packet[Ether].src = source_mac
-            packet[ARP].hwsrc = source_mac
-            packet[ARP].psrc = source_ip
-    answered, _ = srp(packet, **options)
-    return interpret_answers(answered)
+            continue
+    source_mac = str(getattr(nic, "mac", "") or "").lower()
+    if (len(addresses) != 1 or not re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", source_mac)
+            or source_mac == "00:00:00:00:00:00" or int(source_mac[:2],16) & 1):
+        raise ValueError("Unable to bind the selected capture adapter to one valid local IPv4 and MAC address.")
+    source_ip = next(iter(addresses))
+    targets = [str(ip) for ip in network.hosts() if str(ip) != source_ip]
+    if not targets:
+        return []
+    packet = Ether(dst="ff:ff:ff:ff:ff:ff", src=source_mac) / ARP(
+        pdst=targets, psrc=source_ip, hwsrc=source_mac)
+    # Multi-response capture preserves competing replies to the same IP.
+    # A short inter-packet delay limits the burst on consumer Wi-Fi.
+    answered, _ = srp(packet, iface=nic, timeout=timeout, retry=0, verbose=False, multi=True, inter=0.005)
+    return interpret_answers(answered, network)
 
 
 def discover(
@@ -102,6 +113,9 @@ def discover(
     A missing response is NOT proof the device disconnected. This is not an
     inventory of all devices connected to a router.
     """
+    network = validate_network(str(network))
+    if not 0.5 <= timeout <= 10:
+        raise ValueError("timeout must be between 0.5 and 10 seconds")
     if not 1 <= passes <= 5:
         raise ValueError("passes must be between 1 and 5")
 
