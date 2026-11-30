@@ -35,6 +35,7 @@ from netguard.network import (
     active_ipv4_adapters, adapters_with_gateways, local_infrastructure_identities,
 )
 from netguard.diagnostics import assess_profile, with_runtime
+from netguard.storage_health import storage_health
 from netguard.data_reset import clear_current_network, clear_everything
 from netguard.wifi_presence import connected_stations, station_events
 from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
@@ -505,9 +506,17 @@ def register_routes(app):
             profile["host_adapter"] = matches[0]["name"] if len(matches) == 1 else None
         active = next((item for item in profiles if item["active"]), None)
         readiness = with_runtime(assess_profile(active, adapters), app.extensions["netguard_scan"].state_for_profile(active))
+        storage = None
+        if active:
+            try:
+                path = device_database(app, active)
+                with closing(connect(str(path))) as con:
+                    storage = storage_health(con, path)
+            except (OSError, sqlite3.Error):
+                app.logger.exception("Storage health unavailable")
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
-            profiles=profiles, local_adapters=adapters, preflight=readiness,
+            profiles=profiles, local_adapters=adapters, preflight=readiness, storage=storage,
         )
 
     @app.get("/api/network-preflight")
