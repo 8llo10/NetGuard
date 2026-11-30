@@ -79,7 +79,7 @@ def _probe_once(
     from scapy.all import ARP, Ether, srp, conf
     from scapy.interfaces import resolve_iface
 
-    nic = resolve_iface(interface) if interface is not None else conf.iface
+    nic = resolve_iface(interface if interface is not None else conf.iface)
     addresses = set()
     for value in [getattr(nic, "ip", None), *getattr(nic, "ips", {}).get(4, [])]:
         try:
