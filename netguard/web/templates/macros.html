@@ -1,5 +1,6 @@
 {% macro icon(name, extra='') -%}
-<svg class="icon {{ extra }}" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='img/icons.svg') }}#{{ name }}"></use></svg>
+{% set assets = {'dashboard':'overview','devices':'devices','router':'networks','settings':'networks','history':'history','bell':'alerts','shield':'security','empty-alerts':'alerts','user':'user'} %}
+{% if name in assets %}<img class="icon ng-shared-asset {{ extra }}" src="{{ url_for('static', filename='assets/ui/' ~ assets[name] ~ '.svg') }}" alt="" aria-hidden="true">{% else %}<svg class="icon {{ extra }}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="{{ url_for('static', filename='img/icons.svg') }}#{{ name }}"></use></svg>{% endif %}
 {%- endmacro %}
 
 {% macro trust_badge(status) -%}

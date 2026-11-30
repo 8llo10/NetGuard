@@ -412,7 +412,7 @@ def register_routes(app):
             item["name"] = "Network event" if item["network_event"] else labels.get(item["mac"], "Unknown")
             item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
-            "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
+            "partials/alerts_popup.html" if request.args.get("fragment") == "1" else "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
             email_enabled=bool(email_config()), telegram_enabled=bool(telegram_config()), reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
         )
 
@@ -432,7 +432,7 @@ def register_routes(app):
                 flash("Windows notification request failed.", "error")
             else:
                 flash("Notification submitted to Windows. Confirm that it appeared.", "success")
-        return redirect(url_for("alerts_page"))
+        return redirect(url_for("alerts_page", fragment=1) if request.form.get("popup") == "1" else url_for("alerts_page"))
 
     @app.post("/alerts/test-mobile")
     @login_required
@@ -450,7 +450,7 @@ def register_routes(app):
                 flash("Mobile notification request failed.", "error")
             else:
                 flash("Mobile notification accepted. Confirm that it appeared on your phone.", "success")
-        return redirect(url_for("alerts_page"))
+        return redirect(url_for("alerts_page", fragment=1) if request.form.get("popup") == "1" else url_for("alerts_page"))
 
     @app.get("/history")
     @login_required

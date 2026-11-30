@@ -1,0 +1,63 @@
+{% from 'macros.html' import icon %}
+{% if request.args.get('fragment') %}{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash flash--{{ category }}" role="status">{{ message }}</div>{% endfor %}{% endwith %}{% endif %}
+
+<div class="ng-alert-popup-count"><span class="ng-count" data-alert-view-count>{{ alerts|length }} recent events</span></div>
+<div class="ng-alert-quick-action">
+  <span>{{ icon('shield') }} New unknown MACs require administrator verification before approval.</span>
+  <a href="{{ url_for('unknown_page') }}" class="ng-outline-action">Review unknown devices {{ icon('arrow-right') }}</a>
+</div>
+<details class="ng-alert-notification-options">
+  <summary>{{ icon('bell') }} Administrator notifications {{ icon('chevron-down') }}</summary>
+  {% if native_desktop %}
+  <section class="ng-desktop-alert-settings"><div><strong>Windows notifications</strong><p>Local notifications are enabled while NetGuard runs in your Windows session. No internet connection required.</p></div><form action="{{ url_for('test_desktop_notification') }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="ng-outline-action">Test notification</button></form></section>
+  {% else %}
+  <section class="ng-desktop-alert-settings" aria-label="Optional notifications for this computer">
+    <div>
+      <strong>Desktop notifications</strong>
+      <p>Allow desktop notifications while NetGuard is open in this browser.</p>
+      <small id="desktop-alerts-state" role="status">Notifications are off until you opt in.</small>
+    </div>
+    <div><button type="button" id="desktop-alerts-toggle" class="ng-outline-action" aria-describedby="desktop-alerts-state">Enable notifications</button> <button type="button" id="desktop-alerts-test" class="ng-outline-action" disabled>Test notification</button></div>
+  </section>
+  {% endif %}
+  <section class="ng-desktop-alert-settings"><div><strong>Administrator email</strong><p>{{ 'Email delivery configured' if email_enabled else 'Email delivery not configured' }}</p><small><span>Reminder interval</span>: {{ reminder_minutes|int }} <span>minutes</span> · <span>New observation required</span></small></div></section>
+  <section class="ng-desktop-alert-settings"><div><strong>Mobile notifications (Telegram)</strong><p>{{ 'Mobile delivery configured' if telegram_enabled else 'Mobile delivery not configured' }}</p><small>Optional private bot. No IP or MAC is sent externally.</small></div>{% if telegram_enabled %}<form action="{{ url_for('test_mobile_notification') }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="ng-outline-action">Test mobile notification</button></form>{% endif %}</section>
+</details>
+<section class="ng-surface ng-surface--events ng-alert-workspace">
+  <header class="ng-alert-header">
+    <div><h2>Network activity</h2></div>
+  </header>
+  <div class="ng-event-filters" data-event-filters>
+    <button type="button" data-event-filter="all" class="is-active" aria-pressed="true">All events</button>
+    <button type="button" data-event-filter="NEW_UNKNOWN_DEVICE" aria-pressed="false">New devices</button>
+    <button type="button" data-event-filter="UNKNOWN_DEVICE_REMINDER" aria-pressed="false">Reminders</button>
+    <button type="button" data-event-filter="network" aria-pressed="false">Network incidents</button>
+    <button type="button" data-event-filter="MANUALLY_UNTRUSTED" aria-pressed="false">Trust revoked</button>
+  </div>
+  <div class="ng-event-rows ng-dynamic">
+    {% for alert in alerts %}
+    <article class="ng-event-row" data-event-type="{{ alert.event_type }}" data-network-event="{{ 'yes' if alert.network_event else 'no' }}">
+      <span class="ng-event-icon {{ 'ng-event-icon--approved' if alert.event_type == 'MONITORING_RESTORED' else 'ng-event-icon--unknown' if alert.network_event else 'ng-event-icon--approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'ng-event-icon--unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ng-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if alert.event_type == 'MONITORING_RESTORED' else 'shield' if alert.network_event else 'device-approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'device-unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'trust-revoked') }}</span>
+      <div class="ng-event-info">
+        <strong>{{ event_labels.get(alert.event_type, alert.event_type) }}
+          <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'REMINDER' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'FIRST SEEN' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'WARNING' if alert.event_type in ('IP_CONFLICT','GATEWAY_MAC_CHANGED','MONITORING_FAILURE','NETWORK_UNREACHABLE') else 'INFO' if alert.network_event else 'ADMIN ACTION' }}</span>
+        </strong>
+        <span>{{ alert.name }}</span>
+        <small><span data-ui-copy>Network</span>: {{ alert.network }}</small>
+        {% if alert.mac or alert.observed_ip %}<small class="mono">MAC: {{ alert.mac or "—" }} · IP: {{ alert.observed_ip or "—" }}</small>{% endif %}
+        {% if alert.observed_evidence %}<small><span data-ui-copy>Detection source</span>: {{ alert.observed_evidence | replace("WINDOWS_HOTSPOT","Hotspot") | replace("WINDOWS_NEIGHBOR","Windows neighbor") | replace("ROUTER_SNAPSHOT","Router report") | replace("+"," / ") }}</small>{% endif %}
+        <small>{{ alert.details }}</small>
+        {% if alert.network_event or alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') %}<small data-ui-copy><span>Windows notifications</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Submitted to Windows','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain'}.get(alert.desktop_status, 'Unknown') }}</span></small><small data-ui-copy><span>Email</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by mail server','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.email_status, 'Unknown') }}</span></small><small data-ui-copy><span>Mobile notifications (Telegram)</span>: <span>{{ {'DISABLED':'Not configured','PENDING':'Queued','SENDING':'Sending','SENT':'Accepted by Telegram','CANCELLED':'Cancelled','UNCERTAIN':'Delivery uncertain','RETRY':'Pending retry'}.get(alert.telegram_status, 'Unknown') }}</span></small>{% endif %}
+      </div>
+      <div class="ng-event-meta">
+        <time data-time-utc="{{ alert.created_at_utc }}">{{ alert.created_at_utc | replace('T', ' ') }}</time>
+        {% if not alert.network_event %}<a href="{{ url_for('trusted_page') if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else url_for('unknown_page') }}" class="ng-event-link">{{ 'View trusted' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'Review' }} {{ icon('arrow-right') }}</a>{% endif %}
+      </div>
+    </article>
+    {% else %}
+    <div class="ng-empty ng-empty--alerts">{{ icon('empty-alerts') }}<strong>No alerts yet</strong><p>Device discoveries and network incidents will appear here.</p></div>
+    {% endfor %}
+  </div>
+  <p class="ng-no-results" data-no-events hidden>No events match this filter.</p>
+  <footer class="ng-alert-foot">{{ icon('info') }} Need to verify a new device? Open Unknown → Review to share owner instructions manually.</footer>
+</section>

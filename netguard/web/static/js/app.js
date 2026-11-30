@@ -328,9 +328,7 @@
   // Browser notifications are explicitly opted in by the local admin.
   // They report new UNKNOWN identifiers, never claim a Wi-Fi association
   // and cannot silently message the detected phone.
-  const desktopAlertsButton = document.getElementById("desktop-alerts-toggle");
-  const desktopAlertsTest = document.getElementById("desktop-alerts-test");
-  const desktopAlertsState = document.getElementById("desktop-alerts-state");
+  let desktopAlertsButton, desktopAlertsTest, desktopAlertsState;
   const desktopAlertsKey = "netguard-desktop-unknown-alerts";
   const supportsDesktopAlerts = "Notification" in window && window.isSecureContext;
   function desktopAlertsOptedIn() {
@@ -356,6 +354,10 @@
       : supportsDesktopAlerts ? "Off. You decide whether to enable this optional feature."
       : "This browser does not support desktop notifications here.";
   }
+  function bindDesktopControls(root = document) {
+  desktopAlertsButton = root.querySelector("#desktop-alerts-toggle");
+  desktopAlertsTest = root.querySelector("#desktop-alerts-test");
+  desktopAlertsState = root.querySelector("#desktop-alerts-state");
   desktopAlertsButton?.addEventListener("click", async () => {
     if (!supportsDesktopAlerts) return;
     try {
@@ -380,6 +382,76 @@
       new window.Notification("NetGuard", {body: uiText("This is a notification test."), tag: "netguard-notification-test"});
     } catch (_error) {
       if (desktopAlertsState) desktopAlertsState.textContent = uiText("Notification permission unavailable.");
+    }
+  });
+
+  }
+  bindDesktopControls();
+  const alertsDialog = document.getElementById("ng-alert-dialog");
+  const alertsContent = document.getElementById("ng-alert-dialog-content");
+  let alertsInvoker, alertsRequest = 0;
+  async function loadAlerts(response = null) {
+    const serial = ++alertsRequest;
+    try {
+      const res = response || await fetch(alertsDialog.dataset.alertUrl, {credentials:"same-origin", cache:"no-store"});
+      if (!res.ok || !new URL(res.url, location.href).searchParams.has("fragment")) throw Error("alerts");
+      const html = await res.text();
+      if (serial !== alertsRequest || !alertsDialog.open) return;
+      alertsContent.innerHTML = html;
+      bindDesktopControls(alertsContent);
+      updateAge();
+    } catch (_) {
+      if (serial === alertsRequest && alertsDialog.open) alertsContent.textContent = uiText("Could not load alerts. Close and try again.");
+    }
+  }
+  document.addEventListener("click", event => {
+    const trigger = event.target.closest("[data-open-alerts], a[href='/alerts']");
+    if (trigger && alertsDialog) {
+      event.preventDefault();
+      if (!alertsDialog.open) {
+        alertsInvoker = trigger;
+        alertsDialog.showModal();
+        alertsContent.textContent = uiText("Loading alerts…");
+        loadAlerts();
+      }
+    }
+    if (event.target.closest("[data-close-alerts]") || event.target === alertsDialog) alertsDialog?.close();
+    const filter = event.target.closest("#ng-alert-dialog [data-event-filter]");
+    if (filter) {
+      let count = 0;
+      alertsContent.querySelectorAll("[data-event-filter]").forEach(b => {
+        b.classList.toggle("is-active", b === filter);
+        b.setAttribute("aria-pressed", String(b === filter));
+      });
+      const key = filter.dataset.eventFilter;
+      alertsContent.querySelectorAll(".ng-event-row").forEach(row => {
+        row.hidden = !(key === "all" || row.dataset.eventType === key || (key === "network" && row.dataset.networkEvent === "yes"));
+        if (!row.hidden) count++;
+      });
+      const empty = alertsContent.querySelector("[data-no-events]");
+      if (empty) empty.hidden = count !== 0 || !alertsContent.querySelector(".ng-event-row");
+    }
+  });
+  alertsDialog?.addEventListener("close", () => {
+    ++alertsRequest;
+    alertsContent.replaceChildren();
+    bindDesktopControls();
+    alertsInvoker?.focus();
+  });
+  alertsDialog?.addEventListener("submit", async event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    event.preventDefault();
+    const data = new FormData(form);
+    data.set("popup", "1");
+    const button = form.querySelector("button[type='submit']");
+    if (button) button.disabled = true;
+    try {
+      const res = await fetch(form.action, {method:"POST",body:data,credentials:"same-origin"});
+      await loadAlerts(res);
+    } catch (_) {
+      if (button) button.disabled = false;
+      alertsContent.prepend(document.createTextNode(uiText("Could not load alerts. Close and try again.")));
     }
   });
 

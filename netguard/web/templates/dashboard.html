@@ -71,7 +71,7 @@
   <section class="ng-surface ng-compact-panel" aria-label="Recent real alerts">
     <header class="ng-compact-panel__head">
       <div><h2>Recent alerts</h2></div>
-      <a href="{{ url_for('alerts_page') }}">All alerts {{ icon('arrow-right') }}</a>
+      <button type="button" class="ng-outline-action" data-open-alerts>All alerts {{ icon('arrow-right') }}</button>
     </header>
     <div id="dashboard-events" class="ng-event-preview ng-compact-panel__body">
       {% include 'partials/recent_events.html' %}
