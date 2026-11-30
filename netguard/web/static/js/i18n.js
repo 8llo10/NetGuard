@@ -211,6 +211,47 @@
     "Saved observations": "عمليات الرصد المحفوظة",
     "Saved events": "الأحداث المحفوظة",
     "Low disk space. Free up storage to avoid losing future monitoring evidence.": "مساحة التخزين منخفضة. وفر مساحة لتجنب فقدان أدلة المراقبة المستقبلية.",
+    "Reduced coverage": "تغطية محدودة",
+    "Evidence out of date": "بيانات الرصد غير حديثة",
+    "One or more discovery sources failed. Review Network readiness.": "تعذر أحد مصادر الاكتشاف. راجع جاهزية الشبكة.",
+    "No recent successful cycle. Saved records remain available.": "لا توجد دورة ناجحة حديثة. السجلات المحفوظة متاحة.",
+    "Discovering devices": "جارٍ اكتشاف الأجهزة",
+    "Collecting device evidence from available network sources.": "جارٍ جمع أدلة الأجهزة من مصادر الشبكة المتاحة.",
+    "Discovery": "الاكتشاف",
+    "Evidence within 90 seconds": "أدلة رصد خلال 90 ثانية",
+    "Saved results remain available between discovery cycles.": "تبقى النتائج المحفوظة متاحة بين دورات الاكتشاف.",
+    "Open All saved for earlier observations or check Network readiness.": "افتح جميع الأجهزة المحفوظة أو راجع جاهزية الشبكة.",
+    "Devices stay in All saved even after recent evidence expires. Check Network readiness if detection is delayed.": "تبقى الأجهزة في السجل بعد انتهاء صلاحية الرصد. راجع جاهزية الشبكة إذا تأخر الاكتشاف.",
+    "Try All saved or wait for the next automatic discovery cycle.": "افتح جميع الأجهزة المحفوظة أو انتظر دورة الاكتشاف التلقائية التالية.",
+    "Administrator activity": "نشاط المسؤول",
+    "Recent administrative actions, retained separately from network history.": "الإجراءات الإدارية الحديثة، محفوظة بشكل مستقل عن سجل الشبكة.",
+    "Time (UTC)": "الوقت (UTC)",
+    "Network ID": "معرّف الشبكة",
+    "Target": "العنصر المعني",
+    "Signed in": "تسجيل الدخول",
+    "Signed out": "تسجيل الخروج",
+    "Device approved": "اعتماد جهاز",
+    "Device details edited": "تعديل بيانات جهاز",
+    "Network added": "إضافة شبكة",
+    "Network edited": "تعديل شبكة",
+    "Network selected": "اختيار شبكة",
+    "Network records cleared": "مسح سجلات الشبكة",
+    "All network records cleared": "مسح سجلات جميع الشبكات",
+    "No administrative actions recorded yet.": "لم تُسجل إجراءات إدارية بعد.",
+    "Local settings and recent discovery evidence": "الإعدادات المحلية وأدلة الاكتشاف الحديثة",
+    "Active device discovery": "الاكتشاف المباشر للأجهزة",
+    "Windows discovery": "اكتشاف Windows",
+    "Router source": "مصدر الراوتر",
+    "Gateway observation": "رصد البوابة",
+    "Recent discovery evidence": "أدلة الاكتشاف الحديثة",
+    "No fresh discovery result is available for this network.": "لا توجد نتائج اكتشاف حديثة لهذه الشبكة.",
+    "The last discovery attempt failed. Follow the checks below.": "فشلت آخر محاولة اكتشاف. اتبع الفحوصات أدناه.",
+    "Discovery is operating with reduced coverage. Review the failed source.": "الاكتشاف يعمل بتغطية محدودة. راجع المصدر المتعطل.",
+    "Local settings match and recent discovery evidence is available. Full coverage is not guaranteed.": "الإعدادات المحلية متطابقة وتوجد أدلة حديثة. التغطية الكاملة غير مضمونة.",
+    "Interface refreshes every three seconds; discovery runs separately": "تتحدث الواجهة كل ثلاث ثوانٍ؛ ويعمل الاكتشاف بشكل مستقل",
+    "Hotspot report": "تقرير نقطة الاتصال",
+    "Windows neighbor": "رصد أجهزة Windows",
+    "Router report": "تقرير الراوتر",
     "Administrator notifications": "إشعارات المسؤول",
     "Desktop notifications": "إشعارات الكمبيوتر",
     "Allow desktop notifications while NetGuard is open in this browser.": "فعّل إشعارات الكمبيوتر أثناء فتح NetGuard في المتصفح.",
@@ -772,7 +813,7 @@
 
   function canTranslate(node) {
     const parent = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-    return Boolean(parent && !parent.closest(preserveSelectors));
+    return Boolean(parent && (parent.closest("[data-ui-copy]") || !parent.closest(preserveSelectors)));
   }
   function textNode(node) {
     if (!canTranslate(node)) return;
@@ -786,7 +827,7 @@
   function attributes(element) {
     if (!canTranslate(element)) return;
     const saved = rawAttributes.get(element) || {};
-    for (const name of ["aria-label", "title", "placeholder"]) {
+    for (const name of ["aria-label", "title", "placeholder", "data-label"]) {
       if (!element.hasAttribute(name)) continue;
       const current = element.getAttribute(name);
       const previous = saved[name];
@@ -845,7 +886,7 @@
     observer = new MutationObserver(scheduleUpdate);
     observer.observe(document.body, {
       subtree: true, childList: true, characterData: true, attributes: true,
-      attributeFilter: ["aria-label", "title", "placeholder"]
+      attributeFilter: ["aria-label", "title", "placeholder", "data-label"]
     });
   }
   // Dynamic fragment refreshes from Flask are translated when they enter the DOM.
