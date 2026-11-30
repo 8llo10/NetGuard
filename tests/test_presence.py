@@ -51,3 +51,15 @@ class PresenceTests(unittest.TestCase):
                 ], hotspot_complete=True)
             self.assertEqual(inventory(con)[0]["presence_status"], "NOT_VERIFIED")
             self.assertFalse(inventory(con)[0]["confirmed_online"])
+
+    def test_historical_ip_is_not_reported_as_current(self):
+        with tempfile.TemporaryDirectory() as directory, closing(connect(str(Path(directory) / "devices.sqlite3"))) as con:
+            ingest_scan(con, self.network, [{"mac":self.mac,"ip":"192.168.137.24"}])
+            self.assertTrue(inventory(con)[0]["ip_is_recent"])
+            ingest_scan(con, self.network, [], windows=[
+                {"mac":self.mac,"ip":None,"evidence":"WINDOWS_HOTSPOT"}
+            ], hotspot_complete=True)
+            device = inventory(con)[0]
+            self.assertEqual(device["last_ip"],"192.168.137.24")
+            self.assertIsNone(device["latest_observed_ip"])
+            self.assertFalse(device["ip_is_recent"])
