@@ -19,7 +19,7 @@ class NotificationTests(unittest.TestCase):
                 with closing(connect(path)) as con, patch("netguard.inventory.utc_now", return_value=stamp):
                     ingest_scan(con, "192.168.1.0/24", observations, email_enabled=True)
             scan("2026-11-29T10:00:00+00:00")
-            scan("2026-11-29T10:29:59+00:00")
+            scan("2026-11-30T09:59:59+00:00")
             with closing(connect(path)) as con:
                 self.assertEqual(len(recent_alerts(con)), 1)
                 delivered = []
@@ -27,7 +27,7 @@ class NotificationTests(unittest.TestCase):
                 self.assertFalse(dispatch_one(con, delivered.append))
                 self.assertEqual(len(delivered), 1)
                 self.assertEqual(recent_alerts(con)[0]["email_status"], "SENT")
-            scan("2026-11-29T10:30:00+00:00")
+            scan("2026-11-30T10:00:00+00:00")
             with closing(connect(path)) as con:
                 self.assertEqual(recent_alerts(con)[0]["event_type"], "UNKNOWN_DEVICE_REMINDER")
                 self.assertEqual(len(recent_alerts(con)), 2)
@@ -35,7 +35,7 @@ class NotificationTests(unittest.TestCase):
                     con.execute("UPDATE devices SET trust_status='TRUSTED' WHERE mac=?", (mac,))
                 self.assertFalse(dispatch_one(con, delivered.append))
                 self.assertEqual(recent_alerts(con)[0]["email_status"], "CANCELLED")
-            scan("2026-11-29T11:30:00+00:00")
+            scan("2026-12-01T10:00:00+00:00")
             with closing(connect(path)) as con:
                 self.assertEqual(len(recent_alerts(con)), 2)
 

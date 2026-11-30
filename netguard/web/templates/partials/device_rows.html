@@ -29,9 +29,6 @@
         <div class="ng-device-data">
           <span>Vendor</span><strong>{{ device.manufacturer or 'Unknown' }}</strong>
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
-          {% if device.observed_ap_joins is none and device.observed_hotspot_rejoins is none %}<span>Connection count</span><strong>Not verifiable by local discovery</strong>{% endif %}
-          {% if device.observed_ap_joins is not none %}<span>Observed AP joins</span><strong>{{ device.observed_ap_joins }}</strong>{% endif %}
-          {% if device.observed_hotspot_rejoins is not none %}<span>Observed hotspot rejoins</span><strong>{{ device.observed_hotspot_rejoins }}</strong>{% endif %}
           {% if device.archived_unknown %}<span>Review status</span><strong>Archived unknown</strong>{% endif %}
           <span>First seen</span><strong>{{ device.first_seen_utc | replace('T', ' ') }}</strong>
           <span>Last seen</span><strong>{{ device.last_seen_utc | replace('T', ' ') }}</strong>

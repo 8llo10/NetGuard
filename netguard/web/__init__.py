@@ -55,7 +55,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         MAX_CONTENT_LENGTH=64 * 1024,
         SCAN_TIMEOUT=3.0,
         SCAN_PASSES=3,
-        ALERT_REMINDER_SECONDS=max(300, int(os.getenv('NETGUARD_ALERT_REMINDER_SECONDS', '1800'))),
+        ALERT_REMINDER_SECONDS=max(300, int(os.getenv('NETGUARD_ALERT_REMINDER_SECONDS', '86400'))),
     )
     if test_config:
         app.config.update(test_config)

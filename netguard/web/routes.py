@@ -620,7 +620,7 @@ def register_routes(app):
     def export_devices():
         state = _overview(app, include_history=False)
         columns = ("mac","name","last_ip","latest_observed_ip","ip_is_recent","trust_status",
-                   "presence_status","first_seen_utc","last_seen_utc","last_evidence","manufacturer","owner","detection_episodes","observed_ap_joins","observed_hotspot_rejoins","archived_unknown")
+                   "presence_status","first_seen_utc","last_seen_utc","last_evidence","manufacturer","owner","archived_unknown")
         audit_action(g.user["username"], "DEVICE_REPORT_EXPORTED",
                      network_id=state["router"]["id"] if state["router"] else None)
         return csv_download(app, "netguard-device-inventory.csv", columns,

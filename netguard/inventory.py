@@ -308,7 +308,7 @@ def ingest_scan(
     router: list[dict[str, Any]] | None = None,
     passes: int = 3,
     *, windows: list[dict[str, Any]] | None = None,
-    email_enabled: bool = False, desktop_enabled: bool = False, telegram_enabled: bool = False, reminder_seconds: int = 1800,
+    email_enabled: bool = False, desktop_enabled: bool = False, telegram_enabled: bool = False, reminder_seconds: int = 86400,
     gateway_observation=None, hotspot_complete=False,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Persist observations and rate-limited unknown-device events atomically."""
@@ -408,11 +408,11 @@ def ingest_scan(
                 ).fetchone()
                 if previous is not None:
                     age = (datetime.fromisoformat(stamp) - datetime.fromisoformat(previous[0])).total_seconds()
-                    if age >= reminder_seconds:
+                    if age >= max(86400, reminder_seconds):
                         con.execute(
                             """INSERT INTO alerts(scan_id,mac,event_type,created_at_utc,details,email_status,desktop_status,telegram_status)
                                VALUES (?, ?, 'UNKNOWN_DEVICE_REMINDER', ?, ?, ?, ?, ?)""",
-                            (scan_id, mac, stamp, "Unapproved device detected again; review required",
+                            (scan_id, mac, stamp, "Device detected again after at least 24 hours without approval; review required",
                              "PENDING" if email_enabled else "DISABLED",
                      "PENDING" if desktop_enabled else "DISABLED",
                      "PENDING" if telegram_enabled else "DISABLED"),

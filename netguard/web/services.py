@@ -257,7 +257,7 @@ class ScanManager:
                 con, str(subnet), arp_devices, router_clients,
                 passes=passes if sources["arp"]["status"] == "passed" else 0, windows=windows_clients,
                 email_enabled=False, telegram_enabled=False, desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
-                reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
+                reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 86400),
                 gateway_observation=gateway_observation, hotspot_complete=hotspot_complete,
             )
             with con:

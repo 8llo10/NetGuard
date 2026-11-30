@@ -56,7 +56,7 @@
   </header>
   <details class="ng-context-help">
     <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
-    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client as evidence, not as an approval. Unknown devices not seen for 30 days move to Archived unknown without deleting evidence. Local discovery cannot count connections or reconnections. Only supported association sources can report observed joins. Network infrastructure is excluded from client counts.</p>
+    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client as evidence, not as an approval. Unknown devices not seen for 30 days move to Archived unknown without deleting evidence. Unapproved devices detected again after 24 hours trigger a reminder. Network infrastructure is excluded from client counts.</p>
   </details>
   <div id="device-refresh-paused" class="ng-live-paused" role="status" hidden>
     {{ icon('info') }} Live rows are paused while Details or Review is open. Close the panel to load the newest scan and trust updates; unsaved form input will not be discarded.
