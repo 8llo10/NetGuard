@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from .security_events import initialize as initialize_events, inspect_scan
+from .hotspot_presence import ensure as ensure_hotspot, reconcile as reconcile_hotspot, evaluate as evaluate_hotspot
 
 MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
 # ARP replies are intermittent. A missed sweep must not remove a recently
@@ -162,6 +163,7 @@ def connect(path: str) -> sqlite3.Connection:
     con.commit()
     _migrate_nullable_ips(con)
     initialize_events(con)
+    ensure_hotspot(con)
     return con
 
 
@@ -236,7 +238,7 @@ def ingest_scan(
     passes: int = 3,
     *, windows: list[dict[str, Any]] | None = None,
     email_enabled: bool = False, desktop_enabled: bool = False, reminder_seconds: int = 1800,
-    gateway_observation=None,
+    gateway_observation=None, hotspot_complete=False,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Persist observations and rate-limited unknown-device events atomically."""
     if reminder_seconds < 300:
@@ -256,6 +258,8 @@ def ingest_scan(
             (stamp, network, passes, len(arp), len(router), len(records),
              len({item["mac"] for item in windows or []})),
         ).lastrowid
+        if hotspot_complete:
+            reconcile_hotspot(con, windows or [], stamp)
         inspect_scan(con, network, stamp, scan_id, records, desktop=desktop_enabled,
                      email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation)
         for item in records:
@@ -355,6 +359,7 @@ def inventory(
             station["mac"]: dict(station)
             for station in con.execute("SELECT * FROM wifi_stations")
         }
+    hotspot_stations = {row['mac']: dict(row) for row in con.execute('SELECT * FROM hotspot_presence')}
     current = datetime.now(timezone.utc)
 
     def recent(timestamp: str | None, seconds: int = 40) -> bool:
@@ -401,6 +406,8 @@ def inventory(
             device["last_seen_utc"], seconds=RECENT_EVIDENCE_SECONDS,
         )
         station = stations.get(device["mac"])
+        hotspot = hotspot_stations.get(device['mac'])
+        hotspot_status = evaluate_hotspot(hotspot, recent)
         device["confirmed_online"] = False
         if station and bool(station["associated"]) and recent(station["last_seen_utc"]):
             device["presence_status"] = "ROUTER_ASSOCIATED"
@@ -413,8 +420,24 @@ def inventory(
             device["presence_status"] = "ROUTER_DISCONNECTED"
             device["presence_label"] = "Disconnected · AP reported"
             device["presence_detail"] = "Recent router event or complete association snapshot"
-            device["recently_seen"] = False
-        elif (device["observation_state"] == "OBSERVED_LATEST_SCAN" and
+            # An AP departure is not proof the device is absent from the LAN.
+            device["recently_seen"] = device["recently_seen"] and device["last_seen_utc"] > station["last_change_utc"]
+        elif hotspot_status == "CONNECTED":
+            device["presence_status"] = "ROUTER_ASSOCIATED"
+            device["presence_label"] = "Connected · Hotspot reported"
+            device["presence_detail"] = "Recent complete Windows Hotspot client report"
+            device["confirmed_online"] = True
+            device["recently_seen"] = True
+        elif hotspot_status == "PENDING":
+            device["presence_status"] = "RECENT_ARP"
+            device["presence_label"] = "Association awaiting confirmation"
+            device["presence_detail"] = "One complete hotspot report omitted this device; waiting for confirmation"
+        elif hotspot_status == "DISCONNECTED":
+            device["presence_status"] = "ROUTER_DISCONNECTED"
+            device["presence_label"] = "Disconnected · Hotspot reported"
+            device["presence_detail"] = "Absent from two consecutive complete hotspot client reports; LAN reachability is separate"
+            device["recently_seen"] = device["recently_seen"] and device["last_seen_utc"] > hotspot["last_report_utc"]
+        elif (not hotspot and device["observation_state"] == "OBSERVED_LATEST_SCAN" and
               "WINDOWS_HOTSPOT" in device["last_evidence"].split("+") and
               recent(device["last_seen_utc"], seconds=30)):
             device["presence_status"] = "ROUTER_ASSOCIATED"
