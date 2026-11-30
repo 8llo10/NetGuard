@@ -284,9 +284,12 @@ def merge_observations(
                 current["evidence"] += "+" + source
             if current["ip"] is None and item["ip"] is not None:
                 current["ip"] = item["ip"]
+            for key in ("manufacturer", "device_type", "detected_name", "detected_name_source"):
+                if not current.get(key) and item.get(key):
+                    current[key] = item[key]
         else:
             found[mac] = {"mac": mac, "ip": item["ip"], "evidence": source,
-                          "arp_passes_seen": 0}
+                          "arp_passes_seen": 0, **{key: item.get(key) for key in ("manufacturer", "device_type", "detected_name", "detected_name_source")}}
     # A multi-address MAC can be legitimate. Never silently pick the last reply.
     for mac, addresses in arp_ips.items():
         if len(addresses) > 1:

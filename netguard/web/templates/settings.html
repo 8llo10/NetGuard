@@ -123,17 +123,17 @@
     <form method="post" action="{{ url_for('router_setting') }}" class="settings-form ng-simple-form" id="new-network-form">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add">
+      <div class="field"><label for="profile-interface">Network adapter</label>
+        <select id="profile-interface" name="interface" aria-describedby="ng-adapter-guidance" required>
+          <option value="" selected disabled>Select an active adapter</option>
+          {% for adapter in local_adapters %}<option value="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" data-gateway-ip="{{ adapter.gateway or '' }}">{{ adapter.name }} · {{ adapter.ip }}</option>{% endfor %}
+        </select>
+        <small id="ng-adapter-guidance" class="ng-help">{% if local_adapters %}Select the active Adapter to fill IP, Gateway and CIDR.{% else %}No active private IPv4 Adapter detected. Connect to Wi-Fi or Ethernet first.{% endif %}</small>
+      </div>
       <div class="field"><label for="profile-name">Network name</label><input id="profile-name" name="name" maxlength="80" placeholder="e.g. Home Wi-Fi" required></div>
       <div class="form-row">
         <div class="field"><label for="profile-gateway">Gateway IP</label><input id="profile-gateway" name="gateway" placeholder="Detected gateway or enter manually" required></div>
         <div class="field"><label for="profile-network">Network CIDR</label><input id="profile-network" name="network" placeholder="e.g. 192.168.1.0/24" required></div>
-      </div>
-      <div class="field"><label for="profile-interface">Network adapter</label>
-        <select id="profile-interface" name="interface" aria-describedby="ng-adapter-guidance">
-          <option value="">Automatic</option>
-          {% for adapter in local_adapters %}<option value="{{ adapter.name }}" data-network-cidr="{{ adapter.network }}" data-host-ip="{{ adapter.ip }}" data-subnet-mask="{{ adapter.subnet_mask }}" data-gateway-ip="{{ adapter.gateway or '' }}">{{ adapter.name }} · {{ adapter.ip }}</option>{% endfor %}
-        </select>
-        <small id="ng-adapter-guidance" class="ng-help">{% if local_adapters %}Select the active Adapter to fill IP, Gateway and CIDR.{% else %}No active private IPv4 Adapter detected. Connect to Wi-Fi or Ethernet first.{% endif %}</small>
       </div>
       <details class="ng-setup-more"><summary>Optional SSID & approval policy {{ icon('chevron-down') }}</summary>
       <div class="field"><label for="profile-ssid">Wi-Fi name (SSID) <span class="ng-optional">(optional)</span></label><input id="profile-ssid" name="ssid" maxlength="100" placeholder="Actual Wi-Fi name, if applicable"></div>

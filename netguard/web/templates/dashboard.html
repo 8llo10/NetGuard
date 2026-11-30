@@ -8,6 +8,13 @@
     <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} </p>
   </div>
 </header>
+{% if router %}
+<section class="ng-surface" style="padding:16px;margin-bottom:16px" aria-label="Monitoring computer">
+  <strong>Monitoring computer (this device)</strong>
+  {% if monitoring_host %}<p><strong>{{ monitoring_host.hostname }}</strong> · <span class="mono">{{ monitoring_host.ip }}</span> · {{ monitoring_host.name }}</p>{% else %}<p>Monitoring adapter unavailable or ambiguous.</p>{% endif %}
+  <small>Shown separately; excluded from client counts and unknown alerts.</small>
+</section>
+{% endif %}
 <section class="ng-live-scene" aria-label="Network monitoring">
   <div class="ng-live-scene__primary">
     <div class="ng-live-scene__top">

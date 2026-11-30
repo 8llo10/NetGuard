@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from scanner.arp_scan import discover, enrich_devices, validate_network
+from scanner.arp_scan import discover, enrich_devices, validate_network, vendor_for_mac
 from netguard.inventory import connect, ingest_scan
 from netguard.network_identity import verify_identity
 from netguard.security_events import state as security_state
@@ -238,6 +238,15 @@ class ScanManager:
         arp_devices = scope.filter(arp_devices)
         router_clients = scope.filter(router_clients)
         windows_clients = scope.filter(windows_clients)
+        arp_macs = {item["mac"] for item in arp_devices}
+        extra = [item for item in windows_clients if item["ip"] and item["mac"] not in arp_macs]
+        metadata = {(item["mac"], item["ip"]): item for item in enrich_devices(extra, labels={})} if extra else {}
+        for item in windows_clients:
+            info = metadata.get((item["mac"], item["ip"]), {})
+            item["manufacturer"] = info.get("manufacturer") or vendor_for_mac(item["mac"])
+            item["device_type"] = info.get("device_type")
+            item["detected_name"] = info.get("device_name")
+            item["detected_name_source"] = info.get("name_source")
         self._set_scan_phase(int(router["id"]), "saving")
         with closing(connect(str(device_database(self.app, router)))) as con:
             candidates = gateway_macs

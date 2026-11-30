@@ -10,6 +10,13 @@
   <span class="ng-count" data-view-count="{{ view }}">{{ records|length }} devices</span>
 </div>
 
+{% if router %}
+<section class="ng-surface" style="padding:16px;margin-bottom:16px" aria-label="Monitoring computer">
+  <strong>Monitoring computer (this device)</strong>
+  {% if monitoring_host %}<p><strong>{{ monitoring_host.hostname }}</strong> · <span class="mono">{{ monitoring_host.ip }}</span> · {{ monitoring_host.name }}</p>{% else %}<p>Monitoring adapter unavailable or ambiguous.</p>{% endif %}
+  <small>Shown separately; excluded from client counts and unknown alerts.</small>
+</section>
+{% endif %}
 <div class="ng-device-summary" aria-label="Inventory counts">
   <span><strong data-stat="inventory_count">{{ devices|length }}</strong> Recorded identities</span>
   <span><strong data-stat="trusted_count">{{ trusted_count }}</strong> Trusted</span>

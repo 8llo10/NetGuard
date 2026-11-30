@@ -6,6 +6,7 @@ are CSRF protected. HTTP endpoints never accept arbitrary scan targets.
 from __future__ import annotations
 
 import sqlite3
+import socket
 import hashlib
 import subprocess
 import csv
@@ -178,7 +179,14 @@ def register_routes(app):
     @app.context_processor
     def template_context():
         router = active_router(app)
+        host = None
+        if router and request.endpoint in {"dashboard", "devices_page"}:
+            subnet = ipaddress.IPv4Network(router["network"])
+            matches = [a for a in active_ipv4_adapters() if ipaddress.IPv4Address(a["ip"]) in subnet and (not router.get("interface") or a["name"] == router["interface"])]
+            if len(matches) == 1:
+                host = {**matches[0], "hostname": socket.gethostname()}
         return {
+            "monitoring_host": host,
             "csrf_token": csrf_token,
             "event_labels": EVENT_LABELS,
             "native_desktop": native_desktop_enabled(),
