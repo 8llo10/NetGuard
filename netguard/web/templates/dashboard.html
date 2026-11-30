@@ -5,7 +5,7 @@
   <div>
     <span class="ng-kicker">NETWORK OPERATIONS</span>
     <h1>Dashboard</h1>
-    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} · Network monitoring</p>
+    <p>{{ router.name if router else 'No active network' }}{% if router %} · <span class="mono">{{ router.network }}</span>{% endif %} </p>
   </div>
 </header>
 <section class="ng-live-scene" aria-label="Network monitoring">
@@ -26,7 +26,7 @@
       {% else %}Waiting for successful scan{% endif %}
     </p>
     <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
-      <div class="ng-live-track__guide"><span id="live-track-fill"></span></div>
+      <div class="ng-live-track__guide"><span id="live-track-fill" data-progress="0"></span></div>
       <div class="ng-live-track__step" data-scan-stage="adapter"><span class="ng-live-track__symbol">{{ icon('router') }}</span><strong>Adapter</strong><small>Validate network</small></div>
       <div class="ng-live-track__step" data-scan-stage="discovery"><span class="ng-live-track__symbol">{{ icon('scan') }}</span><strong>Discovery</strong><small>Detect devices</small></div>
       <div class="ng-live-track__step" data-scan-stage="saving"><span class="ng-live-track__symbol">{{ icon('database') }}</span><strong>Save</strong><small>Record observations</small></div>
@@ -35,7 +35,7 @@
     <div class="ng-live-scene__footer">
       <div class="ng-live-scene__result">
         <strong data-stat="observed_count">{{ recent_seen_count }}</strong>
-        <span>Recently detected clients<br><small>Evidence within 90 seconds</small></span>
+        <span>Recently detected clients<br><small title="Detection does not confirm an active connection.">Evidence within 90 seconds</small></span>
       </div>
       <div class="ng-live-scene__buttons">
         {% if not router %}

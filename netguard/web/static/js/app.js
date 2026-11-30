@@ -5,6 +5,17 @@
   "use strict";
   const uiText = (value) => window.NetGuardI18n?.translate(value) || value;
   const shell = document.getElementById("app-shell");
+  const passwordToggle = document.getElementById("ng-password-toggle");
+  const passwordField = document.getElementById("password");
+  passwordToggle?.addEventListener("click", () => {
+    if (!passwordField) return;
+    const reveal = passwordField.type === "password";
+    passwordField.type = reveal ? "text" : "password";
+    passwordToggle.setAttribute("aria-pressed", String(reveal));
+    const label = uiText(reveal ? "Hide password" : "Show password");
+    passwordToggle.setAttribute("aria-label", label);
+    passwordToggle.title = label;
+  });
   const menu = document.getElementById("menu-toggle");
   const backdrop = document.getElementById("sidebar-backdrop");
 
@@ -393,6 +404,9 @@
   const alertsDialog = document.getElementById("ng-alert-dialog");
   const alertsContent = document.getElementById("ng-alert-dialog-content");
   let alertsInvoker, alertsRequest = 0;
+  const alertIndicator = document.getElementById("ng-alert-indicator");
+  let lastViewedAlertCount = null;
+  let lastViewedNetwork = null;
   async function loadAlerts(response = null) {
     const serial = ++alertsRequest;
     try {
@@ -401,10 +415,14 @@
       const html = await res.text();
       if (serial !== alertsRequest || !alertsDialog.open) return;
       alertsContent.innerHTML = html;
+      alertsContent.removeAttribute("aria-busy");
       bindDesktopControls(alertsContent);
       updateAge();
     } catch (_) {
-      if (serial === alertsRequest && alertsDialog.open) alertsContent.textContent = uiText("Could not load alerts. Close and try again.");
+      if (serial === alertsRequest && alertsDialog.open) {
+        alertsContent.removeAttribute("aria-busy");
+        alertsContent.textContent = uiText("Could not load alerts. Close and try again.");
+      }
     }
   }
   document.addEventListener("click", event => {
@@ -414,6 +432,10 @@
       if (!alertsDialog.open) {
         alertsInvoker = trigger;
         alertsDialog.showModal();
+        document.body.classList.add("ng-modal-open");
+        alertsContent.setAttribute("aria-busy", "true");
+        if (alertIndicator) alertIndicator.hidden = true;
+        lastViewedAlertCount = initialAlertCount;
         alertsContent.textContent = uiText("Loading alerts…");
         loadAlerts();
       }
@@ -437,6 +459,8 @@
   });
   alertsDialog?.addEventListener("close", () => {
     ++alertsRequest;
+    document.body.classList.remove("ng-modal-open");
+    alertsContent.removeAttribute("aria-busy");
     alertsContent.replaceChildren();
     bindDesktopControls();
     alertsInvoker?.focus();
@@ -727,6 +751,11 @@
         initialUnknownAlertCount = null;
       }
       const totalAlerts = Number(data.alert_count || 0);
+      if (lastViewedNetwork !== selectedProfileId) {
+        lastViewedNetwork = selectedProfileId;
+        lastViewedAlertCount = totalAlerts;
+      }
+      if (alertIndicator) alertIndicator.hidden = lastViewedAlertCount === null || totalAlerts <= lastViewedAlertCount;
       const unknownAlerts = Number(data.unknown_alert_count || 0);
       if (initialAlertCount !== null && totalAlerts > initialAlertCount) {
         const unknownDelta = initialUnknownAlertCount === null ? 0

@@ -56,7 +56,7 @@
     if (fill) {
       const fixed = running ? Math.max(0, activeIndex) / (phases.length - 1) * 100
         : hasSaved && fresh && !failed ? 100 : 0;
-      fill.style.width = fixed + "%";
+      fill.dataset.progress = String(Math.round(fixed));
     }
     if (chart && data.last_scan?.id != null) {
       const id = String(data.last_scan.id);

@@ -14,7 +14,7 @@
   <span><strong data-stat="inventory_count">{{ devices|length }}</strong> Recorded identities</span>
   <span><strong data-stat="trusted_count">{{ trusted_count }}</strong> Trusted</span>
   <span><strong data-stat="recent_unknown_count">{{ recent_unknown_count }}</strong> Recently detected · Unapproved</span>
-  <span class="ng-device-summary__note">One record per MAC · approvals persist after rescans</span>
+  
 </div>
 
 <section class="ng-surface ng-surface--table ng-inventory-surface">
@@ -62,7 +62,7 @@
   </div>
   <p class="ng-no-results" data-no-matches hidden>No matching devices. Try a full MAC address, an IP, or a name.</p>
   <footer class="ng-table-foot">
-    <span>{{ icon('info') }} Connection status is confirmed only by a supported access point or local hotspot. A missed response does not prove disconnection.</span>
+    <span>{{ icon('info') }} A missed response does not prove disconnection.</span>
     <a href="{{ url_for('history_page') }}">Scan history {{ icon('arrow-right') }}</a>
   </footer>
 </section>

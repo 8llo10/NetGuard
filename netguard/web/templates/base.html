@@ -9,10 +9,10 @@
   <title>{{ title or 'NetGuard' }} · NetGuard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/clean.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261130-popup-icons') }}">
-  <script src="{{ url_for('static', filename='js/i18n.js', v='20261130-popup-icons') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/app.js', v='20261130-popup-icons') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/ux-live.js', v='20261130-popup-icons') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261130-final-polish') }}">
+  <script src="{{ url_for('static', filename='js/i18n.js', v='20261130-final-polish') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='20261130-final-polish') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/ux-live.js', v='20261130-final-polish') }}" defer></script>
 </head>
 <body data-native-desktop="{{ 'yes' if native_desktop else 'no' }}" data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}" data-profile-id="{{ active_router.id if active_router else '' }}" data-alert-count="{{ alert_count if alert_count is defined else '' }}" data-unknown-alert-count="{{ unknown_alert_count if unknown_alert_count is defined else '' }}" data-wifi-event-id="{{ latest_wifi_event_id if latest_wifi_event_id is defined else '' }}" data-confirmed-count="{{ router_confirmed_count if router_confirmed_count is defined else '' }}" data-trusted-count="{{ trusted_count if trusted_count is defined else '' }}" data-unknown-count="{{ unknown_count if unknown_count is defined else '' }}" data-recent-count="{{ recent_seen_count if recent_seen_count is defined else '' }}" data-presence-revision="{{ presence_revision or '' }}" data-event-revision="{{ event_revision or '' }}">
 {% from 'macros.html' import icon %}
@@ -70,14 +70,14 @@
           {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>{{ icon('chevron-down') }}
         </a>
         {% endif %}
-        <button type="button" class="ng-header-alert" data-open-alerts aria-label="Alerts" title="Alerts" aria-haspopup="dialog" aria-controls="ng-alert-dialog">{{ icon('bell') }}</button>
+        <button type="button" class="ng-header-alert" data-open-alerts aria-label="Alerts" title="Alerts" aria-haspopup="dialog" aria-controls="ng-alert-dialog">{{ icon('bell') }}<span class="ng-alert-indicator" id="ng-alert-indicator" hidden aria-hidden="true"></span></button>
         <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every three seconds; discovery runs separately">
           <i class="live-badge__dot" aria-hidden="true"></i><span id="live-badge-text">Connecting</span>
         </span>
       </div>
     </header>
     <dialog id="ng-alert-dialog" class="ng-alert-dialog" aria-labelledby="ng-alert-dialog-title" data-alert-url="{{ url_for('alerts_page', fragment=1) }}">
-      <header class="ng-alert-dialog-head"><h2 id="ng-alert-dialog-title">Alerts</h2><button type="button" class="icon-button" data-close-alerts aria-label="Close alerts">{{ icon('close') }}</button></header>
+      <header class="ng-alert-dialog-head"><div class="ng-alert-heading">{{ icon('bell') }}<h2 id="ng-alert-dialog-title">Alerts</h2></div><button type="button" class="icon-button" data-close-alerts aria-label="Close alerts">{{ icon('close') }}</button></header>
       <div id="ng-alert-dialog-content" aria-live="polite"></div>
     </dialog>
     <div class="page-wrap">

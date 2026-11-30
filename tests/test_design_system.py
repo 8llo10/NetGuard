@@ -15,6 +15,22 @@ DESIGN = ROOT / "netguard" / "web" / "static" / "css" / "design-system.css"
 
 
 class UnifiedDesignSystemTests(unittest.TestCase):
+    def test_final_polish_uses_accessible_controls_and_real_scan_stages(self):
+        shell = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        login = (TEMPLATES / "login.html").read_text(encoding="utf-8")
+        css = DESIGN.read_text(encoding="utf-8")
+        js = (ROOT / "netguard/web/static/js/app.js").read_text(encoding="utf-8")
+        ux = (ROOT / "netguard/web/static/js/ux-live.js").read_text(encoding="utf-8")
+        self.assertIn('id="ng-alert-indicator" hidden', shell)
+        self.assertIn('aria-haspopup="dialog"', shell)
+        self.assertIn('id="ng-password-toggle"', login)
+        self.assertIn('aria-pressed="false"', login)
+        self.assertIn('passwordField.type = reveal', js)
+        self.assertIn('fill.dataset.progress', ux)
+        self.assertNotIn('fill.style.width', ux)
+        self.assertIn('data-progress="100"', css)
+        self.assertIn('prefers-reduced-motion:reduce', css)
+
     def test_shared_shell_loads_one_canonical_override_last(self):
         html = (TEMPLATES / "base.html").read_text(encoding="utf-8")
         self.assertEqual(html.count("design-system.css"), 1)

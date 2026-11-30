@@ -19,10 +19,10 @@
         <button type="button" data-ui-language="ar" aria-pressed="false" lang="ar">العربية</button>
       </div>
       <div class="auth-form-head">
-        <span class="auth-welcome-icon">{{ icon('lock') }}</span>
+        <span class="auth-welcome-icon">{{ icon('user') }}</span>
         <span class="eyebrow">ADMIN ACCESS</span>
         <h2>Welcome back</h2>
-        <p>Sign in to your local workspace.</p>
+        
       </div>
       {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}<div class="flash flash--{{ category|e }}" role="alert">{{ icon('notice-success' if category == 'success' else 'notice-error' if category == 'error' else 'notice-warning' if category == 'warning' else 'info') }} {{ message }}</div>{% endfor %}
@@ -33,7 +33,7 @@
         <label for="username">Username</label>
         <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" maxlength="64" required autofocus>
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" maxlength="256" required>
+        <div class="ng-password-field"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" maxlength="256" required><button type="button" id="ng-password-toggle" class="ng-password-toggle" aria-label="Show password" title="Show password" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <button type="submit" class="button button--primary button--wide">Sign in {{ icon('arrow-right') }}</button>
       </form>
 
