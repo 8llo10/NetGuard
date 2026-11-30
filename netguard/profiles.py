@@ -263,7 +263,7 @@ def edit_profile(
     next_network, next_gateway = checked_router_address(
         network if network is not None else profile["network"], next_gateway
     )
-    if next_network != profile["network"]:
+    if next_network != profile["network"] or next_gateway != profile["gateway"]:
         # A profile ID owns one network's evidence. It is safe to correct a
         # typo before its first scan, never to merge two unrelated subnets.
         db_file = con.execute("PRAGMA database_list").fetchone()[2]
@@ -279,7 +279,7 @@ def edit_profile(
             if has_history:
                 raise ValueError(
                     "This profile already has scan history. Add a new profile "
-                    "for a different subnet so existing device evidence stays separate."
+                    "for a different subnet or gateway so existing device evidence stays separate."
                 )
     next_ssh_user, next_ssh_port = checked_ssh(
         ssh_user if ssh_user is not None else profile["ssh_user"],

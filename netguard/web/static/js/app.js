@@ -354,10 +354,13 @@
       : supportsDesktopAlerts ? "Off. You decide whether to enable this optional feature."
       : "This browser does not support desktop notifications here.";
   }
+  const boundDesktopControls = new WeakSet();
   function bindDesktopControls(root = document) {
   desktopAlertsButton = root.querySelector("#desktop-alerts-toggle");
   desktopAlertsTest = root.querySelector("#desktop-alerts-test");
   desktopAlertsState = root.querySelector("#desktop-alerts-state");
+  if (desktopAlertsButton && boundDesktopControls.has(desktopAlertsButton)) { displayDesktopAlertState(); return; }
+  if (desktopAlertsButton) boundDesktopControls.add(desktopAlertsButton);
   desktopAlertsButton?.addEventListener("click", async () => {
     if (!supportsDesktopAlerts) return;
     try {

@@ -19,7 +19,7 @@ from flask import (
     request, session, url_for,
 )
 
-from netguard.notifications import email_config, native_desktop_enabled, send_desktop, telegram_config, send_telegram
+from netguard.notifications import native_desktop_enabled, send_desktop
 from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_security_events
 from netguard.security_events import EVENT_LABELS
 from netguard.profiles import (
@@ -36,6 +36,7 @@ from netguard.network import (
 )
 from netguard.diagnostics import assess_profile, with_runtime
 from netguard.storage_health import storage_health
+from netguard.local_maintenance import backup, prune
 from netguard.data_reset import clear_current_network, clear_everything
 from netguard.wifi_presence import connected_stations, station_events
 from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
@@ -702,6 +703,41 @@ def register_routes(app):
             # When a profile is added/selected/edited, begin its first scan now.
             if manager.monitor_enabled and not app.config["TESTING"]:
                 manager.start_scan(rapid=True)
+        return redirect(url_for("settings_page"))
+
+    @app.post("/settings/maintenance")
+    @login_required
+    def maintain_inventory():
+        action = request.form.get("action")
+        if action not in ("backup", "prune"):
+            abort(400)
+        address = str(g.user["id"])
+        if not reset_limiter.reserve(address):
+            flash("Too many password attempts. Try again in five minutes.", "error")
+            return redirect(url_for("settings_page"))
+        if verify_user(g.user["username"], request.form.get("password", "")) is None:
+            flash("Administrator password is incorrect.", "error")
+            return redirect(url_for("settings_page"))
+        reset_limiter.clear(address)
+        try:
+            with app.extensions["netguard_scan"].maintenance():
+                router = active_router(app)
+                verify_form_network(router)
+                if not router:
+                    abort(400)
+                path = device_database(app, router)
+                if action == "backup":
+                    saved = backup(path)
+                    flash("Backup created: " + saved.name, "success")
+                else:
+                    if request.form.get("confirmation") != "ARCHIVE HISTORY":
+                        abort(400)
+                    saved, scans, observations = prune(path)
+                    flash(f"Backup created: {saved.name}. Removed {scans} old scans and {observations} observations.", "success")
+                audit_action(g.user["username"], "INVENTORY_" + action.upper(), network_id=router["id"])
+        except (ValueError, OSError, sqlite3.Error, RuntimeError):
+            app.logger.exception("Inventory maintenance failed")
+            flash("Maintenance failed. Check local logs.", "error")
         return redirect(url_for("settings_page"))
 
     @app.post("/settings/reset")

@@ -10,6 +10,7 @@ from typing import Any
 
 from scanner.arp_scan import discover, enrich_devices, validate_network
 from netguard.inventory import connect, ingest_scan
+from netguard.network_identity import verify_identity
 from netguard.security_events import monitor_health
 from netguard.diagnostics import failure_diagnostic
 from netguard.profiles import active_profile, open_profiles
@@ -237,6 +238,10 @@ class ScanManager:
         windows_clients = scope.filter(windows_clients)
         self._set_scan_phase(int(router["id"]), "saving")
         with closing(connect(str(device_database(self.app, router)))) as con:
+            candidates = gateway_macs
+            if router["gateway"] == adapter["ip"]:
+                candidates = {str(a.address).replace("-",":").lower() for a in __import__("psutil").net_if_addrs().get(adapter["name"],[]) if a.family == __import__("psutil").AF_LINK}
+            verify_identity(con, router["gateway"], candidates, require_evidence=not self.app.config["TESTING"])
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
                 passes=passes if sources["arp"]["status"] == "passed" else 0, windows=windows_clients,

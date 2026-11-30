@@ -179,6 +179,22 @@
     <span><strong>{{ storage.observations }}</strong> Saved observations</span>
     <span><strong>{{ storage.events }}</strong> Saved events</span>
   </div>
+  <details class="ng-options"><summary>Backup and retention</summary>
+    <p>Backups stay in the local data folder. Retention keeps security events, trusted devices and linked evidence. Restore using the offline administrator command.</p>
+    <form method="post" action="{{ url_for('maintain_inventory') }}" class="settings-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="profile_id" value="{{ active_router.id }}">
+      <input type="hidden" name="action" value="backup">
+      <label>Administrator password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button button--primary" type="submit">Create backup</button>
+    </form>
+    <form method="post" action="{{ url_for('maintain_inventory') }}" class="settings-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="profile_id" value="{{ active_router.id }}">
+      <input type="hidden" name="action" value="prune">
+      <label>Type ARCHIVE HISTORY<input name="confirmation" required autocomplete="off"></label>
+      <label>Administrator password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="ng-outline-action" type="submit">Archive scans older than 90 days</button>
+    </form>
+  </details>
   {% if storage.low_space %}<p role="alert" class="ng-error">Low disk space. Free up storage to avoid losing future monitoring evidence.</p>{% endif %}
 </section>
 {% endif %}

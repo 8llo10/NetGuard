@@ -109,7 +109,9 @@ def assess_profile(profile: dict | None, adapters: list[dict[str, Any]]) -> dict
 def failure_diagnostic(phase: str, exc: Exception) -> dict[str, str]:
     """Stable, safe operator guidance; raw exception text stays in local logs."""
     message = str(exc).lower()
-    if phase == "adapter":
+    if "network identity" in message:
+        code, title, action = "NETWORK_IDENTITY", "Network identity unverified", "Check the gateway and select the correct saved network or create a new profile."
+    elif phase == "adapter":
         if "more than one" in message or "ambiguous" in message:
             code, title, action = "ADAPTER_AMBIGUOUS", "Multiple matching adapters", "Select exactly one network adapter in Networks."
         else:

@@ -24,7 +24,32 @@ def main(argv=None) -> int:
     run.add_argument("--port", type=int, default=5000)
     run.add_argument("--interval", type=int, default=10, help="Auto scan period in seconds (>=10); page updates each second")
     run.add_argument("--no-monitor", action="store_true")
+    restore_parser = commands.add_parser("restore-network", help="Restore a selected network backup while NetGuard is stopped")
+    restore_parser.add_argument("--backup", required=True)
+    restore_parser.add_argument("--confirm", required=True, choices=["RESTORE"])
     args = parser.parse_args(argv)
+
+    if args.command == "restore-network":
+        from .services import active_router, device_database
+        from netguard.local_maintenance import restore
+        from .auth import verify_user
+        app = create_app()
+        with app.app_context():
+            username = input("Administrator username: ")
+            if not verify_user(username, getpass.getpass("Administrator password: ")):
+                print("Authentication failed.", file=sys.stderr)
+                return 1
+            router = active_router(app)
+            if not router:
+                print("Select the network before stopping NetGuard.", file=sys.stderr)
+                return 1
+            try:
+                safety = restore(device_database(app, router), args.backup)
+            except Exception as exc:
+                print(f"Restore failed: {exc}", file=sys.stderr)
+                return 1
+            print(f"Restored. Previous data saved in {safety.name}")
+        return 0
 
     if args.command == "create-admin":
         app = create_app()
