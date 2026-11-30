@@ -276,7 +276,7 @@ def register_routes(app):
             except ValueError as exc:
                 flash(str(exc), "error")
             else:
-                audit_action(g.user["username"], "DEVICE_APPROVED", network_id=router["id"], target=normalize_mac(mac))
+                audit_action(g.user["username"], "DEVICE_APPROVED", network_id=router["id"], target="MAC ending " + normalize_mac(mac)[-5:])
                 flash("Device added to Trusted.", "success")
         return redirect(url_for("unknown_page"))
 
@@ -302,7 +302,7 @@ def register_routes(app):
                         (name, owner or None, mac),
                     ).rowcount
             if updated:
-                audit_action(g.user["username"], "DEVICE_LABEL_UPDATED", network_id=router["id"], target=mac)
+                audit_action(g.user["username"], "DEVICE_LABEL_UPDATED", network_id=router["id"], target="MAC ending " + mac[-5:])
             flash("Device label updated." if updated else "Device not found.",
                   "success" if updated else "error")
         except ValueError as exc:
@@ -346,7 +346,7 @@ def register_routes(app):
                              "Administrator revoked trust"),
                         )
             if cur.rowcount:
-                audit_action(g.user["username"], "DEVICE_TRUST_REVOKED", network_id=router["id"], target=mac)
+                audit_action(g.user["username"], "DEVICE_TRUST_REVOKED", network_id=router["id"], target="MAC ending " + mac[-5:])
             flash("Device moved to Unknown." if cur.rowcount else "Device not found.",
                   "success" if cur.rowcount else "error")
         return redirect(url_for("trusted_page"))
@@ -675,7 +675,7 @@ def register_routes(app):
                 flash(
                     f"Removed {result['networks']} network profiles and erased all "
                     "local device, scan, alert and lab records. "
-                    "Admin login is retained. Monitoring waits for a new network.",
+                    "Admin login and administrative audit are retained. Monitoring waits for a new network.",
                     "success",
                 )
         return redirect(url_for("settings_page"))
