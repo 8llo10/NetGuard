@@ -247,8 +247,8 @@ def register_routes(app):
         state = _overview(app)
         state["activity"] = _activity(app, state["router"])
         state["recent_devices"] = sorted(
-            [d for d in state["devices"] if d["recently_seen"]],
-            key=lambda d: d["last_seen_utc"], reverse=True
+            [d for d in state["devices"] if not d["archived_unknown"]],
+            key=lambda d: (d["recently_seen"], d["last_seen_utc"]), reverse=True
         )[:7]
         with closing(connect(str(device_database(app, state["router"])))) as con:
             state["recent_alerts"] = recent_security_events(con, limit=4)
@@ -261,7 +261,7 @@ def register_routes(app):
     @login_required
     def devices_page():
         state = _overview(app)
-        scope = request.args.get("scope", "recent")
+        scope = request.args.get("scope", "all")
         if scope not in {"recent", "all", "connected", "disconnected", "archived"}:
             abort(400, "Unsupported device scope.")
         recent_devices = [d for d in state["devices"] if d["recently_seen"]]
@@ -862,8 +862,8 @@ def register_routes(app):
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
         if view == "preview":
             rows = sorted(
-                (d for d in rows if d["recently_seen"]),
-                key=lambda d: d["last_seen_utc"], reverse=True,
+                (d for d in rows if not d["archived_unknown"]),
+                key=lambda d: (d["recently_seen"], d["last_seen_utc"]), reverse=True,
             )[:7]
         return render_template(
             "partials/device_rows.html", records=rows,

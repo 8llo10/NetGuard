@@ -234,6 +234,17 @@ class ScanManager:
             outcome("gateway", "passed", "A gateway ARP reply was observed during this cycle.")
         else:
             outcome("gateway", "not_tested", "No unique gateway reply was observed; reachability is unverified.")
+        # Refresh Windows evidence after active ARP; the OS neighbor cache may now contain additional reachable peers.
+        if not self.app.config["TESTING"] and not hotspot_complete:
+            refreshed = read_windows_evidence(adapter, subnet, router["gateway"])
+            if getattr(refreshed, "hotspot_complete", False):
+                windows_clients = refreshed
+                hotspot_complete = True
+                outcome("windows", "passed", "Complete hotspot client report received.")
+            elif refreshed:
+                by_key = {(x["mac"], x["ip"], x["evidence"]): x for x in [*windows_clients, *refreshed]}
+                windows_clients = list(by_key.values())
+                outcome("windows", "passed", "Reachable Windows neighbors collected before and after active discovery.")
         scope = ClientScope(ignored_ips, ignored_macs)
         arp_devices = scope.filter(arp_devices)
         router_clients = scope.filter(router_clients)

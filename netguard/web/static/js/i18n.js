@@ -157,6 +157,8 @@
     "Detected recently": "تم رصده مؤخرًا",
     "Not detected recently": "لم يُرصد مؤخرًا",
     "Recently detected clients and saved device history.": "الأجهزة التي استجابت مؤخرًا وسجل الأجهزة المحفوظ.",
+    "No saved clients": "لا توجد أجهزة محفوظة",
+    "Run a scan or check Network readiness.": "شغّل الفحص أو راجع جاهزية الشبكة.",
     "No clients detected recently": "لا توجد أجهزة مستجيبة مؤخرًا",
     "Devices stay in All saved even after recent evidence expires. Check the Hotspot connection or run Scan now.": "تبقى الأجهزة القديمة في All saved حتى بعد انتهاء فترة الرصد الحديث. تأكد من Hotspot أو شغّل Scan now.",
     "Check the Hotspot or open All saved for earlier observations.": "تحقق من Hotspot أو افتح All saved للسجلات السابقة.",
