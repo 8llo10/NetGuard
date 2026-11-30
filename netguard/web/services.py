@@ -12,6 +12,7 @@ from typing import Any
 from scanner.arp_scan import discover, enrich_devices, validate_network
 from netguard.inventory import connect, ingest_scan
 from netguard.network_identity import verify_identity
+from netguard.security_events import state as security_state
 from netguard.security_events import monitor_health
 from netguard.diagnostics import failure_diagnostic
 from netguard.profiles import active_profile, open_profiles
@@ -502,6 +503,12 @@ class ScanManager:
                     if self._signature(active) != signature:
                         break
                     with closing(connect(str(device_database(self.app, active)))) as con:
+                        # Do not accept asynchronous events before a verified scan.
+                        if not self.app.config["TESTING"]:
+                            with self._state_lock:
+                                verified = self._scan_status_profile_id == active["id"] and self._last_success and not self._last_error
+                            if not verified or not security_state(con, "identity-gateway-mac"):
+                                continue
                         record_hostapd_event(con, event)
         except (OSError, ValueError, ConnectionError):
             self.app.logger.warning("OpenWrt event stream unavailable; association snapshots remain separate")

@@ -18,6 +18,15 @@ class MaintenanceTests(unittest.TestCase):
         self.network = "192.168.68.0/24"
         self.mac = "02:00:00:00:00:22"
 
+    def test_workspace_lock_blocks_concurrent_restore(self):
+        from netguard.workspace_lock import workspace_lock
+        with workspace_lock(self.path.parent):
+            with self.assertRaises(RuntimeError):
+                with workspace_lock(self.path.parent):
+                    self.fail("Concurrent access was not blocked")
+        with workspace_lock(self.path.parent):
+            pass
+
     def test_identity_rejects_wrong_or_missing_gateway(self):
         with closing(connect(str(self.path))) as con:
             verify_identity(con, "192.168.68.1", {"00:11:22:33:44:55"})

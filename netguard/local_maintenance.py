@@ -11,6 +11,8 @@ def backup(path):
     path = Path(path)
     directory = path.parent / "backups"
     directory.mkdir(mode=0o700, exist_ok=True)
+    if directory.resolve().parent != path.parent.resolve() or directory.is_symlink():
+        raise ValueError("Backup directory must remain inside the local workspace.")
     dest = directory / (path.stem + "-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8] + ".sqlite3")
     try:
         with closing(connect(str(path))) as source, closing(sqlite3.connect(str(dest))) as target:
@@ -31,6 +33,8 @@ def restore(path, name):
     source_path = (directory / name).resolve()
     if source_path.parent != directory or not source_path.is_file():
         raise ValueError("Backup not found.")
+    if not path.is_file():
+        raise ValueError("The selected network has no existing database.")
     with closing(sqlite3.connect(source_path.as_uri()+"?mode=ro", uri=True)) as source, closing(connect(str(path))) as target:
         if source.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or source.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("Backup integrity check failed.")
@@ -38,7 +42,7 @@ def restore(path, name):
             raise ValueError("Backup schema differs from the current database.")
         old = state(target,"identity-gateway-mac") or state(target,"gateway-mac")
         new = state(source,"identity-gateway-mac") or state(source,"gateway-mac")
-        if old and old != new:
+        if old != new:
             raise ValueError("Backup network identity does not match.")
         safety = backup(path)
         source.backup(target)

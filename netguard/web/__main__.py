@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import create_app
 from .auth import create_admin
+from netguard.workspace_lock import workspace_lock
 
 
 def main(argv=None) -> int:
@@ -32,7 +33,7 @@ def main(argv=None) -> int:
     if args.command == "restore-network":
         from .services import active_router, device_database
         from netguard.local_maintenance import restore
-        from .auth import verify_user
+        from .auth import verify_user, audit_action
         app = create_app()
         with app.app_context():
             username = input("Administrator username: ")
@@ -44,7 +45,9 @@ def main(argv=None) -> int:
                 print("Select the network before stopping NetGuard.", file=sys.stderr)
                 return 1
             try:
-                safety = restore(device_database(app, router), args.backup)
+                with workspace_lock(app.config['DATA_DIR']):
+                    safety = restore(device_database(app, router), args.backup)
+                    audit_action(username, 'INVENTORY_RESTORED', network_id=router['id'])
             except Exception as exc:
                 print(f"Restore failed: {exc}", file=sys.stderr)
                 return 1
@@ -69,9 +72,17 @@ def main(argv=None) -> int:
     if args.port < 1 or args.port > 65535 or args.interval < 10:
         parser.error("--port must be 1–65535 and --interval at least 10 seconds")
     app = create_app()
-    if not args.no_monitor:
-        app.extensions["netguard_scan"].start_monitor(args.interval)
-    app.run(host=args.host, port=args.port, debug=False, use_reloader=False, threaded=True)
+    try:
+        with workspace_lock(app.config["DATA_DIR"]):
+            if not args.no_monitor:
+                app.extensions["netguard_scan"].start_monitor(args.interval)
+            try:
+                app.run(host=args.host, port=args.port, debug=False, use_reloader=False, threaded=True)
+            finally:
+                app.extensions["netguard_scan"].stop_monitor()
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     return 0
 
 

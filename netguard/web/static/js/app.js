@@ -397,7 +397,7 @@
     const serial = ++alertsRequest;
     try {
       const res = response || await fetch(alertsDialog.dataset.alertUrl, {credentials:"same-origin", cache:"no-store"});
-      if (!res.ok || !new URL(res.url, location.href).searchParams.has("fragment")) throw Error("alerts");
+      if (!res.ok || new URL(res.url, location.href).pathname !== new URL(alertsDialog.dataset.alertUrl, location.href).pathname || !new URL(res.url, location.href).searchParams.has("fragment")) throw Error("alerts");
       const html = await res.text();
       if (serial !== alertsRequest || !alertsDialog.open) return;
       alertsContent.innerHTML = html;

@@ -44,3 +44,13 @@ class SessionSecurityTests(unittest.TestCase):
         self.login()
         self.assertEqual(self.client.post("/logout").status_code,400)
         self.assertEqual(self.client.get("/api/status").status_code,200)
+
+    def test_maintenance_rejects_unauthenticated_and_missing_csrf(self):
+        self.assertEqual(self.client.get("/alerts?fragment=1").status_code,302)
+        self.login()
+        self.assertEqual(self.client.post("/settings/maintenance",data={"action":"backup"}).status_code,400)
+        popup=self.client.get("/alerts?fragment=1")
+        self.assertEqual(popup.status_code,200)
+        self.assertNotIn(b"<!DOCTYPE html>",popup.data)
+        self.assertNotIn(b"Administrator email",popup.data)
+        self.assertNotIn(b"Mobile notifications (Telegram)",popup.data)
