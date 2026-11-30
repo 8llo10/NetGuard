@@ -10,6 +10,7 @@ from typing import Any
 
 from scanner.arp_scan import discover, enrich_devices, validate_network
 from netguard.inventory import connect, ingest_scan
+from netguard.security_events import monitor_health
 from netguard.profiles import active_profile, open_profiles
 from netguard.router_snapshot import load_router_snapshot
 from netguard.network import (
@@ -185,6 +186,8 @@ class ScanManager:
             arp_devices = enrich_devices(found, labels={})
         # Filter before ingest_scan so a local host/gateway can neither
         # inflate client counts nor generate a misleading new-device alert.
+        gateway_macs = {item['mac'] for item in arp_devices if item['ip'] == router['gateway']}
+        gateway_observation = (router['gateway'], next(iter(gateway_macs))) if len(gateway_macs) == 1 and router['gateway'] != adapter['ip'] else None
         scope = ClientScope(ignored_ips, ignored_macs)
         arp_devices = scope.filter(arp_devices)
         router_clients = scope.filter(router_clients)
@@ -196,7 +199,10 @@ class ScanManager:
                 passes=passes, windows=windows_clients,
                 email_enabled=bool(email_config()), desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
                 reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
+                gateway_observation=gateway_observation,
             )
+            with con:
+                monitor_health(con, str(subnet), success=True, desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=bool(email_config()))
             new_alerts = con.execute(
                 "SELECT COUNT(*) FROM alerts WHERE scan_id=?", (scan_id,)
             ).fetchone()[0]
@@ -260,6 +266,7 @@ class ScanManager:
                         self._scan_phase = "complete"
                         self._repeated_error_count = 0
             except Exception as exc:
+                failed_phase = self._scan_phase
                 error_message = f"{type(exc).__name__}: {exc}"
                 with self._state_lock:
                     repeated = error_message == self._last_error
@@ -277,6 +284,16 @@ class ScanManager:
                         self._router_error = "OpenWrt connection or AP snapshot failed"
                         self._last_router_success = None
                         self._router_station_count = None
+                if router_for_attempt:
+                    try:
+                        with self._scan_lock:
+                            if generation == self._configuration_generation and not self._maintenance and active_router(self.app) == router_for_attempt:
+                                with closing(connect(str(device_database(self.app, router_for_attempt)))) as con, con:
+                                    monitor_health(con, router_for_attempt['network'], success=False,
+                                                   adapter_error=isinstance(exc, ValueError) and failed_phase == 'adapter',
+                                                   desktop=native_desktop_enabled() and not self.app.config['TESTING'], email=bool(email_config()))
+                    except Exception:
+                        self.app.logger.exception('Could not persist monitoring health')
                 if should_log:
                     if isinstance(exc, ValueError):
                         self.app.logger.warning(
