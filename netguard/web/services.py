@@ -149,7 +149,11 @@ class ScanManager:
             if not path:
                 raise ValueError("Router snapshot path is not configured.")
             # A snapshot is imported evidence, never an automatic live API.
-            router_clients = load_router_snapshot(path, str(subnet))
+            try:
+                router_clients = load_router_snapshot(path, str(subnet))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                self.app.logger.warning('Imported router report unavailable; continuing with live discovery: %s', exc)
+                router_clients = []
         elif router["mode"] == "openwrt_ssh":
             # These are actual hostapd associated Wi-Fi stations. A client
             # may have no IP yet; never invent one to fit the ARP inventory.
