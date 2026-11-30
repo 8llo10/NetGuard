@@ -42,6 +42,7 @@
         </div>
         <form action="{{ url_for('label_device') }}" method="post" class="ng-device-label-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="profile_id" value="{{ router.id if router else '' }}">
           <input type="hidden" name="mac" value="{{ device.mac }}">
           <input type="hidden" name="return_view" value="{{ view or 'all' }}">
           <label>Friendly name <input name="name" value="{{ device.name if device.name != 'Unknown' else '' }}" placeholder="e.g. My iPhone" maxlength="100" required></label>
@@ -64,6 +65,7 @@
         <summary class="ng-outline-action">Verify device {{ icon('chevron-down') }}</summary>
         <form action="{{ url_for('approve') }}" method="post" class="review-form ng-approval-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="profile_id" value="{{ router.id if router else '' }}">
           <input type="hidden" name="mac" value="{{ device.mac }}">
           <h3>Verify before trusting</h3>
           <p>Check this physical device on the current Wi-Fi. Changing MAC mode may assign a new MAC: reconnect, then confirm the exact address matches NetGuard.</p>
@@ -106,7 +108,8 @@
       {% else %}
       <form action="{{ url_for('untrust') }}" method="post" data-confirm="Move this device back to Unknown?">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="mac" value="{{ device.mac }}">
+        <input type="hidden" name="profile_id" value="{{ router.id if router else '' }}">
+          <input type="hidden" name="mac" value="{{ device.mac }}">
         <button class="ng-text-action" type="submit">Revoke trust</button>
       </form>
       {% endif %}
