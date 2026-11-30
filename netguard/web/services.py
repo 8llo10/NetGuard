@@ -170,13 +170,21 @@ class ScanManager:
         elif router["mode"] == "openwrt_ssh":
             # These are actual hostapd associated Wi-Fi stations. A client
             # may have no IP yet; never invent one to fit the ARP inventory.
-            router_stations = read_associated_clients(router)
-            outcome("router", "passed", "Live access point client list received.")
+            try:
+                router_stations = read_associated_clients(router)
+            except (OSError, RuntimeError, ValueError) as exc:
+                outcome("router", "failed", "Router client list unavailable. Local discovery continues.")
+                self.app.logger.warning("Router source unavailable: %s", exc)
+                with self._state_lock:
+                    self._router_status_profile_id = int(router["id"])
+                    self._router_error = "Router client list unavailable"
+            else:
+                outcome("router", "passed", "Live access point client list received.")
             # Include verified AP MAC associations even before DHCP/neighbor
             # resolution; the inventory stores unknown IP as NULL, never fake.
             router_clients = [
                 {"ip": item["ip"], "mac": item["mac"]}
-                for item in router_stations
+                for item in router_stations or []
             ]
         else:
             router_clients = []
@@ -195,7 +203,7 @@ class ScanManager:
             outcome("windows", "passed", "Windows supplied recent device evidence; complete hotspot association is not verified.")
         else:
             outcome("windows", "not_tested", "No Windows discovery evidence available; this does not prove the network is empty.")
-        if router["mode"] == "openwrt_ssh" or windows_clients or hotspot_complete:
+        if router_stations is not None or windows_clients or hotspot_complete:
             # hostapd can list an associated phone even if Npcap/ARP fails.
             # Do not misreport this as an SSH or router failure.
             try:
@@ -231,7 +239,7 @@ class ScanManager:
         with closing(connect(str(device_database(self.app, router)))) as con:
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,
-                passes=passes, windows=windows_clients,
+                passes=passes if sources["arp"]["status"] == "passed" else 0, windows=windows_clients,
                 email_enabled=bool(email_config()), desktop_enabled=native_desktop_enabled() and not self.app.config['TESTING'],
                 reminder_seconds=self.app.config.get('ALERT_REMINDER_SECONDS', 1800),
                 gateway_observation=gateway_observation, hotspot_complete=hotspot_complete,
