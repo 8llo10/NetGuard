@@ -160,7 +160,7 @@ class ScanManager:
                 raise ValueError("Router snapshot path is not configured.")
             # A snapshot is imported evidence, never an automatic live API.
             try:
-                router_clients = load_router_snapshot(path, str(subnet))
+                router_clients = load_router_snapshot(path, str(subnet), allowed_root="results")
                 outcome("router", "passed", "Imported report loaded; this is not a live router connection.")
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 self.app.logger.warning('Imported router report unavailable; continuing with live discovery: %s', exc)
