@@ -799,6 +799,9 @@
   }
   if (wifiLive) window.setInterval(refreshWifi, 3000);
 
-  window.setInterval(refreshStatus, 1000);
+  window.setInterval(refreshStatus, 3000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshStatus();
+  });
   refreshStatus();
 })();
