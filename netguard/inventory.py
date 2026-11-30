@@ -428,7 +428,8 @@ def inventory(
             device["confirmed_online"] = True
             device["recently_seen"] = True
         elif (station and not bool(station["associated"]) and
-              recent(station["last_change_utc"])):
+              recent(station["last_change_utc"]) and
+              not (device["recently_seen"] and device["last_seen_utc"] > station["last_change_utc"])):
             device["presence_status"] = "ROUTER_DISCONNECTED"
             device["presence_label"] = "Disconnected · AP reported"
             device["presence_detail"] = "Recent router event or complete association snapshot"
@@ -456,6 +457,10 @@ def inventory(
             device["presence_label"] = "Connected · Hotspot reported"
             device["presence_detail"] = "Recent direct Windows Hotspot client report"
             device["confirmed_online"] = True
+        elif device["recently_seen"] and device["last_evidence"] == "ROUTER_SNAPSHOT" and not station:
+            device["presence_status"] = "RECENT_ARP"
+            device["presence_label"] = "Recently reported"
+            device["presence_detail"] = "Recent router report; current association is not verified"
         elif device["recently_seen"]:
             device["presence_status"] = "RECENT_ARP"
             device["presence_label"] = "Detected recently"
