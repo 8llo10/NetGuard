@@ -8,6 +8,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from .security_events import EVENT_LABELS
 
 
 def email_config():
@@ -31,6 +32,7 @@ def notification_content(event, *, include_identifiers=True):
         "UNKNOWN_DEVICE_REMINDER": "Unapproved device detected again",
         "MANUALLY_UNTRUSTED": "Device trust revoked",
     }
+    titles.update({k:v for k,v in EVENT_LABELS.items() if k not in titles})
     if kind not in titles:
         raise ValueError("Unsupported security event")
     def clean(value, limit):
@@ -50,6 +52,8 @@ def notification_content(event, *, include_identifiers=True):
         stamp = datetime.fromisoformat(event["created_at_utc"]).astimezone().strftime("%H:%M")
     except (ValueError, TypeError, KeyError):
         stamp = "Unavailable"
+    if kind not in {"NEW_UNKNOWN_DEVICE", "UNKNOWN_DEVICE_REMINDER"}:
+        return title, (f"Network: {network} | {stamp}\n" + clean(event.get("details"), 170) + "\nAction: Review Alerts")[:255]
     return title, (f"Network: {network} | {stamp}\n"
                    f"Device: {name}\nIP: {ip} | MAC: {mac}\n"
                    f"Evidence: {source}\nAction: Review Unknown devices")[:255]
@@ -124,7 +128,7 @@ def send_desktop(event):
         raise RuntimeError("Windows notification request failed")
 
 
-def dispatch_one(con, send=None, *, channel="email", profile_name=None):
+def dispatch_one(con, send=None, *, channel="email", profile_name=None, network_event=False):
     if channel not in {"email", "desktop"}:
         raise ValueError("Unsupported notification channel")
     if send is None:
@@ -132,20 +136,25 @@ def dispatch_one(con, send=None, *, channel="email", profile_name=None):
 
     # Claim one pending event atomically. A failed or interrupted claim is
     # marked uncertain rather than automatically duplicating a notification.
+    table = "network_events" if network_event else "alerts"
     now = datetime.now(timezone.utc)
     stamp = now.isoformat()
     with con:
         con.execute("BEGIN IMMEDIATE")
-        con.execute(
-            f"""UPDATE alerts SET {channel}_status='CANCELLED'
+        if not network_event:
+            con.execute(
+            f"""UPDATE {table} SET {channel}_status='CANCELLED'
                WHERE {channel}_status IN ('PENDING','RETRY') AND mac IN
                (SELECT mac FROM devices WHERE trust_status='TRUSTED')"""
         )
         con.execute(
-            f"""UPDATE alerts SET {channel}_status='UNCERTAIN'
+            f"""UPDATE {table} SET {channel}_status='UNCERTAIN'
                WHERE {channel}_status='SENDING' AND {channel}_next_utc <= ?""", (stamp,)
         )
-        row = con.execute(
+        query = (f"""SELECT a.*, NULL AS device_name FROM network_events a
+                   WHERE a.{channel}_status IN ('PENDING','RETRY')
+                   AND (a.{channel}_next_utc IS NULL OR a.{channel}_next_utc <= ?)
+                   ORDER BY a.id LIMIT 1""" if network_event else
             f"""SELECT a.*, s.network, o.ip AS observed_ip, o.evidence AS observed_evidence,
                       COALESCE(d.custom_name,d.detected_name) AS device_name
                FROM alerts a JOIN scans s ON s.id=a.scan_id
@@ -153,15 +162,15 @@ def dispatch_one(con, send=None, *, channel="email", profile_name=None):
                LEFT JOIN observations o ON o.scan_id=a.scan_id AND o.mac=a.mac
                WHERE a.{channel}_status IN ('PENDING','RETRY')
                AND (a.{channel}_next_utc IS NULL OR a.{channel}_next_utc <= ?)
-               ORDER BY a.id LIMIT 1""", (stamp,)
-        ).fetchone()
+               ORDER BY a.id LIMIT 1""")
+        row = con.execute(query, (stamp,)).fetchone()
         if row is None:
             return False
         event = dict(row)
         event["profile_name"] = profile_name
         attempts = event[f"{channel}_attempts"] + 1
         con.execute(
-            f"""UPDATE alerts SET {channel}_status='SENDING',{channel}_attempts=?,{channel}_next_utc=?
+            f"""UPDATE {table} SET {channel}_status='SENDING',{channel}_attempts=?,{channel}_next_utc=?
                WHERE id=?""",
             (attempts, (now + timedelta(minutes=5)).isoformat(), event["id"]),
         )
@@ -171,13 +180,13 @@ def dispatch_one(con, send=None, *, channel="email", profile_name=None):
         # Never retry ambiguous delivery automatically; a new reminder is separate.
         with con:
             con.execute(
-                f"UPDATE alerts SET {channel}_status='UNCERTAIN',{channel}_next_utc=NULL WHERE id=? AND {channel}_status='SENDING'",
+                f"UPDATE {table} SET {channel}_status='UNCERTAIN',{channel}_next_utc=NULL WHERE id=? AND {channel}_status='SENDING'",
                 (event["id"],),
             )
     else:
         with con:
             con.execute(
-                f"""UPDATE alerts SET {channel}_status='SENT',{channel}_sent_utc=?,{channel}_next_utc=NULL
+                f"""UPDATE {table} SET {channel}_status='SENT',{channel}_sent_utc=?,{channel}_next_utc=NULL
                    WHERE id=? AND {channel}_status='SENDING'""",
                 (datetime.now(timezone.utc).isoformat(), event["id"]),
             )
