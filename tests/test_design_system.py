@@ -218,10 +218,10 @@ class UnifiedDesignSystemTests(unittest.TestCase):
                 "SECRET_KEY": "only-for-tests-not-a-production-key-1234",
             })
             client = app.test_client()
-            stylesheet = client.get("/static/css/design-system.css")
-            self.assertEqual(stylesheet.status_code, 200)
-            self.assertIn(b"--ng-accent: #385033", stylesheet.data)
-            self.assertIn("text/css", stylesheet.content_type)
+            with client.get("/static/css/design-system.css") as stylesheet:
+                self.assertEqual(stylesheet.status_code, 200)
+                self.assertIn(b"--ng-accent: #385033", stylesheet.data)
+                self.assertIn("text/css", stylesheet.content_type)
             login = client.get("/login")
             self.assertEqual(login.status_code, 200)
             self.assertIn(b"design-system.css", login.data)
