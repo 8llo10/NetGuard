@@ -878,7 +878,17 @@ class WebIntegrationTests(unittest.TestCase):
         status = self.client.get("/api/status").json
         self.assertEqual(status["unknown_count"], 2)
         self.assertEqual(status["recent_unknown_count"], 1)
+        self.assertNotIn(b"OldPhone", self.client.get("/unknown").data)
+        self.assertIn(b"OldPhone", self.client.get("/devices?scope=archived").data)
+        self.assertIn(b"OldPhone", self.client.get("/api/device-rows?view=archived").data)
+        self.assertEqual(status["archived_unknown_count"], 1)
+        self.assertEqual(status["review_unknown_count"], 1)
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [
+                {"ip": "192.168.68.33", "mac": "02:00:00:00:00:33", "device_name": "OldPhone"},
+            ])
         self.assertIn(b"OldPhone", self.client.get("/unknown").data)
+        self.assertNotIn(b"OldPhone", self.client.get("/devices?scope=archived").data)
 
     def test_status_provides_scan_timestamp(self):
         self.login()

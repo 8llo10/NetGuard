@@ -123,13 +123,15 @@ def _overview(app, *, include_history=True) -> dict:
         "latest_wifi_event_id": latest_wifi_event_id,
         "history": history,
         "unknown_count": sum(d["trust_status"] == "UNKNOWN" for d in devices),
+        "review_unknown_count": sum(d["trust_status"] == "UNKNOWN" and not d["archived_unknown"] for d in devices),
+        "archived_unknown_count": sum(d["archived_unknown"] for d in devices),
         "recent_unknown_count": sum(d["trust_status"] == "UNKNOWN" and d["recently_seen"] for d in devices),
         "trusted_count": sum(d["trust_status"] == "TRUSTED" for d in devices),
         "router_confirmed_count": sum(d["confirmed_online"] for d in devices),
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
         "recent_seen_count": sum(d["recently_seen"] for d in devices),
         "disconnected_count": sum(d["presence_status"] == "ROUTER_DISCONNECTED" for d in devices),
-        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"], d["trust_status"], d["name"], d["last_ip"], d["ip_is_recent"], d["owner"]) for d in devices)).encode()).hexdigest()[:16],
+        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"], d["trust_status"], d["name"], d["last_ip"], d["ip_is_recent"], d["owner"], d["detection_episodes"], d["observed_ap_joins"], d["observed_hotspot_rejoins"], d["archived_unknown"]) for d in devices)).encode()).hexdigest()[:16],
     }
 
 
@@ -252,7 +254,7 @@ def register_routes(app):
     def devices_page():
         state = _overview(app)
         scope = request.args.get("scope", "recent")
-        if scope not in {"recent", "all", "connected", "disconnected"}:
+        if scope not in {"recent", "all", "connected", "disconnected", "archived"}:
             abort(400, "Unsupported device scope.")
         recent_devices = [d for d in state["devices"] if d["recently_seen"]]
         return render_template(
@@ -260,7 +262,8 @@ def register_routes(app):
             title="Devices", records=(recent_devices if scope == "recent"
                                      else [d for d in state["devices"] if d["confirmed_online"]]
                                      if scope == "connected" else [d for d in state["devices"] if d["presence_status"] == "ROUTER_DISCONNECTED"]
-                                     if scope == "disconnected" else state["devices"]),
+                                     if scope == "disconnected" else [d for d in state["devices"] if d["archived_unknown"]]
+                                      if scope == "archived" else state["devices"]),
             heading="Devices",
             description="Recently detected clients and saved device history.",
             view=scope,
@@ -272,7 +275,7 @@ def register_routes(app):
         state = _overview(app)
         return render_template(
             "devices.html", **state, active_page="unknown", title="Unknown devices",
-            records=[r for r in state["devices"] if r["trust_status"] == "UNKNOWN"],
+            records=[r for r in state["devices"] if r["trust_status"] == "UNKNOWN" and not r["archived_unknown"]],
             heading="Unknown devices",
             description="New or unapproved MAC addresses pending an administrator's review.",
             view="unknown",
@@ -360,7 +363,7 @@ def register_routes(app):
             return redirect(url_for("unknown_page"))
         if view == "latest":
             return redirect(url_for("devices_page"))
-        if view in {"connected", "disconnected"}:
+        if view in {"recent", "connected", "disconnected", "archived"}:
             return redirect(url_for("devices_page", scope=view))
         return redirect(url_for("devices_page", scope="all"))
 
@@ -628,7 +631,7 @@ def register_routes(app):
     def export_devices():
         state = _overview(app, include_history=False)
         columns = ("mac","name","last_ip","latest_observed_ip","ip_is_recent","trust_status",
-                   "presence_status","first_seen_utc","last_seen_utc","last_evidence","manufacturer","owner")
+                   "presence_status","first_seen_utc","last_seen_utc","last_evidence","manufacturer","owner","detection_episodes","observed_ap_joins","observed_hotspot_rejoins","archived_unknown")
         audit_action(g.user["username"], "DEVICE_REPORT_EXPORTED",
                      network_id=state["router"]["id"] if state["router"] else None)
         return csv_download(app, "netguard-device-inventory.csv", columns,
@@ -828,7 +831,7 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "recent", "connected", "disconnected", "unknown", "trusted", "preview"}:
+        if view not in {"all", "recent", "connected", "disconnected", "unknown", "trusted", "archived", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app, include_history=False)
         rows = state["devices"]
@@ -839,7 +842,9 @@ def register_routes(app):
         elif view == "disconnected":
             rows = [d for d in rows if d["presence_status"] == "ROUTER_DISCONNECTED"]
         elif view == "unknown":
-            rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
+            rows = [d for d in rows if d["trust_status"] == "UNKNOWN" and not d["archived_unknown"]]
+        elif view == "archived":
+            rows = [d for d in rows if d["archived_unknown"]]
         elif view == "trusted":
             rows = [d for d in rows if d["trust_status"] == "TRUSTED"]
         if view == "preview":
@@ -868,6 +873,8 @@ def register_routes(app):
             "inventory_count": len(state["devices"]),
             "unknown_count": state["unknown_count"],
             "recent_unknown_count": state["recent_unknown_count"],
+            "review_unknown_count": state["review_unknown_count"],
+            "archived_unknown_count": state["archived_unknown_count"],
             "trusted_count": state["trusted_count"],
             "router_confirmed_count": state["router_confirmed_count"],
             "disconnected_count": state["disconnected_count"],

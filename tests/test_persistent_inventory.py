@@ -41,6 +41,25 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(d["last_ip"], "192.168.68.22")
         self.assertEqual(d["trust_status"], "UNKNOWN")
 
+    def test_detection_episodes_survive_restart_and_do_not_count_each_scan(self):
+        mac = "02:00:00:00:00:22"
+        for stamp in ("2026-01-01T00:00:00+00:00", "2026-01-01T00:00:10+00:00",
+                      "2026-01-01T00:02:00+00:00"):
+            with patch("netguard.inventory.utc_now", return_value=stamp):
+                ingest_scan(self.con, self.network, [arp("192.168.68.22", mac)])
+        self.assertEqual(inventory(self.con)[0]["detection_episodes"], 2)
+        self.con.close()
+        self.con = connect(self.path)
+        self.assertEqual(inventory(self.con)[0]["detection_episodes"], 2)
+
+    def test_hotspot_rejoins_only_after_two_complete_misses(self):
+        mac = "02:00:00:00:00:22"
+        client = {"mac": mac, "ip": "192.168.68.22", "evidence": "WINDOWS_HOTSPOT"}
+        for windows, complete in (([client], True), ([], True), ([client], True),
+                                  ([], False), ([], True), ([], True), ([client], True)):
+            ingest_scan(self.con, self.network, [], windows=windows, hotspot_complete=complete)
+        self.assertEqual(inventory(self.con)[0]["observed_hotspot_rejoins"], 1)
+
     def test_first_seen_alert_only_once(self):
         a = arp("192.168.68.22", "02:00:00:00:00:22")
         ingest_scan(self.con, self.network, [a])

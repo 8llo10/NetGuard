@@ -26,7 +26,8 @@
       <a href="{{ url_for('devices_page', scope='connected') }}" class="{{ 'is-active' if view == 'connected' }}" {% if view == 'connected' %}aria-current="page"{% endif %}>Confirmed connected <span class="ng-tab-count" data-stat="router_confirmed_count">{{ router_confirmed_count }}</span></a>
       <a href="{{ url_for('devices_page', scope='disconnected') }}" class="{{ 'is-active' if view == 'disconnected' }}" {% if view == 'disconnected' %}aria-current="page"{% endif %}>Reported disconnected <span class="ng-tab-count" data-stat="disconnected_count">{{ disconnected_count }}</span></a>
       {% endif %}
-      <a href="{{ url_for('unknown_page') }}" class="{{ 'is-active' if view == 'unknown' }}" {% if view == 'unknown' %}aria-current="page"{% endif %}>Unknown <span class="ng-tab-count" data-stat="unknown_count">{{ unknown_count }}</span></a>
+      <a href="{{ url_for('unknown_page') }}" class="{{ 'is-active' if view == 'unknown' }}" {% if view == 'unknown' %}aria-current="page"{% endif %}>Unknown <span class="ng-tab-count" data-stat="review_unknown_count">{{ review_unknown_count }}</span></a>
+      <a href="{{ url_for('devices_page', scope='archived') }}" class="{{ 'is-active' if view == 'archived' }}" {% if view == 'archived' %}aria-current="page"{% endif %}>Archived unknown <span class="ng-tab-count" data-stat="archived_unknown_count">{{ archived_unknown_count }}</span></a>
       <a href="{{ url_for('trusted_page') }}" class="{{ 'is-active' if view == 'trusted' }}" {% if view == 'trusted' %}aria-current="page"{% endif %}>Trusted <span class="ng-tab-count" data-stat="trusted_count">{{ trusted_count }}</span></a>
     </nav>
     <div class="ng-device-tools">
@@ -48,7 +49,7 @@
   </header>
   <details class="ng-context-help">
     <summary>{{ icon('info') }} About the device list {{ icon('chevron-down') }}</summary>
-    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client as evidence, not as an approval. Unknown includes historical unapproved devices. Network infrastructure is excluded from client counts.</p>
+    <p>Recently detected shows devices observed within 90 seconds. All saved retains every discovered client as evidence, not as an approval. Unknown devices not seen for 30 days move to Archived unknown without deleting evidence. Detection episodes count renewed observations after at least 90 seconds without evidence, not confirmed connections. Network infrastructure is excluded from client counts.</p>
   </details>
   <div id="device-refresh-paused" class="ng-live-paused" role="status" hidden>
     {{ icon('info') }} Live rows are paused while Details or Review is open. Close the panel to load the newest scan and trust updates; unsaved form input will not be discarded.

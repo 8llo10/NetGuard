@@ -17,7 +17,7 @@
     <td data-label="Device">
       <div class="ng-table-device">
         <span class="ng-device-mark">{{ icon('devices') }}</span>
-        <div class="ng-table-device-text"><strong>{{ device.name }}</strong><small class="mono">{{ device.mac }}</small>
+        <div class="ng-table-device-text"><strong>{{ device.name }} <span class="ng-tab-count" title="Detection episodes, not confirmed connections">{{ device.detection_episodes }}</span></strong><small class="mono">{{ device.mac }}</small>
           {% if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' %}
           <span class="ng-mac-hint" title="Locally administered MAC may be private, virtual or managed. It is not proof of randomization.">Possible private MAC</span>
           {% endif %}
@@ -29,6 +29,10 @@
         <div class="ng-device-data">
           <span>Vendor</span><strong>{{ device.manufacturer or 'Unknown' }}</strong>
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
+          <span>Detection episodes</span><strong>{{ device.detection_episodes }}</strong>
+          {% if device.observed_ap_joins is not none %}<span>Observed AP joins</span><strong>{{ device.observed_ap_joins }}</strong>{% endif %}
+          {% if device.observed_hotspot_rejoins is not none %}<span>Observed hotspot rejoins</span><strong>{{ device.observed_hotspot_rejoins }}</strong>{% endif %}
+          {% if device.archived_unknown %}<span>Review status</span><strong>Archived unknown</strong>{% endif %}
           <span>First seen</span><strong>{{ device.first_seen_utc | replace('T', ' ') }}</strong>
           <span>Last seen</span><strong>{{ device.last_seen_utc | replace('T', ' ') }}</strong>
           <span>Last evidence</span><strong data-ui-copy>{{ device.last_evidence | replace("WINDOWS_HOTSPOT","Hotspot report") | replace("WINDOWS_NEIGHBOR","Windows neighbor") | replace("ROUTER_SNAPSHOT","Router report") | replace("+"," / ") }}</strong>

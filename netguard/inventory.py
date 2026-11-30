@@ -19,7 +19,8 @@ MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
 # ARP replies are intermittent. A missed sweep must not remove a recently
 # observed device from the operational list. This is NOT online verification.
 RECENT_EVIDENCE_SECONDS = 90
-_SCHEMA_VERSION = 2
+UNKNOWN_ARCHIVE_SECONDS = 30 * 86400
+_SCHEMA_VERSION = 3
 _SCHEMA_LOCK = threading.RLock()
 
 
@@ -188,6 +189,18 @@ def _initialize_inventory(con):
     _migrate_nullable_ips(con)
     initialize_events(con)
     ensure_hotspot(con)
+    # Preserve existing observations and derive historical detection episodes once.
+    if 'detection_episodes' not in {row[1] for row in con.execute('PRAGMA table_info(devices)')}:
+        with con:
+            con.execute('ALTER TABLE devices ADD COLUMN detection_episodes INTEGER NOT NULL DEFAULT 1')
+            con.execute("""WITH ordered AS (
+                SELECT mac, unixepoch(observed_at_utc) AS seen,
+                    LAG(unixepoch(observed_at_utc)) OVER (PARTITION BY mac ORDER BY unixepoch(observed_at_utc), id) AS previous
+                FROM observations WHERE unixepoch(observed_at_utc) IS NOT NULL
+            ), counts AS (
+                SELECT mac, SUM(CASE WHEN previous IS NULL OR seen-previous>=? THEN 1 ELSE 0 END) AS n
+                FROM ordered GROUP BY mac
+            ) UPDATE devices SET detection_episodes=COALESCE((SELECT n FROM counts WHERE counts.mac=devices.mac),1)""", (RECENT_EVIDENCE_SECONDS,))
     for table in ("alerts", "network_events"):
         fields = {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
         for name, definition in (("telegram_status","TEXT NOT NULL DEFAULT 'DISABLED'"), ("telegram_attempts","INTEGER NOT NULL DEFAULT 0"), ("telegram_next_utc","TEXT"), ("telegram_sent_utc","TEXT")):
@@ -364,6 +377,7 @@ def ingest_scan(
                      "PENDING" if telegram_enabled else "DISABLED"),
                 )
             elif observed_at >= saved["last_seen_utc"]:
+                gap = (datetime.fromisoformat(observed_at) - datetime.fromisoformat(saved["last_seen_utc"])).total_seconds()
                 con.execute(
                     """UPDATE devices SET
                     last_ip=COALESCE(?,last_ip),
@@ -375,12 +389,12 @@ def ingest_scan(
                     estimated_type=COALESCE(?,estimated_type),
                     owner=COALESCE(?,owner),
                     last_seen_utc=?,last_seen_scan_id=?,last_evidence=?,
-                    last_arp_passes_seen=?
+                    last_arp_passes_seen=?, detection_episodes=detection_episodes+?
                     WHERE mac=?""",
                     (
                         item["ip"], detected_name, detected_name,source,custom_name,
                         item.get("manufacturer"),item.get("device_type"),item.get("owner"),
-                        observed_at,scan_id,item["evidence"],item.get("arp_passes_seen",0),mac,
+                        observed_at,scan_id,item["evidence"],item.get("arp_passes_seen",0),int(gap >= RECENT_EVIDENCE_SECONDS),mac,
                     ),
                 )
             if saved is not None and saved["trust_status"] == "UNKNOWN" and not item.get("captured_at_utc"):
@@ -430,6 +444,10 @@ def inventory(
             for station in con.execute("SELECT * FROM wifi_stations")
         }
     hotspot_stations = {row['mac']: dict(row) for row in con.execute('SELECT * FROM hotspot_presence')}
+    # Router joins are actual transition records; a startup baseline is not a join.
+    ap_joins = {}
+    if has_ap_data and router_association_enabled:
+        ap_joins = {row[0]: row[1] for row in con.execute("SELECT mac, COUNT(*) FROM wifi_events WHERE event_type='CONNECTED' GROUP BY mac")}
     current = datetime.now(timezone.utc)
 
     def recent(timestamp: str | None, seconds: int = 40) -> bool:
@@ -534,6 +552,10 @@ def inventory(
                 "No recent response; this does not prove disconnection. "
                 "Check saved history or a supported router association source."
             )
+        device["observed_ap_joins"] = ap_joins.get(device["mac"], 0) if router_association_enabled else None
+        device["observed_hotspot_rejoins"] = hotspot["rejoins"] if hotspot else None
+        device["archived_unknown"] = (device["trust_status"] == "UNKNOWN" and not device["recently_seen"]
+            and not recent(device["last_seen_utc"], UNKNOWN_ARCHIVE_SECONDS))
         output.append(device)
     return output
 
