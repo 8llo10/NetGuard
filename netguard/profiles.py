@@ -8,12 +8,15 @@ from __future__ import annotations
 import ipaddress
 from contextlib import closing
 import sqlite3
+import threading
 from pathlib import PurePosixPath
 from pathlib import Path
 
 from scanner.arp_scan import validate_network
 
 PROFILE_DB = "results/router_profiles.sqlite3"
+_PROFILE_SCHEMA_LOCK = threading.RLock()
+_PROFILE_SCHEMA_VERSION = 1
 MODES = ("arp", "snapshot", "openwrt_ssh")
 TRUST_POLICIES = ("OFF_ONLY", "OFF_OR_FIXED")
 
@@ -21,8 +24,26 @@ TRUST_POLICIES = ("OFF_ONLY", "OFF_OR_FIXED")
 def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
     file = Path(path)
     file.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(str(file))
+    con = sqlite3.connect(str(file), timeout=10)
     con.row_factory = sqlite3.Row
+    try:
+        if con.execute("PRAGMA user_version").fetchone()[0] != _PROFILE_SCHEMA_VERSION:
+            with _PROFILE_SCHEMA_LOCK:
+                version = con.execute("PRAGMA user_version").fetchone()[0]
+                if version > _PROFILE_SCHEMA_VERSION:
+                    raise sqlite3.DatabaseError("Profile schema is newer than this NetGuard version.")
+                if version < _PROFILE_SCHEMA_VERSION:
+                    con.execute("PRAGMA journal_mode=WAL")
+                    _initialize_profiles(con)
+                    con.execute(f"PRAGMA user_version={_PROFILE_SCHEMA_VERSION}")
+                    con.commit()
+        return con
+    except Exception:
+        con.close()
+        raise
+
+
+def _initialize_profiles(con):
     con.executescript("""
         CREATE TABLE IF NOT EXISTS router_profiles (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,7 +123,6 @@ def open_profiles(path: str = PROFILE_DB) -> sqlite3.Connection:
             con.execute("RELEASE SAVEPOINT upgrade_router_profiles")
             raise
     con.commit()
-    return con
 
 
 def checked_name(value: str) -> str:
