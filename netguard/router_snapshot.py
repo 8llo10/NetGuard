@@ -16,7 +16,15 @@ from .inventory import normalize_mac
 
 
 def load_router_snapshot(path: str, network: str) -> list[dict[str, Any]]:
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    root = Path("results").resolve()
+    source = Path(path).resolve(strict=True)
+    if not source.is_relative_to(root) or not source.is_file() or source.suffix.lower() != ".json":
+        raise ValueError("Select a JSON report inside the private results directory.")
+    with source.open("rb") as handle:
+        raw = handle.read(2_000_001)
+    if len(raw) > 2_000_000:
+        raise ValueError("Router report is too large.")
+    doc = json.loads(raw.decode("utf-8"))
     if not isinstance(doc, dict) or not isinstance(doc.get("clients"), list):
         raise ValueError("Router snapshot must contain a clients list.")
     captured = doc.get("captured_at_utc")
