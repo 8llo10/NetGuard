@@ -34,7 +34,7 @@ from .services import active_router, device_database
 from netguard.network import (
     active_ipv4_adapters, adapters_with_gateways, local_infrastructure_identities,
 )
-from netguard.diagnostics import assess_profile
+from netguard.diagnostics import assess_profile, with_runtime
 from netguard.data_reset import clear_current_network, clear_everything
 from netguard.wifi_presence import connected_stations, station_events
 from netguard.lab_acceptance import acceptance_report, acceptance_csv, record_check
@@ -501,7 +501,7 @@ def register_routes(app):
             profile["host_ip"] = matches[0]["ip"] if len(matches) == 1 else None
             profile["host_adapter"] = matches[0]["name"] if len(matches) == 1 else None
         active = next((item for item in profiles if item["active"]), None)
-        readiness = assess_profile(active, adapters)
+        readiness = with_runtime(assess_profile(active, adapters), app.extensions["netguard_scan"].state_for_profile(active))
         return render_template(
             "settings.html", active_page="settings", title="Network settings",
             profiles=profiles, local_adapters=adapters, preflight=readiness,
@@ -514,7 +514,8 @@ def register_routes(app):
         adapters = active_ipv4_adapters()
         if not app.config["TESTING"]:
             adapters = adapters_with_gateways(adapters)
-        return jsonify(assess_profile(active_router(app), adapters))
+        router = active_router(app)
+        return jsonify(with_runtime(assess_profile(router, adapters), app.extensions["netguard_scan"].state_for_profile(router)))
 
     @app.get("/export/scan-history.csv")
     @login_required
