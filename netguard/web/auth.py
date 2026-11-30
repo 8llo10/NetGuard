@@ -32,6 +32,10 @@ def initialize_auth(path: str | Path) -> None:
         )""")
         con.execute("CREATE INDEX IF NOT EXISTS idx_admin_session_expiry ON admin_sessions(expires_at)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_admin_session_user ON admin_sessions(user_id)")
+        con.execute("""CREATE TABLE IF NOT EXISTS admin_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL,
+            network_id INTEGER, target TEXT, created_at_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+        )""")
         con.commit()
 
 
@@ -120,6 +124,21 @@ def revoke_session():
         with closing(auth_connection()) as con, con:
             con.execute("DELETE FROM admin_sessions WHERE token_hash=?", (_session_digest(token),))
     session.clear()
+
+
+def audit_action(actor, action, *, network_id=None, target=None):
+    """Record administrative actions locally without passwords or session tokens."""
+    try:
+        with closing(auth_connection()) as con, con:
+            con.execute("INSERT INTO admin_audit(actor,action,network_id,target) VALUES (?,?,?,?)",
+                        (actor,action,network_id,target))
+    except sqlite3.Error:
+        current_app.logger.exception("Could not persist administrative audit event: %s", action)
+
+
+def recent_admin_audit(limit=50):
+    with closing(auth_connection()) as con:
+        return [dict(row) for row in con.execute("SELECT * FROM admin_audit ORDER BY id DESC LIMIT ?", (limit,))]
 
 
 def csrf_token() -> str:
