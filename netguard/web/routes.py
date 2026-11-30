@@ -102,7 +102,7 @@ def _overview(app, *, include_history=True) -> dict:
         "latest_seen_count": sum(d["observation_state"] == "OBSERVED_LATEST_SCAN" for d in devices),
         "recent_seen_count": sum(d["recently_seen"] for d in devices),
         "disconnected_count": sum(d["presence_status"] == "ROUTER_DISCONNECTED" for d in devices),
-        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"], d["trust_status"], d["name"], d["last_ip"], d["owner"]) for d in devices)).encode()).hexdigest()[:16],
+        "presence_revision": hashlib.sha256(repr(sorted((d["mac"], d["presence_status"], d["recently_seen"], d["confirmed_online"], d["trust_status"], d["name"], d["last_ip"], d["ip_is_recent"], d["owner"]) for d in devices)).encode()).hexdigest()[:16],
     }
 
 
