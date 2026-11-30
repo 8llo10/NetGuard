@@ -19,7 +19,7 @@ from flask import (
     request, session, url_for,
 )
 
-from netguard.notifications import email_config, native_desktop_enabled, send_desktop
+from netguard.notifications import email_config, native_desktop_enabled, send_desktop, telegram_config, send_telegram
 from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_security_events
 from netguard.security_events import EVENT_LABELS
 from netguard.profiles import (
@@ -77,7 +77,7 @@ def _overview(app, *, include_history=True) -> dict:
         event_revision_rows = []
         for table in ("alerts", "network_events"):
             event_revision_rows.extend(tuple(row) for row in con.execute(
-                f"SELECT id,desktop_status,email_status FROM {table} ORDER BY id DESC LIMIT 150"
+                f"SELECT id,desktop_status,email_status,telegram_status FROM {table} ORDER BY id DESC LIMIT 150"
             ))
         event_revision = hashlib.sha256(repr(event_revision_rows).encode()).hexdigest()[:16]
         wifi_events_available = con.execute(
@@ -380,7 +380,7 @@ def register_routes(app):
             item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
             "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
-            email_enabled=bool(email_config()), reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
+            email_enabled=bool(email_config()), telegram_enabled=bool(telegram_config()), reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
         )
 
     @app.post("/alerts/test-desktop")
@@ -399,6 +399,24 @@ def register_routes(app):
                 flash("Windows notification request failed.", "error")
             else:
                 flash("Notification submitted to Windows. Confirm that it appeared.", "success")
+        return redirect(url_for("alerts_page"))
+
+    @app.post("/alerts/test-mobile")
+    @login_required
+    def test_mobile_notification():
+        if not telegram_config():
+            abort(400, "Mobile notifications are not configured.")
+        now = datetime.now(timezone.utc).timestamp()
+        if now - session.get("last_mobile_test", 0) < 20:
+            flash("Please wait before testing again.", "warning")
+        else:
+            session["last_mobile_test"] = now
+            try:
+                send_telegram({"event_type":"TEST"})
+            except (OSError, RuntimeError, ValueError):
+                flash("Mobile notification request failed.", "error")
+            else:
+                flash("Mobile notification accepted. Confirm that it appeared on your phone.", "success")
         return redirect(url_for("alerts_page"))
 
     @app.get("/history")
@@ -567,7 +585,7 @@ def register_routes(app):
                        (SELECT COUNT(*) FROM alerts a
                         WHERE a.scan_id=s.id AND a.event_type='NEW_UNKNOWN_DEVICE')
                        AS new_unknown_alerts, s.windows_count
-                FROM scans s ORDER BY s.id DESC LIMIT 1000
+                FROM scans s ORDER BY s.id DESC
             """).fetchall()
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
