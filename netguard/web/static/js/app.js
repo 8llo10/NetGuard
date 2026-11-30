@@ -418,7 +418,7 @@
         loadAlerts();
       }
     }
-    if (event.target.closest("[data-close-alerts]") || event.target === alertsDialog) alertsDialog?.close();
+    if (event.target.closest("[data-close-alerts]") || event.target === alertsDialog) { if (alertsDialog?.open) alertsDialog.close(); }
     const filter = event.target.closest("#ng-alert-dialog [data-event-filter]");
     if (filter) {
       let count = 0;
@@ -739,7 +739,7 @@
       }
       initialUnknownAlertCount = unknownAlerts;
       const viewCount = document.querySelector("[data-alert-view-count]");
-      if (viewCount) viewCount.textContent =
+      if (viewCount && !alertsDialog?.open) viewCount.textContent =
         Math.min(150, totalAlerts) + " recent events";
       const busy = Boolean(scan.running);
       const active = Boolean(scan.monitor_enabled);

@@ -46,7 +46,7 @@ class MaintenanceTests(unittest.TestCase):
     def test_retention_preserves_first_latest_and_alert_evidence(self):
         with closing(connect(str(self.path))) as con:
             for day in range(1,5):
-                with patch("netguard.inventory.utc_now",return_value=f"2020-01-0{day}T00:00:00+00:00"):
+                with patch("netguard.inventory.utc_now",return_value=f"2020-01-01T00:0{day}:00+00:00"):
                     ingest_scan(con,self.network,[{"ip":"192.168.68.22","mac":self.mac}])
         saved, scans, observations = prune(self.path)
         self.assertTrue(saved.is_file())

@@ -413,8 +413,7 @@ def register_routes(app):
             item["name"] = "Network event" if item["network_event"] else labels.get(item["mac"], "Unknown")
             item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
-            "partials/alerts_popup.html" if request.args.get("fragment") == "1" else "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
-            email_enabled=False, telegram_enabled=False, reminder_minutes=app.config['ALERT_REMINDER_SECONDS'] / 60
+            "partials/alerts_popup.html" if request.args.get("fragment") == "1" else "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items
         )
 
     @app.post("/alerts/test-desktop")

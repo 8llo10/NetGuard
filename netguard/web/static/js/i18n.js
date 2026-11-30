@@ -131,6 +131,7 @@
     "Close alerts": "إغلاق التنبيهات",
     "Loading alerts…": "جاري تحميل التنبيهات…",
     "Could not load alerts. Close and try again.": "تعذر تحميل التنبيهات. أغلق النافذة وحاول مرة أخرى.",
+    "Backups stay in the local data folder. Retention keeps security events, trusted devices and linked evidence. Restore using the offline administrator command.": "تُحفظ النسخ الاحتياطية محليًا. تبقى الأحداث الأمنية والأجهزة المعتمدة والأدلة المرتبطة محفوظة. تتم الاستعادة بأمر المسؤول بعد إيقاف النظام.",
     "Backup and retention": "النسخ الاحتياطي والاحتفاظ بالسجلات",
     "Create backup": "إنشاء نسخة احتياطية",
     "Archive scans older than 90 days": "أرشفة الفحوصات الأقدم من 90 يومًا",
