@@ -17,7 +17,7 @@
     <td data-label="Device">
       <div class="ng-table-device">
         <span class="ng-device-mark">{{ icon('devices') }}</span>
-        <div class="ng-table-device-text"><strong>{{ device.name if device.name and device.name != 'Unknown' else (device.manufacturer or device.estimated_type or 'Unidentified device') }} <span class="ng-tab-count" title="Detection episodes, not confirmed connections">{{ device.detection_episodes }}</span></strong><small class="mono">{{ device.mac }}</small>{% if device.manufacturer %}<small>{{ device.manufacturer }}</small>{% endif %}{% if device.estimated_type %}<small>{{ device.estimated_type }} · <span data-ui-copy>Estimated type</span></small>{% endif %}
+        <div class="ng-table-device-text"><strong>{{ device.name if device.name and device.name != 'Unknown' else (device.manufacturer or device.estimated_type or 'Unidentified device') }} </strong><small class="mono">{{ device.mac }}</small>{% if device.manufacturer %}<small>{{ device.manufacturer }}</small>{% endif %}{% if device.estimated_type %}<small>{{ device.estimated_type }} · <span data-ui-copy>Estimated type</span></small>{% endif %}
           {% if device.mac_kind == 'LOCALLY_ADMINISTERED_POSSIBLE_PRIVATE' %}
           <span class="ng-mac-hint" title="Locally administered MAC may be private, virtual or managed. It is not proof of randomization.">Possible private MAC</span>
           {% endif %}
@@ -29,7 +29,7 @@
         <div class="ng-device-data">
           <span>Vendor</span><strong>{{ device.manufacturer or 'Unknown' }}</strong>
           <span>Name source</span><strong>{{ device.name_source | replace('_', ' ') }}</strong>
-          <span>Detection episodes</span><strong>{{ device.detection_episodes }}</strong>
+          {% if device.observed_ap_joins is none and device.observed_hotspot_rejoins is none %}<span>Connection count</span><strong>Not verifiable by local discovery</strong>{% endif %}
           {% if device.observed_ap_joins is not none %}<span>Observed AP joins</span><strong>{{ device.observed_ap_joins }}</strong>{% endif %}
           {% if device.observed_hotspot_rejoins is not none %}<span>Observed hotspot rejoins</span><strong>{{ device.observed_hotspot_rejoins }}</strong>{% endif %}
           {% if device.archived_unknown %}<span>Review status</span><strong>Archived unknown</strong>{% endif %}
