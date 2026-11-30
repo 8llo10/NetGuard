@@ -79,7 +79,7 @@ def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=
     for ip, macs in by_ip.items():
         if len(macs) > 1:
             record(con,"IP_CONFLICT","conflict:"+ip,network,stamp,
-                   "Multiple MAC addresses reported the same IP in one scan: "+", ".join(sorted(macs)),
+                   f"Multiple MAC addresses reported IP {ip} in one scan: "+", ".join(sorted(macs)),
                    ip=ip,evidence="Current discovery cycle",**options)
             continue
         mac = next(iter(macs))
