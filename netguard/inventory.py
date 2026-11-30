@@ -485,3 +485,18 @@ def recent_alerts(con: sqlite3.Connection, limit: int = 20) -> list[dict[str, An
            ORDER BY a.id DESC LIMIT ?""", (limit,)
     )]
 
+
+
+def recent_security_events(con: sqlite3.Connection, limit: int = 20):
+    """Combine device and network events chronologically without ID collisions."""
+    device_events = recent_alerts(con, limit)
+    for event in device_events:
+        event["network_event"] = False
+    network_events = [dict(row) for row in con.execute(
+        "SELECT * FROM network_events ORDER BY id DESC LIMIT ?", (limit,)
+    )]
+    for event in network_events:
+        event["network_event"] = True
+    return sorted(device_events + network_events,
+                  key=lambda e: (datetime.fromisoformat(e["created_at_utc"]), e["id"]),
+                  reverse=True)[:limit]
