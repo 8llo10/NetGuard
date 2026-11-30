@@ -3,7 +3,7 @@
   <div class="ng-preview-event">
     <div class="ng-preview-event-icon {{ 'ng-preview-event-icon--approved' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and event.currently_trusted else 'ng-preview-event-icon--unknown' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ng-preview-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and event.currently_trusted else 'device-unknown' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'trust-revoked') }}</div>
     <div class="ng-preview-event-copy">
-      <strong>{{ 'Unknown device reminder' if event.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'First seen · now Trusted' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and event.currently_trusted else 'Unrecognized device' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'Trust revoked' }}</strong>
+      <strong>{{ event_labels.get(event.event_type, event.event_type) if event.network_event else 'Unknown device reminder' if event.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'First seen · now Trusted' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and event.currently_trusted else 'Unrecognized device' if event.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'Trust revoked' }}</strong>
       <span>{{ event.name }}</span>
       <small data-time-utc="{{ event.created_at_utc }}">{{ event.created_at_utc | replace('T',' ') }}</small>
     </div>
