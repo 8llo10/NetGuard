@@ -33,7 +33,7 @@
         <label for="username">Username</label>
         <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" maxlength="64" required autofocus>
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" maxlength="256" required>
         <button type="submit" class="button button--primary button--wide">Sign in {{ icon('arrow-right') }}</button>
       </form>
       <p class="auth-note">{{ icon('lock') }} Local installation · private device data</p>
