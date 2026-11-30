@@ -30,7 +30,7 @@ def clear_inventory(path: Path) -> dict[str, int]:
             # Clear the new direct-router Wi-Fi observations and event history
             # alongside ARP evidence in both reset scopes.
             for table in ("wifi_events", "wifi_stations", "lab_checks",
-                          "network_events", "security_state", "alerts", "observations", "devices", "scans"):
+                          "network_events", "security_state", "hotspot_presence", "alerts", "observations", "devices", "scans"):
                 if table in tables:
                     con.execute(f"DELETE FROM {table}")
             con.execute(
