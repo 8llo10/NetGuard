@@ -4,6 +4,10 @@ from __future__ import annotations
 import os
 import smtplib
 import ssl
+import json
+import re
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -20,6 +24,54 @@ def email_config():
     if any(c in recipient + sender + host for c in "\r\n"):
         return None
     return host, sender, recipient
+
+
+def telegram_config():
+    token = os.getenv("NETGUARD_TELEGRAM_TOKEN", "").strip()
+    chat = os.getenv("NETGUARD_TELEGRAM_CHAT_ID", "").strip()
+    # Only a private chat ID; group and broadcast destinations are excluded.
+    if re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]{20,}", token) and re.fullmatch(r"[1-9][0-9]{0,19}", chat):
+        return token, chat
+    return None
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class DeliveryRateLimited(RuntimeError):
+    def __init__(self, seconds):
+        super().__init__("Mobile notification rate limited")
+        self.seconds = max(5, min(3600, seconds))
+
+
+def send_telegram(event):
+    config = telegram_config()
+    if not config:
+        raise RuntimeError("Mobile notification is not configured")
+    token, chat = config
+    title, body = notification_content(event, include_identifiers=False)
+    request = Request("https://api.telegram.org/bot" + token + "/sendMessage",
+        data=json.dumps({"chat_id": chat, "text": title + "\n" + body,
+                         "protect_content": True, "allow_paid_broadcast": False}).encode(),
+        headers={"Content-Type":"application/json"}, method="POST")
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=10) as response:
+            result = json.loads(response.read(65536))
+            if result.get("ok") is not True:
+                raise RuntimeError("Mobile notification rejected")
+    except HTTPError as exc:
+        if exc.code == 429:
+            try:
+                delay = int(json.loads(exc.read(65536)).get("parameters", {}).get("retry_after", 60))
+            except (ValueError, TypeError):
+                delay = 60
+            raise DeliveryRateLimited(delay) from None
+        raise RuntimeError("Mobile notification rejected") from None
+    except (URLError, OSError, ValueError) as exc:
+        # Never log a URL containing the private bot credential.
+        raise RuntimeError("Mobile notification delivery uncertain") from None
 
 
 def notification_content(event, *, include_identifiers=True):
@@ -129,10 +181,10 @@ def send_desktop(event):
 
 
 def dispatch_one(con, send=None, *, channel="email", profile_name=None, network_event=False):
-    if channel not in {"email", "desktop"}:
+    if channel not in {"email", "desktop", "telegram"}:
         raise ValueError("Unsupported notification channel")
     if send is None:
-        send = send_email if channel == "email" else send_desktop
+        send = {"email":send_email,"desktop":send_desktop,"telegram":send_telegram}[channel]
 
     # Claim one pending event atomically. A failed or interrupted claim is
     # marked uncertain rather than automatically duplicating a notification.
@@ -176,6 +228,9 @@ def dispatch_one(con, send=None, *, channel="email", profile_name=None, network_
         )
     try:
         send(event)
+    except DeliveryRateLimited as exc:
+        with con:
+            con.execute(f"UPDATE {table} SET {channel}_status='RETRY', {channel}_next_utc=? WHERE id=? AND {channel}_status='SENDING'", ((datetime.now(timezone.utc)+timedelta(seconds=exc.seconds)).isoformat(),event["id"]))
     except (OSError, smtplib.SMTPException, subprocess.TimeoutExpired, RuntimeError, KeyError, ValueError):
         # Never retry ambiguous delivery automatically; a new reminder is separate.
         with con:
