@@ -44,11 +44,13 @@ def _table_rows(con, sql: str, params=()) -> list[dict]:
     return [dict(row) for row in con.execute(sql, params)]
 
 
-def _overview(app) -> dict:
+def _overview(app, *, include_history=True) -> dict:
     """Collect actual database facts only. Absence from ARP != Offline."""
     router = active_router(app)
     path = device_database(app, router)
     with closing(connect(str(path))) as con:
+        # A single read snapshot keeps counters and device rows consistent.
+        con.execute("BEGIN")
         devices = inventory(
             con, trust_policy=router.get("trust_policy", "OFF_ONLY") if router else "OFF_ONLY",
             router_association_enabled=bool(router and router.get("mode") == "openwrt_ssh"),
@@ -78,7 +80,7 @@ def _overview(app) -> dict:
             con.execute("SELECT COALESCE(MAX(id), 0) FROM wifi_events").fetchone()[0]
             if wifi_events_available else 0
         )
-        history = _table_rows(con, "SELECT * FROM scans ORDER BY id DESC LIMIT 60")
+        history = _table_rows(con, "SELECT * FROM scans ORDER BY id DESC LIMIT 60") if include_history else []
     return {
         "router": router, "devices": devices,
         "last_scan": dict(last) if last is not None else None,
@@ -136,12 +138,13 @@ def register_routes(app):
 
     @app.context_processor
     def template_context():
+        router = active_router(app)
         return {
             "csrf_token": csrf_token,
             "event_labels": EVENT_LABELS,
             "native_desktop": native_desktop_enabled(),
-            "active_router": active_router(app),
-            "scan_state": app.extensions["netguard_scan"].state_for_profile(active_router(app)),
+            "active_router": router,
+            "scan_state": app.extensions["netguard_scan"].state_for_profile(router),
         }
 
     @app.errorhandler(400)
@@ -714,7 +717,7 @@ def register_routes(app):
         view = request.args.get("view", "all")
         if view not in {"all", "recent", "connected", "disconnected", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
-        state = _overview(app)
+        state = _overview(app, include_history=False)
         rows = state["devices"]
         if view == "recent":
             rows = [d for d in rows if d["recently_seen"]]
@@ -739,7 +742,7 @@ def register_routes(app):
     @app.get("/api/status")
     @login_required
     def api_status():
-        state = _overview(app)
+        state = _overview(app, include_history=False)
         scan_state = app.extensions["netguard_scan"].state_for_profile(state["router"])
         return jsonify({
             "scan": scan_state,
