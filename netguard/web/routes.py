@@ -260,6 +260,12 @@ def register_routes(app):
             view="trusted",
         )
 
+    def verify_form_network(router):
+        # A stale tab must not apply a device decision to another selected LAN.
+        submitted = request.form.get("profile_id")
+        if submitted is not None and (not router or submitted != str(router["id"])):
+            abort(400, "The selected network changed. Refresh the page before continuing.")
+
     @app.post("/devices/approve")
     @login_required
     def approve():
@@ -267,6 +273,7 @@ def register_routes(app):
         name = request.form.get("name", "").strip() or None
         owner = request.form.get("owner", "").strip() or None
         router = active_router(app)
+        verify_form_network(router)
         if not router:
             flash("Configure a network before approving devices.", "error")
             return redirect(url_for("unknown_page"))
@@ -292,6 +299,7 @@ def register_routes(app):
     def label_device():
         """Edit a device label without modifying trust or fabricating evidence."""
         router = active_router(app)
+        verify_form_network(router)
         if router is None:
             abort(400, "No active network.")
         try:
@@ -330,6 +338,7 @@ def register_routes(app):
     @login_required
     def untrust():
         router = active_router(app)
+        verify_form_network(router)
         if not router:
             abort(400, "No active router profile.")
         try:
@@ -659,6 +668,7 @@ def register_routes(app):
             with manager.maintenance():
                 if scope == "network":
                     router = active_router(app)
+                    verify_form_network(router)
                     if not router:
                         raise ValueError("No active network to clear.")
                     result = clear_current_network(app.config["DATA_DIR"], router)
