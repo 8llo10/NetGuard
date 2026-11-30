@@ -11,6 +11,7 @@ from typing import Any
 from scanner.arp_scan import discover, enrich_devices, validate_network
 from netguard.inventory import connect, ingest_scan
 from netguard.security_events import monitor_health
+from netguard.diagnostics import failure_diagnostic
 from netguard.profiles import active_profile, open_profiles
 from netguard.router_snapshot import load_router_snapshot
 from netguard.network import (
@@ -68,6 +69,8 @@ class ScanManager:
         self._running = False
         self._scan_phase = "idle"
         self._last_error: str | None = None
+        self._diagnostic = None
+        self._discovery_sources = None
         self._last_finished: str | None = None
         self._last_scan_id: int | None = None
         self._stop = threading.Event()
@@ -81,6 +84,8 @@ class ScanManager:
                 "running": self._running,
                 "scan_phase": self._scan_phase,
                 "last_error": self._last_error,
+                "diagnostic": self._diagnostic,
+                "discovery_sources": self._discovery_sources,
                 "scan_status_profile_id": self._scan_status_profile_id,
                 "last_finished_utc": self._last_finished,
                 "last_scan_id": self._last_scan_id,
@@ -108,13 +113,15 @@ class ScanManager:
             state["running"] = False
             state["scan_phase"] = "idle"
             for key in ("last_error", "last_finished_utc", "last_scan_id",
-                        "last_attempt_utc", "last_success_utc"):
+                        "last_attempt_utc", "last_success_utc", "diagnostic", "discovery_sources"):
                 state[key] = None
         if selected != state["router_status_profile_id"]:
             state["last_router_success_utc"] = None
             state["router_station_count"] = None
             state["router_error"] = None
             state["router_event_stream_connected"] = False
+        if state["diagnostic"]:
+            state["last_error"] = state["diagnostic"]["title"] + ". " + state["diagnostic"]["action"]
         return state
 
     def _set_scan_phase(self, profile_id: int, phase: str) -> None:
@@ -142,6 +149,9 @@ class ScanManager:
             subnet, gateway=router["gateway"], adapter_ip=adapter["ip"],
         )
         router_stations = None
+        sources = {}
+        def outcome(key, status, detail):
+            sources[key] = {"status": status, "detail": detail}
         if router["mode"] != "arp":
             self._set_scan_phase(int(router["id"]), "router")
         if router["mode"] == "snapshot":
@@ -151,13 +161,16 @@ class ScanManager:
             # A snapshot is imported evidence, never an automatic live API.
             try:
                 router_clients = load_router_snapshot(path, str(subnet))
+                outcome("router", "passed", "Imported report loaded; this is not a live router connection.")
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 self.app.logger.warning('Imported router report unavailable; continuing with live discovery: %s', exc)
                 router_clients = []
+                outcome('router', 'not_tested', 'Imported report unavailable or expired; live discovery continues.')
         elif router["mode"] == "openwrt_ssh":
             # These are actual hostapd associated Wi-Fi stations. A client
             # may have no IP yet; never invent one to fit the ARP inventory.
             router_stations = read_associated_clients(router)
+            outcome("router", "passed", "Live access point client list received.")
             # Include verified AP MAC associations even before DHCP/neighbor
             # resolution; the inventory stores unknown IP as NULL, never fake.
             router_clients = [
@@ -175,6 +188,12 @@ class ScanManager:
         self._set_scan_phase(int(router["id"]), "discovery")
         windows_clients = read_windows_evidence(adapter, subnet, router["gateway"])
         hotspot_complete = getattr(windows_clients, 'hotspot_complete', False)
+        if hotspot_complete:
+            outcome("windows", "passed", "Complete hotspot client report received.")
+        elif windows_clients:
+            outcome("windows", "passed", "Windows supplied recent device evidence; complete hotspot association is not verified.")
+        else:
+            outcome("windows", "not_tested", "No Windows discovery evidence available; this does not prove the network is empty.")
         if router["mode"] == "openwrt_ssh" or windows_clients or hotspot_complete:
             # hostapd can list an associated phone even if Npcap/ARP fails.
             # Do not misreport this as an SSH or router failure.
@@ -182,17 +201,27 @@ class ScanManager:
                 selected_iface = scapy_interface(adapter)
                 found = discover(subnet, selected_iface, timeout, passes)
                 arp_devices = enrich_devices(found, labels={})
+                outcome("arp", "passed", "Discovery completed. A missing reply does not prove disconnection.")
             except (OSError, RuntimeError, ValueError) as exc:
                 self.app.logger.warning("ARP unavailable; keeping independent network observations: %s", exc)
                 arp_devices = []
+                issue = failure_diagnostic("discovery", exc)
+                outcome("arp", "failed", issue["title"] + ". " + issue["action"])
         else:
             selected_iface = scapy_interface(adapter)
             found = discover(subnet, selected_iface, timeout, passes)
             arp_devices = enrich_devices(found, labels={})
+            outcome("arp", "passed", "Discovery completed. A missing reply does not prove disconnection.")
         # Filter before ingest_scan so a local host/gateway can neither
         # inflate client counts nor generate a misleading new-device alert.
         gateway_macs = {item['mac'] for item in arp_devices if item['ip'] == router['gateway']}
         gateway_observation = (router['gateway'], next(iter(gateway_macs))) if len(gateway_macs) == 1 and router['gateway'] != adapter['ip'] else None
+        if router["gateway"] == adapter["ip"]:
+            outcome("gateway", "passed", "This computer is the configured gateway; no remote gateway test applies.")
+        elif gateway_observation:
+            outcome("gateway", "passed", "A gateway ARP reply was observed during this cycle.")
+        else:
+            outcome("gateway", "not_tested", "No unique gateway reply was observed; reachability is unverified.")
         scope = ClientScope(ignored_ips, ignored_macs)
         arp_devices = scope.filter(arp_devices)
         router_clients = scope.filter(router_clients)
@@ -222,6 +251,9 @@ class ScanManager:
                     self._last_router_success = utc_stamp()
                     self._router_station_count = station_stats["associated_count"]
                     self._router_error = None
+        sources["at_utc"] = utc_stamp()
+        with self._state_lock:
+            self._discovery_sources = sources
         return {
             "scan_id": scan_id, "arp_count": len(arp_devices),
             "router_snapshot_count": len(router_clients),
@@ -240,6 +272,8 @@ class ScanManager:
                 return False
             if self._scan_status_profile_id != attempt_profile_id:
                 self._last_error = None
+                self._diagnostic = None
+                self._discovery_sources = None
                 self._last_success = None
                 self._last_finished = None
                 self._last_scan_id = None
@@ -268,6 +302,7 @@ class ScanManager:
                         self._last_finished = result["at_utc"]
                         self._last_success = result["at_utc"]
                         self._last_error = None
+                        self._diagnostic = None
                         self._scan_phase = "complete"
                         self._repeated_error_count = 0
             except Exception as exc:
@@ -282,6 +317,7 @@ class ScanManager:
                         self._repeated_error_count % 30 == 0
                     )
                     self._last_error = error_message
+                    self._diagnostic = failure_diagnostic(failed_phase, exc)
                     self._scan_phase = "error"
                     self._last_finished = utc_stamp()
                     if router_for_attempt and router_for_attempt["mode"] == "openwrt_ssh":
@@ -334,6 +370,8 @@ class ScanManager:
                     self._last_finished = None
                     self._last_success = None
                     self._last_error = None
+                    self._diagnostic = None
+                    self._discovery_sources = None
                     self._scan_status_profile_id = None
                     self._repeated_error_count = 0
                     self._router_baselines.clear()
