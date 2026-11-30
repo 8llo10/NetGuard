@@ -151,7 +151,9 @@ def csrf_token() -> str:
 
 def csrf_valid(value: str | None) -> bool:
     expected = session.get("_csrf")
-    return bool(value and expected and secrets.compare_digest(value, expected))
+    return bool(isinstance(value, str) and isinstance(expected, str)
+                and value.isascii() and expected.isascii()
+                and secrets.compare_digest(value, expected))
 
 
 def login_required(view):
@@ -178,6 +180,16 @@ class LoginLimiter:
             else:
                 self.attempts.pop(address, None)
             return len(recent) >= 6
+
+    def reserve(self, address: str) -> bool:
+        """Atomically reserve one attempt before expensive password hashing."""
+        with self.lock:
+            now = time.monotonic()
+            recent = [t for t in self.attempts.get(address, []) if now-t < 300]
+            if len(recent) >= 6:
+                return False
+            self.attempts[address] = recent + [now]
+            return True
 
     def fail(self, address: str):
         with self.lock:
