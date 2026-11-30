@@ -21,7 +21,7 @@ def clear_inventory(path: Path) -> dict[str, int]:
         counts = {
             "devices": con.execute("SELECT COUNT(*) FROM devices").fetchone()[0],
             "scans": con.execute("SELECT COUNT(*) FROM scans").fetchone()[0],
-            "alerts": con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0],
+            "alerts": con.execute("SELECT (SELECT COUNT(*) FROM alerts)+(SELECT COUNT(*) FROM network_events)").fetchone()[0],
         }
         tables = {row["name"] for row in con.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
@@ -30,11 +30,11 @@ def clear_inventory(path: Path) -> dict[str, int]:
             # Clear the new direct-router Wi-Fi observations and event history
             # alongside ARP evidence in both reset scopes.
             for table in ("wifi_events", "wifi_stations", "lab_checks",
-                          "alerts", "observations", "devices", "scans"):
+                          "network_events", "security_state", "alerts", "observations", "devices", "scans"):
                 if table in tables:
                     con.execute(f"DELETE FROM {table}")
             con.execute(
-                "DELETE FROM sqlite_sequence WHERE name IN ('scans','observations','alerts','wifi_events')"
+                "DELETE FROM sqlite_sequence WHERE name IN ('scans','observations','alerts','wifi_events','network_events')"
             )
     return counts
 
