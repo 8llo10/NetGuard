@@ -39,7 +39,7 @@ def notification_content(event, *, include_identifiers=True):
         return " ".join(str(value or "").split())[:limit]
     title = "NetGuard | " + titles[kind]
     if not include_identifiers:
-        return title, "Review the device in NetGuard > Alerts. Event time (UTC): " + event["created_at_utc"]
+        return title, "Review the event in NetGuard > Alerts. Event time (UTC): " + event["created_at_utc"]
     network = clean(event.get("profile_name"), 36) or clean(event.get("network"), 32) or "Unavailable"
     ip = clean(event.get("observed_ip"), 39) or "Not observed"
     mac = clean(event.get("mac"), 17) or "Unavailable"
@@ -53,7 +53,7 @@ def notification_content(event, *, include_identifiers=True):
     except (ValueError, TypeError, KeyError):
         stamp = "Unavailable"
     if kind not in {"NEW_UNKNOWN_DEVICE", "UNKNOWN_DEVICE_REMINDER"}:
-        return title, (f"Network: {network} | {stamp}\n" + clean(event.get("details"), 170) + "\nAction: Review Alerts")[:255]
+        return title, (f"Network: {network} | {stamp}\n" + (f"IP: {ip}\n" if event.get("observed_ip") else "") + clean(event.get("details"), 140) + "\nAction: Review Alerts")[:255]
     return title, (f"Network: {network} | {stamp}\n"
                    f"Device: {name}\nIP: {ip} | MAC: {mac}\n"
                    f"Evidence: {source}\nAction: Review Unknown devices")[:255]
