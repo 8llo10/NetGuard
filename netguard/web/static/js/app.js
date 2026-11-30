@@ -296,7 +296,8 @@
     let visible = 0;
     document.querySelectorAll(".ng-event-row").forEach((row) => {
       const match = selectedEventFilter === "all"
-        || row.dataset.eventType === selectedEventFilter;
+        || row.dataset.eventType === selectedEventFilter
+        || (selectedEventFilter === "network" && row.dataset.networkEvent === "yes");
       row.hidden = !match;
       if (match) visible++;
     });
@@ -496,9 +497,9 @@
     graphic.append(symbol);
     const copy = document.createElement("span");
     copy.textContent = newUnknown > 0
-      ? (newUnknown === 1 ? "New Unknown MAC requires review."
-        : newUnknown + " new Unknown MACs require review.")
-      : "Device trust change recorded.";
+      ? (newUnknown === 1 ? "Unknown-device event requires review."
+        : newUnknown + " unknown-device events require review.")
+      : "Network or trust event recorded. Review Alerts.";
     const link = document.createElement("a");
     link.href = newUnknown > 0 ? "/unknown" : "/alerts";
     link.textContent = newUnknown > 0 ? "Review Unknown" : "View Alerts";
