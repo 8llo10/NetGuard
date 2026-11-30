@@ -22,20 +22,20 @@
       {% if not router %}Choose an authorized network to begin a real scan.
       {% elif scan_state.last_error %}The last scan failed. Check Network readiness before scanning again.
       {% elif scan_state.running %}NetGuard is checking the actual network. Results appear after the scan finishes.
-      {% elif last_scan %}Results stay unchanged until another Scan finishes.
+      {% elif last_scan %}Saved results remain available between discovery cycles.
       {% else %}Waiting for successful scan{% endif %}
     </p>
     <div class="ng-live-track" id="live-scan-track" data-running="{{ 'true' if scan_state.running else 'false' }}" aria-label="Actual scan process stages">
       <div class="ng-live-track__guide"><span id="live-track-fill"></span></div>
       <div class="ng-live-track__step" data-scan-stage="adapter"><span class="ng-live-track__symbol">{{ icon('router') }}</span><strong>Adapter</strong><small>Validate network</small></div>
-      <div class="ng-live-track__step" data-scan-stage="discovery"><span class="ng-live-track__symbol">{{ icon('scan') }}</span><strong>ARP Scan</strong><small>Detect devices</small></div>
+      <div class="ng-live-track__step" data-scan-stage="discovery"><span class="ng-live-track__symbol">{{ icon('scan') }}</span><strong>Discovery</strong><small>Detect devices</small></div>
       <div class="ng-live-track__step" data-scan-stage="saving"><span class="ng-live-track__symbol">{{ icon('database') }}</span><strong>Save</strong><small>Record observations</small></div>
       <div class="ng-live-track__step" data-scan-stage="complete"><span class="ng-live-track__symbol">{{ icon('check') }}</span><strong>Results</strong><small>View observations</small></div>
     </div>
     <div class="ng-live-scene__footer">
       <div class="ng-live-scene__result">
         <strong data-stat="observed_count">{{ recent_seen_count }}</strong>
-        <span>Recently detected clients<br><small>Responses within 90 seconds</small></span>
+        <span>Recently detected clients<br><small>Evidence within 90 seconds</small></span>
       </div>
       <div class="ng-live-scene__buttons">
         {% if not router %}
@@ -88,7 +88,7 @@
       {% for day in activity %}
       <div class="ng-scan-bars__day" title="{{ day.date }} · {{ day.count }} saved scans" data-day="{{ day.date }}">
         <strong>{{ day.count }}</strong>
-        <span class="ng-scan-bars__column"><i style="height: {{ (100 * day.count / day.max)|round(0, 'floor') }}%"></i></span>
+        <span class="ng-scan-bars__column"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="{{ 100 - (100 * day.count / day.max)|round(0, 'floor') }}" width="100" height="{{ (100 * day.count / day.max)|round(0, 'floor') }}"/></svg></span>
         <small>{{ day.label }}</small>
       </div>
       {% endfor %}
