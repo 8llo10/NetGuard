@@ -48,6 +48,24 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response
 
+    def test_live_revision_tracks_delivery_and_label_changes(self):
+        self.login()
+        self.make_profile()
+        from netguard.inventory import ingest_scan
+        from netguard.web.services import active_router
+        router = active_router(self.app)
+        mac = "02:00:00:00:00:81"
+        with closing(connect(str(device_database(self.app, router)))) as con:
+            ingest_scan(con, router["network"], [{"mac":mac,"ip":"192.168.68.81"}], desktop_enabled=True)
+        before = self.client.get("/api/status").json
+        with closing(connect(str(device_database(self.app, router)))) as con, con:
+            con.execute("UPDATE alerts SET desktop_status='SENT'")
+            con.execute("UPDATE devices SET custom_name=? WHERE mac=?", ("Renamed device", mac))
+        after = self.client.get("/api/status").json
+        self.assertEqual(before["last_scan"]["id"], after["last_scan"]["id"])
+        self.assertNotEqual(before["event_revision"], after["event_revision"])
+        self.assertNotEqual(before["presence_revision"], after["presence_revision"])
+
     def test_login_requires_real_account(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 302)
