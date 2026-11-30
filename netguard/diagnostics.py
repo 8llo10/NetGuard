@@ -153,4 +153,13 @@ def with_runtime(readiness: dict, runtime: dict) -> dict:
         checks.append({"key":"last_failure","title":issue["title"],"status":"failed","detail":issue["action"]})
     if runtime.get("running"):
         checks.append({"key":"progress","title":"Monitoring cycle","status":"not_tested","detail":"Discovery is currently running."})
-    return {**readiness,"checks":checks}
+    degraded = fresh and any(isinstance(entry, dict) and entry.get("status") == "failed" for entry in outcome.values())
+    if issue:
+        message = "The last discovery attempt failed. Follow the checks below."
+    elif degraded:
+        message = "Discovery is operating with reduced coverage. Review the failed source."
+    elif fresh and readiness["ready_to_try_scan"]:
+        message = "Local settings match and recent discovery evidence is available. Full coverage is not guaranteed."
+    else:
+        message = readiness["message"]
+    return {**readiness,"checks":checks,"message":message,"degraded":bool(degraded)}
