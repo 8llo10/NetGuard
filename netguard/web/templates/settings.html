@@ -208,6 +208,7 @@
       <form method="post" action="{{ url_for('reset_network_data') }}" class="ng-reset-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="scope" value="network">
+        <input type="hidden" name="profile_id" value="{{ active_router.id if active_router else '' }}">
         <label>Type <code>CLEAR NETWORK</code> to confirm
           <input name="confirmation" placeholder="CLEAR NETWORK" required autocomplete="off"></label>
         <label>Administrator password
