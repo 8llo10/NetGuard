@@ -29,7 +29,7 @@ def load_router_snapshot(path: str, network: str) -> list[dict[str, Any]]:
     if timestamp.tzinfo is None:
         raise ValueError("Router snapshot timestamp needs a UTC offset.")
     delta = datetime.now(timezone.utc) - timestamp.astimezone(timezone.utc)
-    if delta > timedelta(minutes=10) or delta < timedelta(minutes=-2):
+    if delta > timedelta(minutes=10) or delta < timedelta(seconds=0):
         raise ValueError("Router snapshot must be recent (within 10 minutes).")
     cidr = ipaddress.IPv4Network(network)
     output: list[dict[str, Any]] = []
@@ -49,5 +49,6 @@ def load_router_snapshot(path: str, network: str) -> list[dict[str, Any]]:
         name = item.get("name")
         if name is not None and (not isinstance(name, str) or len(name) > 255):
             raise ValueError("Router client name must be text up to 255 characters.")
-        output.append({"ip": ip, "mac": mac, "name": name.strip() or None if name else None})
+        output.append({"ip": ip, "mac": mac, "name": name.strip() or None if name else None,
+                       "captured_at_utc": timestamp.astimezone(timezone.utc).isoformat(timespec="seconds")})
     return output
