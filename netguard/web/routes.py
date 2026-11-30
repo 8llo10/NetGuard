@@ -307,8 +307,8 @@ def register_routes(app):
             return redirect(url_for("unknown_page"))
         if view == "latest":
             return redirect(url_for("devices_page"))
-        if view == "connected":
-            return redirect(url_for("devices_page", scope="connected"))
+        if view in {"connected", "disconnected"}:
+            return redirect(url_for("devices_page", scope=view))
         return redirect(url_for("devices_page", scope="all"))
 
     @app.post("/devices/untrust")
@@ -711,7 +711,7 @@ def register_routes(app):
         with Jinja escaping and CSRF-protected action forms.
         """
         view = request.args.get("view", "all")
-        if view not in {"all", "recent", "connected", "unknown", "trusted", "preview"}:
+        if view not in {"all", "recent", "connected", "disconnected", "unknown", "trusted", "preview"}:
             abort(400, "Unsupported device view.")
         state = _overview(app)
         rows = state["devices"]
@@ -719,6 +719,8 @@ def register_routes(app):
             rows = [d for d in rows if d["recently_seen"]]
         elif view == "connected":
             rows = [d for d in rows if d["confirmed_online"]]
+        elif view == "disconnected":
+            rows = [d for d in rows if d["presence_status"] == "ROUTER_DISCONNECTED"]
         elif view == "unknown":
             rows = [d for d in rows if d["trust_status"] == "UNKNOWN"]
         elif view == "trusted":
