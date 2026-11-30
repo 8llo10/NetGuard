@@ -3,7 +3,9 @@
 {% block content %}
 <div class="ng-page-top"><div><span class="ng-kicker">AUDIT TRAIL</span><h1>Scan history</h1><p>Past scans recorded on this computer.</p></div>
   <div class="ng-export-tools"><span class="ng-count">{{ history|length }} recent scans</span>
-    <a class="ng-outline-action ng-export-link" href="{{ url_for('export_scan_history') }}" download>Export real scans (CSV)</a>
+    <a class="ng-outline-action ng-export-link" href="{{ url_for('export_scan_history') }}" download>Export full scan history (CSV)</a>
+    <a class="ng-outline-action ng-export-link" href="{{ url_for('export_devices') }}" download>Export device inventory (CSV)</a>
+    <a class="ng-outline-action ng-export-link" href="{{ url_for('export_security_events') }}" download>Export security events (CSV)</a>
   </div>
 </div>
 <section class="ng-surface ng-surface--table">
