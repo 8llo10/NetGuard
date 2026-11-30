@@ -9,7 +9,7 @@
   </div>
 </header>
 {% if router %}
-<section class="ng-surface" style="padding:16px;margin-bottom:16px" aria-label="Monitoring computer">
+<section class="ng-surface ng-monitoring-host" aria-label="Monitoring computer">
   <strong>Monitoring computer (this device)</strong>
   {% if monitoring_host %}<p><strong>{{ monitoring_host.hostname }}</strong> · <span class="mono">{{ monitoring_host.ip }}</span> · {{ monitoring_host.name }}</p>{% else %}<p>Monitoring adapter unavailable or ambiguous.</p>{% endif %}
   <small>Shown separately; excluded from client counts and unknown alerts.</small>
@@ -68,7 +68,7 @@
 <div class="ng-compact-workspace ng-live-workspace">
   <section class="ng-surface ng-compact-panel" aria-label="Recent real devices">
     <header class="ng-compact-panel__head">
-      <div><h2>Recent devices</h2></div>
+      <div><h2>Saved devices</h2></div>
       <a href="{{ url_for('devices_page', scope='all') }}">View all devices {{ icon('arrow-right') }}</a>
     </header>
     <div id="live-rows" data-live-view="preview" class="ng-mini-list ng-compact-panel__body">

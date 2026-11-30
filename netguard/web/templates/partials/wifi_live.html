@@ -1,3 +1,4 @@
+{% from 'macros.html' import icon %}
 {% if not wifi_supported %}
 <div class="ng-wifi-status">
   Direct Wi-Fi association monitoring is not enabled. Go to <strong>Networks → Edit connection → Discovery source</strong> and choose <strong>OpenWrt hostapd live Wi-Fi</strong> if you own an OpenWrt router with SSH access. For other router brands, an appropriate connector is required. ARP alone cannot provide router association events.
@@ -15,12 +16,12 @@
 </div>
 <div class="ng-wifi-columns">
  <section class="ng-wifi-surface">
-  <header><h2>Associated Wi-Fi clients ({{ stations|length }})</h2>
+  <header><h2>{{ "Associated Wi-Fi clients" if wifi_fresh else "Last known Wi-Fi clients" }} ({{ stations|length }})</h2>
     <p>Read directly from hostapd on this OpenWrt router; wired or other mesh AP clients may not appear</p></header>
   <div class="ng-wifi-list">
   {% for station in stations %}
   <div class="ng-wifi-row">
-    <span class="ng-wifi-row__icon">📶</span>
+    <span class="ng-wifi-row__icon" aria-hidden="true">{{ icon('router') }}</span>
     <div class="ng-wifi-row__body">
       <strong>{{ station.custom_name or station.detected_name or 'Unidentified station' }}</strong>
       <small>{{ station.mac }}</small>
