@@ -20,6 +20,13 @@ LAB_CHECKS = (
     ("LAB-06", "Persistence after restart", "Restart the local app and verify trusted records and scan history persist.", True),
     ("LAB-07", "Disconnect does not imply offline", "Disconnect a test phone; confirm missed ARP responses are NOT labelled proven offline.", True),
     ("LAB-08", "Submission screenshots", "Capture genuine dashboard, device, alert, history and settings evidence and redact identifiers.", False),
+    ("LAB-09", "Native Windows notification", "Close the browser, join an authorized test client and verify the actual Windows notification identifies the event.", True),
+    ("LAB-10", "Notification cooldown", "Leave the test device unapproved and verify repeated observations do not generate duplicate events before the configured reminder interval.", True),
+    ("LAB-11", "Windows Hotspot presence", "Compare the client list and NetGuard through connection, missed reports and reconnection; do not claim absence if the source fails.", True),
+    ("LAB-12", "Monitoring interruption and recovery", "Disconnect the selected adapter, verify the failure diagnostic, reconnect and verify recovery.", True),
+    ("LAB-13", "Continuous operation", "Observe at least 30 minutes of monitoring with the browser closed; check history, notifications and disk use.", True),
+    ("LAB-14", "Access and session protection", "Verify signed-out requests are blocked, sign out, and confirm a previous session no longer grants access.", False),
+    ("LAB-15", "Fresh installation", "Run the isolated verification script and verify setup and sign-in from a clean client workspace.", False),
 )
 CHECK_IDS = frozenset(row[0] for row in LAB_CHECKS)
 STATUSES = frozenset(("NOT_RUN", "PASS", "FAIL", "BLOCKED"))
