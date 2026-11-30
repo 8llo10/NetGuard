@@ -169,6 +169,19 @@
   </div>
   {% if profiles %}</details>{% endif %}
 </section>
+{% if storage %}
+<section class="ng-surface ng-preflight" aria-label="Storage health">
+  <header class="ng-surface-head"><div><h2>Storage health</h2><p>Selected network · No automatic history deletion</p></div></header>
+  <div class="ng-device-summary">
+    <span><strong>{{ storage.size_mib }} MiB</strong> Local storage used</span>
+    <span><strong>{{ storage.disk_free_mib }} MiB</strong> Free disk space</span>
+    <span><strong>{{ storage.scans }}</strong> Saved scans</span>
+    <span><strong>{{ storage.observations }}</strong> Saved observations</span>
+    <span><strong>{{ storage.events }}</strong> Saved events</span>
+  </div>
+  {% if storage.low_space %}<p role="alert" class="ng-error">Low disk space. Free up storage to avoid losing future monitoring evidence.</p>{% endif %}
+</section>
+{% endif %}
 <details class="ng-danger-accordion">
   <summary>{{ icon('shield') }} Advanced: data management {{ icon('chevron-down') }}</summary>
 <section class="ng-surface ng-danger-zone" aria-label="Clear saved network data">
