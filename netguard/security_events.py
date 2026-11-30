@@ -49,7 +49,7 @@ def set_state(con, key, value):
     con.execute("INSERT INTO security_state(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key,str(value)))
 
 def record(con, kind, key, network, stamp, details, *, mac=None, ip=None,
-           evidence=None, scan_id=None, desktop=False, email=False, cooldown=1800):
+           evidence=None, scan_id=None, desktop=False, email=False, telegram=False, cooldown=1800):
     previous = con.execute("SELECT created_at_utc FROM network_events WHERE event_key=? ORDER BY id DESC LIMIT 1", (key,)).fetchone()
     if previous and cooldown:
         age = (datetime.fromisoformat(stamp) - datetime.fromisoformat(previous[0])).total_seconds()
@@ -57,13 +57,13 @@ def record(con, kind, key, network, stamp, details, *, mac=None, ip=None,
             return False
     con.execute("""INSERT INTO network_events
         (event_type,event_key,created_at_utc,network,details,mac,observed_ip,
-         observed_evidence,scan_id,email_status,desktop_status)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+         observed_evidence,scan_id,email_status,desktop_status,telegram_status)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
         (kind,key,stamp,network,details,mac,ip,evidence,scan_id,
-         "PENDING" if email else "DISABLED", "PENDING" if desktop else "DISABLED"))
+         "PENDING" if email else "DISABLED", "PENDING" if desktop else "DISABLED", "PENDING" if telegram else "DISABLED"))
     return True
 
-def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=False, cooldown=1800, gateway=None, arp_pairs=None):
+def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=False, telegram=False, cooldown=1800, gateway=None, arp_pairs=None):
     # Only current ARP replies or live hotspot/neighbor evidence can support
     # a possible IP conflict. Imported snapshots are not live evidence.
     live = [r for r in records if r.get("ip") and
@@ -75,7 +75,7 @@ def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=
     for r in arp_pairs or []:
         if r.get("ip"):
             by_ip.setdefault(r["ip"],set()).add(r["mac"].lower())
-    options = dict(scan_id=scan_id, desktop=desktop, email=email, cooldown=cooldown)
+    options = dict(scan_id=scan_id, desktop=desktop, email=email, telegram=telegram, cooldown=cooldown)
     for ip, macs in by_ip.items():
         if len(macs) > 1:
             record(con,"IP_CONFLICT","conflict:"+ip,network,stamp,
@@ -122,7 +122,7 @@ def inspect_scan(con, network, stamp, scan_id, records, *, desktop=False, email=
     else:
         set_state(con,"gateway-candidate","")
 
-def monitor_health(con, network, *, success, adapter_error=False, desktop=False, email=False, stamp=None):
+def monitor_health(con, network, *, success, adapter_error=False, desktop=False, email=False, telegram=False, stamp=None):
     stamp = stamp or datetime.now(timezone.utc).isoformat()
     failures = int(state(con,"monitor-failures","0"))
     incident = state(con,"monitor-incident")
@@ -130,7 +130,7 @@ def monitor_health(con, network, *, success, adapter_error=False, desktop=False,
         if incident:
             record(con,"MONITORING_RESTORED","monitor-restored",network,stamp,
                    "A successful discovery cycle followed a monitoring outage.",
-                   desktop=desktop,email=email,cooldown=0)
+                   desktop=desktop,email=email,telegram=telegram,cooldown=0)
         set_state(con,"monitor-failures",0)
         set_state(con,"monitor-incident","")
     else:
@@ -140,5 +140,5 @@ def monitor_health(con, network, *, success, adapter_error=False, desktop=False,
             kind = "NETWORK_UNREACHABLE" if adapter_error else "MONITORING_FAILURE"
             record(con,kind,"monitor-failed",network,stamp,
                    "Three consecutive discovery attempts failed. Check adapter, capture permissions and network settings.",
-                   desktop=desktop,email=email,cooldown=0)
+                   desktop=desktop,email=email,telegram=telegram,cooldown=0)
             set_state(con,"monitor-incident",kind)
