@@ -11,6 +11,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from .security_events import initialize as initialize_events, inspect_scan
 
 MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
 # ARP replies are intermittent. A missed sweep must not remove a recently
@@ -160,6 +161,7 @@ def connect(path: str) -> sqlite3.Connection:
             con.execute(f"ALTER TABLE alerts ADD COLUMN {name} {definition}")
     con.commit()
     _migrate_nullable_ips(con)
+    initialize_events(con)
     return con
 
 
@@ -234,6 +236,7 @@ def ingest_scan(
     passes: int = 3,
     *, windows: list[dict[str, Any]] | None = None,
     email_enabled: bool = False, desktop_enabled: bool = False, reminder_seconds: int = 1800,
+    gateway_observation=None,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Persist observations and rate-limited unknown-device events atomically."""
     if reminder_seconds < 300:
@@ -253,6 +256,8 @@ def ingest_scan(
             (stamp, network, passes, len(arp), len(router), len(records),
              len({item["mac"] for item in windows or []})),
         ).lastrowid
+        inspect_scan(con, network, stamp, scan_id, records, desktop=desktop_enabled,
+                     email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation)
         for item in records:
             mac = item["mac"]
             detected_name = item.get("detected_name")
@@ -479,3 +484,4 @@ def recent_alerts(con: sqlite3.Connection, limit: int = 20) -> list[dict[str, An
            LEFT JOIN observations o ON o.scan_id=a.scan_id AND o.mac=a.mac
            ORDER BY a.id DESC LIMIT ?""", (limit,)
     )]
+
