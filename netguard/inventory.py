@@ -8,6 +8,7 @@ from __future__ import annotations
 import ipaddress
 import re
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,8 @@ MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
 # ARP replies are intermittent. A missed sweep must not remove a recently
 # observed device from the operational list. This is NOT online verification.
 RECENT_EVIDENCE_SECONDS = 90
+_SCHEMA_VERSION = 1
+_SCHEMA_LOCK = threading.RLock()
 
 
 def normalize_mac(value: str) -> str:
@@ -89,6 +92,27 @@ def connect(path: str) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA busy_timeout = 10000")
+    try:
+        # The on-disk schema version avoids repeated DDL and PRAGMA table_info
+        # on every status poll. Serialize first-time migration within the app.
+        if con.execute("PRAGMA user_version").fetchone()[0] != _SCHEMA_VERSION:
+            with _SCHEMA_LOCK:
+                version = con.execute("PRAGMA user_version").fetchone()[0]
+                if version > _SCHEMA_VERSION:
+                    raise sqlite3.DatabaseError("Inventory schema is newer than this NetGuard version.")
+                if version < _SCHEMA_VERSION:
+                    con.execute("PRAGMA journal_mode=WAL")
+                    _initialize_inventory(con)
+                    con.execute(f"PRAGMA user_version={_SCHEMA_VERSION}")
+                    con.commit()
+        con.execute("PRAGMA synchronous=NORMAL")
+        return con
+    except Exception:
+        con.close()
+        raise
+
+
+def _initialize_inventory(con):
     con.executescript("""
         CREATE TABLE IF NOT EXISTS devices (
             mac TEXT PRIMARY KEY,
@@ -164,7 +188,20 @@ def connect(path: str) -> sqlite3.Connection:
     _migrate_nullable_ips(con)
     initialize_events(con)
     ensure_hotspot(con)
-    return con
+    # Indexes on the rebuilt tables must be created after nullable-IP migration.
+    con.executescript("""
+        CREATE INDEX IF NOT EXISTS idx_devices_seen_time ON devices(last_seen_utc);
+        CREATE INDEX IF NOT EXISTS idx_observations_mac_time ON observations(mac,observed_at_utc);
+        CREATE INDEX IF NOT EXISTS idx_alerts_scan ON alerts(scan_id);
+        CREATE INDEX IF NOT EXISTS idx_alerts_mac_id ON alerts(mac,id);
+        CREATE INDEX IF NOT EXISTS idx_network_events_key_id ON network_events(event_key,id);
+        CREATE INDEX IF NOT EXISTS idx_network_events_scan ON network_events(scan_id);
+        CREATE INDEX IF NOT EXISTS idx_alerts_email_queue ON alerts(id) WHERE email_status IN ('PENDING','RETRY');
+        CREATE INDEX IF NOT EXISTS idx_alerts_desktop_queue ON alerts(id) WHERE desktop_status IN ('PENDING','RETRY');
+        CREATE INDEX IF NOT EXISTS idx_network_email_queue ON network_events(id) WHERE email_status IN ('PENDING','RETRY');
+        CREATE INDEX IF NOT EXISTS idx_network_desktop_queue ON network_events(id) WHERE desktop_status IN ('PENDING','RETRY');
+    """)
+    con.commit()
 
 
 def mac_address_kind(mac: str) -> str:
