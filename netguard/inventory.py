@@ -11,7 +11,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from .security_events import initialize as initialize_events, inspect_scan
+from .security_events import initialize as initialize_events, inspect_scan, state, set_state
 from .hotspot_presence import ensure as ensure_hotspot, reconcile as reconcile_hotspot, evaluate as evaluate_hotspot
 
 MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
@@ -208,6 +208,7 @@ def merge_observations(
                 "detected_name_source": "router_snapshot" if item.get("name") else None,
                 "device_type": None, "manufacturer": None, "owner": None,
                 "name_source": None, "arp_passes_seen": 0, "evidence": "ROUTER_SNAPSHOT",
+                "captured_at_utc": item.get("captured_at_utc"),
             }
     for item in windows or []:
         mac = normalize_mac(str(item["mac"]))
@@ -245,6 +246,13 @@ def ingest_scan(
         raise ValueError("Reminder interval must be at least five minutes.")
     router = router or []
     network_obj = ipaddress.IPv4Network(network, strict=True)
+    # Imported snapshots can be replayed by the monitor; only ingest a newer capture.
+    captured = [item["captured_at_utc"] for item in router if item.get("captured_at_utc")]
+    if captured:
+        latest_capture = max(captured)
+        previous_capture = state(con, "imported-snapshot-capture")
+        if previous_capture and latest_capture <= previous_capture:
+            router = [item for item in router if not item.get("captured_at_utc")]
     records = merge_observations(arp, router, windows)
     for item in records:
         if item["ip"] is not None and ipaddress.IPv4Address(str(item["ip"])) not in network_obj:
@@ -258,12 +266,16 @@ def ingest_scan(
             (stamp, network, passes, len(arp), len(router), len(records),
              len({item["mac"] for item in windows or []})),
         ).lastrowid
+        if captured and (not previous_capture or latest_capture > previous_capture):
+            set_state(con, "imported-snapshot-capture", latest_capture)
         if hotspot_complete:
             reconcile_hotspot(con, windows or [], stamp)
         inspect_scan(con, network, stamp, scan_id, records, desktop=desktop_enabled,
                      email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation)
         for item in records:
             mac = item["mac"]
+            observed_at = item.get("captured_at_utc") if item["evidence"] == "ROUTER_SNAPSHOT" else None
+            observed_at = observed_at or stamp
             detected_name = item.get("detected_name")
             source = item.get("detected_name_source")
             if source == "manual":
@@ -271,7 +283,7 @@ def ingest_scan(
                 detected_name = None
             else:
                 custom_name = None
-            saved = con.execute("SELECT mac, trust_status FROM devices WHERE mac=?", (mac,)).fetchone()
+            saved = con.execute("SELECT mac, trust_status, last_seen_utc FROM devices WHERE mac=?", (mac,)).fetchone()
             if saved is None:
                 con.execute(
                     """INSERT INTO devices
@@ -282,7 +294,7 @@ def ingest_scan(
                     (
                         mac,item["ip"],detected_name,source,custom_name,
                         item.get("manufacturer"),item.get("device_type"),item.get("owner"),
-                        stamp,stamp,scan_id,item["evidence"],item.get("arp_passes_seen",0),
+                        observed_at,observed_at,scan_id,item["evidence"],item.get("arp_passes_seen",0),
                     ),
                 )
                 con.execute(
@@ -295,7 +307,7 @@ def ingest_scan(
                      "PENDING" if email_enabled else "DISABLED",
                      "PENDING" if desktop_enabled else "DISABLED"),
                 )
-            else:
+            elif observed_at >= saved["last_seen_utc"]:
                 con.execute(
                     """UPDATE devices SET
                     last_ip=COALESCE(?,last_ip),
@@ -312,10 +324,10 @@ def ingest_scan(
                     (
                         item["ip"], detected_name, detected_name,source,custom_name,
                         item.get("manufacturer"),item.get("device_type"),item.get("owner"),
-                        stamp,scan_id,item["evidence"],item.get("arp_passes_seen",0),mac,
+                        observed_at,scan_id,item["evidence"],item.get("arp_passes_seen",0),mac,
                     ),
                 )
-            if saved is not None and saved["trust_status"] == "UNKNOWN":
+            if saved is not None and saved["trust_status"] == "UNKNOWN" and not item.get("captured_at_utc"):
                 previous = con.execute(
                     """SELECT created_at_utc FROM alerts WHERE mac=?
                        AND event_type IN ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER','MANUALLY_UNTRUSTED')
@@ -334,7 +346,7 @@ def ingest_scan(
             con.execute(
                 """INSERT INTO observations (scan_id,mac,ip,evidence,observed_at_utc)
                 VALUES (?,?,?,?,?)""",
-                (scan_id,mac,item["ip"],item["evidence"],stamp),
+                (scan_id,mac,item["ip"],item["evidence"],observed_at),
             )
     return scan_id, records
 
@@ -432,7 +444,7 @@ def inventory(
             device["presence_status"] = "RECENT_ARP"
             device["presence_label"] = "Association awaiting confirmation"
             device["presence_detail"] = "One complete hotspot report omitted this device; waiting for confirmation"
-        elif hotspot_status == "DISCONNECTED":
+        elif hotspot_status == "DISCONNECTED" and not (device["recently_seen"] and device["last_seen_utc"] > hotspot["last_report_utc"]):
             device["presence_status"] = "ROUTER_DISCONNECTED"
             device["presence_label"] = "Disconnected · Hotspot reported"
             device["presence_detail"] = "Absent from two consecutive complete hotspot client reports; LAN reachability is separate"
