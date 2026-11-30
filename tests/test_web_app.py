@@ -549,7 +549,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(after["inventory_count"], 1)
         self.assertEqual(after["unknown_count"], 1)
 
-    def test_rapid_monitor_uses_two_sweeps_and_retains_first_seen_alert(self):
+    def test_monitor_uses_full_configured_sweeps_and_retains_first_seen_alert(self):
         self.login()
         self.make_profile()
         first = [{"ip": "192.168.68.44", "mac": "02:00:00:00:00:44", "arp_passes_seen": 1}]
@@ -565,7 +565,7 @@ class WebIntegrationTests(unittest.TestCase):
             second_run = manager.scan_once(rapid=True)
             self.assertEqual(first_run["new_alerts"], 1)
             self.assertEqual(second_run["new_alerts"], 0)
-            self.assertEqual(probe.call_args.args[2:], (1.5, 2))
+            self.assertEqual(probe.call_args.args[2:], (3.0, 3))
             self.assertEqual(probe.call_count, 2)
         with closing(connect(str(device_database(self.app)))) as db:
             self.assertEqual(len(inventory(db)), 1)
@@ -659,7 +659,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"8a:6c:fd:f1:fc:84", unknown.data)
         self.assertIn(b"IP not reported", unknown.data)
         self.assertEqual(self.client.get("/api/status").json["unknown_count"], 1)
-        self.assertIn(b"Router reported a new associated MAC without an IP",
+        self.assertIn(b"New MAC reported without an IP; admin review required",
                       self.client.get("/alerts").data)
         with closing(connect(str(device_database(self.app)))) as con:
             self.assertEqual(con.execute("SELECT COUNT(*) FROM devices").fetchone()[0], 1)
