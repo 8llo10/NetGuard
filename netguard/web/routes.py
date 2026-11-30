@@ -184,6 +184,9 @@ def register_routes(app):
 
     @app.errorhandler(400)
     def bad_request(error):
+        # A rejected Host has no URL adapter; do not render url_for() or echo it.
+        if request.url_rule is None and request.routing_exception is not None:
+            return app.response_class('Invalid request.', status=400, mimetype='text/plain')
         return render_template("error.html", title="Invalid request", message=str(error.description)), 400
 
     @app.errorhandler(404)
