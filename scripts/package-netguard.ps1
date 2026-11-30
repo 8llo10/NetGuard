@@ -31,7 +31,6 @@ try {
         }
         Get-ChildItem -LiteralPath $absoluteFolder -Recurse -File | ForEach-Object {
             $file = $_
-            if ($file.Name -eq 'start-with-mobile-notifications.ps1') { return }
             if (($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { return }
             if (-not ($allowed -contains $file.Extension.ToLowerInvariant())) { return }
             if (-not (Assert-SafeSource $file.FullName)) { return }

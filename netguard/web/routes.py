@@ -247,7 +247,6 @@ def register_routes(app):
         device_names = {d["mac"]: d["name"] for d in state["devices"]}
         for event in state["recent_alerts"]:
             event["name"] = "Network event" if event["network_event"] else device_names.get(event["mac"], "Unknown device")
-        state["recent_history"] = state["history"][:5]
         return render_template("dashboard.html", **state, active_page="dashboard", title="Overview")
 
     @app.get("/devices")
@@ -816,16 +815,6 @@ def register_routes(app):
             item["name"] = "Network event" if item["network_event"] else names.get(item["mac"], "Unknown device")
             item["currently_trusted"] = trust.get(item["mac"]) == "TRUSTED"
         return render_template("partials/recent_events.html", recent_alerts=items)
-
-    @app.get("/api/recent-scans")
-    @login_required
-    def api_recent_scans():
-        """Return a fragment containing only real, saved scans for the dashboard."""
-        state = _overview(app)
-        return render_template(
-            "partials/recent_scans.html",
-            recent_history=state["history"][:5],
-        )
 
     @app.get("/api/scan-activity")
     @login_required

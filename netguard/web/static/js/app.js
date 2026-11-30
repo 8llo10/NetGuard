@@ -558,7 +558,6 @@
   });
   const liveRows = document.getElementById("live-rows");
   const recentEvents = document.getElementById("dashboard-events");
-  const recentScans = document.getElementById("dashboard-scans");
   const mountedProfileId = document.body.dataset.profileId || "";
   let displayedScanId = document.body.dataset.scanId || "";
   let displayedRevision = [
@@ -682,15 +681,6 @@
             recentEvents.innerHTML = await eventsResponse.text();
             updateAge();
           }
-        }
-        if (recentScans) {
-          const scansResponse = await fetch("/api/recent-scans", {
-            credentials: "same-origin", cache: "no-store",
-            headers: { Accept: "text/html" },
-          });
-          if (!scansResponse.ok) return;
-          recentScans.innerHTML = await scansResponse.text();
-          updateAge();
         }
       } else {
         const doc = new DOMParser().parseFromString(responseText, "text/html");

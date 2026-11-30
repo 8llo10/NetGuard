@@ -327,7 +327,6 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Lab device", events.data)
 
     def test_live_revisions_follow_real_scans_unknown_events_and_profiles(self):
-        self.assertEqual(self.client.get("/api/recent-scans").status_code, 302)
         self.login()
         self.make_profile()
         from netguard.inventory import ingest_scan, approve_device
@@ -336,7 +335,6 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(before["unknown_alert_count"], 0)
         self.assertEqual(before["latest_wifi_event_id"], 0)
         self.assertIsInstance(before["profile_id"], int)
-        self.assertIn(b"No scans yet", self.client.get("/api/recent-scans").data)
         dashboard = self.client.get("/dashboard")
         self.assertIn(b'id="ng-scan-bars"', dashboard.data)
         self.assertIn(b"data-unknown-alert-count=\"0\"", dashboard.data)
@@ -353,8 +351,6 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(first["alert_count"], 1)
         self.assertEqual(first["unknown_alert_count"], 1)
         self.assertIsNotNone(first["last_scan"]["id"])
-        self.assertIn(b"192.168.68.0/24", self.client.get("/api/recent-scans").data)
-        self.assertIn(b"1 observed", self.client.get("/api/recent-scans").data)
 
         with closing(connect(str(device_database(self.app)))) as con:
             approve_device(con, mac, name="Reviewed Phone",
@@ -377,7 +373,6 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotEqual(first["profile_id"], second["profile_id"])
         self.assertEqual(second["alert_count"], 0)
         self.assertEqual(second["unknown_alert_count"], 0)
-        self.assertIn(b"No scans yet", self.client.get("/api/recent-scans").data)
         self.assertNotIn(b"Real Test Phone", self.client.get("/api/device-rows?view=all").data)
 
     def test_7_day_scan_activity_is_real_authenticated_and_network_scoped(self):
