@@ -48,6 +48,28 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response
 
+    def test_full_reports_are_authenticated_and_formula_safe(self):
+        import csv
+        import io
+        from netguard.inventory import ingest_scan
+        for endpoint in ("/export/devices.csv", "/export/security-events.csv", "/export/scan-history.csv"):
+            self.assertEqual(self.client.get(endpoint).status_code, 302)
+        self.login()
+        self.make_profile()
+        mac = "02:00:00:00:00:82"
+        with closing(connect(str(device_database(self.app)))) as con:
+            ingest_scan(con, "192.168.68.0/24", [{"mac":mac,"ip":"192.168.68.82"}])
+            with con:
+                con.execute("UPDATE devices SET custom_name=? WHERE mac=?", ("=1+1",mac))
+        devices = self.client.get("/export/devices.csv")
+        rows = list(csv.DictReader(io.StringIO(devices.get_data(as_text=True))))
+        self.assertEqual(rows[0]["name"], "'=1+1")
+        self.assertEqual(rows[0]["mac"], mac)
+        events = self.client.get("/export/security-events.csv")
+        rows = list(csv.DictReader(io.StringIO(events.get_data(as_text=True))))
+        self.assertEqual(rows[0]["event_type"], "NEW_UNKNOWN_DEVICE")
+        self.assertIn("mobile_delivery", rows[0])
+
     def test_live_revision_tracks_delivery_and_label_changes(self):
         self.login()
         self.make_profile()
