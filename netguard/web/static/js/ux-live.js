@@ -14,7 +14,9 @@
     scanning: ["Scanning now", "NetGuard is examining actual network evidence. Counts update after the scan is saved."],
     router: ["Reading Router", "Checking the authorized Router source before ARP discovery."],
     adapter: ["Checking Adapter", "Verifying that the configured Wi-Fi/Ethernet Adapter matches Network CIDR."],
-    discovery: ["ARP Scan running", "Waiting for actual ARP responses from the configured local network."],
+    discovery: ["Discovering devices", "Collecting device evidence from available network sources."],
+    degraded: ["Reduced coverage", "One or more discovery sources failed. Review Network readiness."],
+    stale: ["Evidence out of date", "No recent successful cycle. Saved records remain available."],
     saving: ["Saving evidence", "Recording the latest network observations."],
     complete: ["Monitoring active", "Automatic monitoring continues between discovery cycles."],
     error: ["Scan needs attention", "The last Scan failed. Open Network readiness to see what's blocking it."],
@@ -33,8 +35,9 @@
       ? scan.scan_phase : "adapter") : "idle";
     const age = scan.last_success_utc ? (Date.now() - Date.parse(scan.last_success_utc)) / 1000 : Infinity;
     const fresh = Number.isFinite(age) && age >= 0 && age < Math.max(35, Number(scan.monitor_interval_seconds || 10) * 3);
+    const degraded = Object.values(scan.discovery_sources || {}).some(item => item?.status === "failed");
     const visual = !configured ? "unconfigured" : failed ? "error" : running ? phase
-      : !scan.monitor_enabled ? "idle" : fresh ? "complete" : "waiting";
+      : !scan.monitor_enabled ? "idle" : fresh ? (degraded ? "degraded" : "complete") : hasSaved ? "stale" : "waiting";
     const text = labels[visual] || labels.waiting;
     const translate = (value) => window.NetGuardI18n?.translate(value) || value;
     state.textContent = translate(text[0]);
@@ -44,7 +47,7 @@
     const activeIndex = phases.indexOf(phase === "router" ? "adapter" : phase);
     live.querySelectorAll("[data-scan-stage]").forEach((step, index) => {
       const current = running && index === activeIndex;
-      const done = running ? index < activeIndex : hasSaved && !failed && !running;
+      const done = running ? index < activeIndex : hasSaved && fresh && !failed && !running;
       step.classList.toggle("is-active", current);
       step.classList.toggle("is-complete", Boolean(done));
       step.setAttribute("aria-current", current ? "step" : "false");
@@ -52,7 +55,7 @@
     const fill = document.getElementById("live-track-fill");
     if (fill) {
       const fixed = running ? Math.max(0, activeIndex) / (phases.length - 1) * 100
-        : hasSaved && !failed ? 100 : 0;
+        : hasSaved && fresh && !failed ? 100 : 0;
       fill.style.width = fixed + "%";
     }
     if (chart && data.last_scan?.id != null) {
@@ -76,16 +79,20 @@
       if (!response.ok) return;
       const json = await response.json();
       const days = Array.isArray(json.days) ? json.days : [];
-      for (const entry of days) {
-        const day = Array.from(chart.querySelectorAll("[data-day]")).find(
-          (element) => element.dataset.day === entry.date);
+      const bars = Array.from(chart.querySelectorAll("[data-day]"));
+      for (const [index, entry] of days.entries()) {
+        const day = bars[index];
         if (!day) continue;
         const count = Math.max(0, Number(entry.count) || 0);
         const limit = Math.max(1, Number(entry.max) || 1);
         const countLabel = day.querySelector("strong");
         if (countLabel) countLabel.textContent = String(count);
-        const bar = day.querySelector(".ng-scan-bars__column > i");
-        if (bar) bar.style.height = Math.min(100, 100 * count / limit) + "%";
+        day.dataset.day = entry.date;
+        const label = day.querySelector("small");
+        if (label) label.textContent = entry.label;
+        const bar = day.querySelector(".ng-scan-bars__column rect");
+        const height = Math.min(100, 100 * count / limit);
+        if (bar) { bar.setAttribute("height", String(height)); bar.setAttribute("y", String(100-height)); }
         day.title = entry.date + " · " + count + " saved scans";
       }
     } catch (_error) {
