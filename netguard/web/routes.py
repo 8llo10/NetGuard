@@ -19,7 +19,8 @@ from flask import (
 )
 
 from netguard.notifications import email_config, native_desktop_enabled, send_desktop
-from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_alerts
+from netguard.inventory import approve_device, connect, inventory, normalize_mac, recent_security_events
+from netguard.security_events import EVENT_LABELS
 from netguard.profiles import (
     active_profile, add_profile, edit_profile, list_profiles,
     open_profiles, select_profile,
@@ -64,7 +65,7 @@ def _overview(app) -> dict:
             ]
         last = con.execute("SELECT * FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         alert_totals = con.execute(
-            """SELECT COUNT(*) AS all_count,
+            """SELECT COUNT(*) + (SELECT COUNT(*) FROM network_events) AS all_count,
                       COUNT(CASE WHEN event_type IN ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') THEN 1 END)
                         AS new_unknown_count
                FROM alerts"""
@@ -134,6 +135,7 @@ def register_routes(app):
     def template_context():
         return {
             "csrf_token": csrf_token,
+            "event_labels": EVENT_LABELS,
             "native_desktop": native_desktop_enabled(),
             "active_router": active_router(app),
             "scan_state": app.extensions["netguard_scan"].state_for_profile(active_router(app)),
@@ -193,10 +195,10 @@ def register_routes(app):
             key=lambda d: d["last_seen_utc"], reverse=True
         )[:7]
         with closing(connect(str(device_database(app, state["router"])))) as con:
-            state["recent_alerts"] = recent_alerts(con, limit=4)
+            state["recent_alerts"] = recent_security_events(con, limit=4)
         device_names = {d["mac"]: d["name"] for d in state["devices"]}
         for event in state["recent_alerts"]:
-            event["name"] = device_names.get(event["mac"], "Unknown device")
+            event["name"] = "Network event" if event["network_event"] else device_names.get(event["mac"], "Unknown device")
         state["recent_history"] = state["history"][:5]
         return render_template("dashboard.html", **state, active_page="dashboard", title="Overview")
 
@@ -340,11 +342,11 @@ def register_routes(app):
     def alerts_page():
         state = _overview(app)
         with closing(connect(str(device_database(app, state["router"])))) as con:
-            items = recent_alerts(con, limit=150)
+            items = recent_security_events(con, limit=150)
             labels = {d["mac"]: d["name"] for d in state["devices"]}
         current_trust = {d["mac"]: d["trust_status"] for d in state["devices"]}
         for item in items:
-            item["name"] = labels.get(item["mac"], "Unknown")
+            item["name"] = "Network event" if item["network_event"] else labels.get(item["mac"], "Unknown")
             item["current_trust"] = current_trust.get(item["mac"], "UNKNOWN")
         return render_template(
             "alerts.html", **state, active_page="alerts", title="Alerts", alerts=items,
@@ -667,11 +669,11 @@ def register_routes(app):
     def api_recent_events():
         state = _overview(app)
         with closing(connect(str(device_database(app, state["router"])))) as con:
-            items = recent_alerts(con, limit=4)
+            items = recent_security_events(con, limit=4)
         names = {d["mac"]: d["name"] for d in state["devices"]}
         trust = {d["mac"]: d["trust_status"] for d in state["devices"]}
         for item in items:
-            item["name"] = names.get(item["mac"], "Unknown device")
+            item["name"] = "Network event" if item["network_event"] else names.get(item["mac"], "Unknown device")
             item["currently_trusted"] = trust.get(item["mac"]) == "TRUSTED"
         return render_template("partials/recent_events.html", recent_alerts=items)
 
