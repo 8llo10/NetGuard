@@ -222,8 +222,10 @@ def merge_observations(
 ) -> list[dict[str, Any]]:
     """Merge only actual scan replies + explicitly online router snapshot records."""
     found: dict[str, dict[str, Any]] = {}
+    arp_ips = {}
     for item in arp:
         mac = normalize_mac(str(item["mac"]))
+        arp_ips.setdefault(mac, set()).add(item["ip"])
         found[mac] = {
             **item, "mac": mac, "evidence": "ARP",
             "arp_passes_seen": item.get("arp_passes_seen", 1),
@@ -266,6 +268,11 @@ def merge_observations(
         else:
             found[mac] = {"mac": mac, "ip": item["ip"], "evidence": source,
                           "arp_passes_seen": 0}
+    # A multi-address MAC can be legitimate. Never silently pick the last reply.
+    for mac, addresses in arp_ips.items():
+        if len(addresses) > 1:
+            found[mac]["ip"] = None
+            found[mac]["ip_ambiguous"] = True
     return sorted(
         found.values(),
         key=lambda x: (x["ip"] is None, ipaddress.IPv4Address(x["ip"]) if x["ip"] else 0),
@@ -295,7 +302,7 @@ def ingest_scan(
         if previous_capture and latest_capture <= previous_capture:
             router = [item for item in router if not item.get("captured_at_utc")]
     records = merge_observations(arp, router, windows)
-    for item in records:
+    for item in [*arp, *router, *(windows or []), *records]:
         if item["ip"] is not None and ipaddress.IPv4Address(str(item["ip"])) not in network_obj:
             raise ValueError(f"Observation outside approved subnet: {item['ip']}")
     stamp = utc_now()
@@ -312,7 +319,8 @@ def ingest_scan(
         if hotspot_complete:
             reconcile_hotspot(con, windows or [], stamp)
         inspect_scan(con, network, stamp, scan_id, records, desktop=desktop_enabled,
-                     email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation)
+                     email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation,
+                     arp_pairs=arp)
         for item in records:
             mac = item["mac"]
             observed_at = item.get("captured_at_utc") if item["evidence"] == "ROUTER_SNAPSHOT" else None
