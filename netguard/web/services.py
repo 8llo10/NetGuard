@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import subprocess
+import psutil
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -240,7 +241,7 @@ class ScanManager:
         with closing(connect(str(device_database(self.app, router)))) as con:
             candidates = gateway_macs
             if router["gateway"] == adapter["ip"]:
-                candidates = {str(a.address).replace("-",":").lower() for a in __import__("psutil").net_if_addrs().get(adapter["name"],[]) if a.family == __import__("psutil").AF_LINK}
+                candidates = {str(a.address).replace("-",":").lower() for a in psutil.net_if_addrs().get(adapter["name"],[]) if a.family == psutil.AF_LINK}
             verify_identity(con, router["gateway"], candidates, require_evidence=not self.app.config["TESTING"])
             scan_id, observed = ingest_scan(
                 con, str(subnet), arp_devices, router_clients,

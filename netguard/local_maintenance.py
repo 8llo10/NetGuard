@@ -58,11 +58,15 @@ def prune(path, days=90):
             con.execute("""INSERT INTO prune_candidates SELECT id FROM scans WHERE scanned_at_utc < ?
                 AND id NOT IN (SELECT scan_id FROM alerts)
                 AND id NOT IN (SELECT scan_id FROM network_events WHERE scan_id IS NOT NULL)
-                AND id NOT IN (SELECT last_seen_scan_id FROM devices)
+                AND id NOT IN (SELECT last_seen_scan_id FROM devices WHERE last_seen_scan_id IS NOT NULL)
                 AND id NOT IN (SELECT MIN(scan_id) FROM observations GROUP BY mac)
                 AND id != (SELECT MAX(id) FROM scans)""" + extra,(cutoff,))
             observations = con.execute("DELETE FROM observations WHERE scan_id IN (SELECT id FROM prune_candidates)").rowcount
             scans = con.execute("DELETE FROM scans WHERE id IN (SELECT id FROM prune_candidates)").rowcount
         con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        con.execute("VACUUM")
+        # VACUUM needs extra disk space; a committed archive remains valid if it fails.
+        try:
+            con.execute("VACUUM")
+        except sqlite3.OperationalError:
+            pass
     return saved, scans, observations

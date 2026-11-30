@@ -722,9 +722,8 @@ def register_routes(app):
         try:
             with app.extensions["netguard_scan"].maintenance():
                 router = active_router(app)
-                verify_form_network(router)
-                if not router:
-                    abort(400)
+                if not router or request.form.get("profile_id") != str(router["id"]):
+                    abort(400, "The selected network changed. Refresh the page before continuing.")
                 path = device_database(app, router)
                 if action == "backup":
                     saved = backup(path)
