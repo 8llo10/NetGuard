@@ -9,12 +9,12 @@
   <title>{{ title or 'NetGuard' }} · NetGuard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/clean.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261130-storage') }}">
-  <script src="{{ url_for('static', filename='js/i18n.js', v='20261130-storage') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/app.js', v='20261130-storage') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/ux-live.js', v='20261130-storage') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261130-ui-review') }}">
+  <script src="{{ url_for('static', filename='js/i18n.js', v='20261130-ui-review') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='20261130-ui-review') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/ux-live.js', v='20261130-ui-review') }}" defer></script>
 </head>
-<body data-native-desktop="{{ 'yes' if native_desktop else 'no' }}" data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}" data-profile-id="{{ active_router.id if active_router else '' }}" data-alert-count="{{ alert_count if alert_count is defined else '' }}" data-unknown-alert-count="{{ unknown_alert_count if unknown_alert_count is defined else '' }}" data-wifi-event-id="{{ latest_wifi_event_id if latest_wifi_event_id is defined else '' }}" data-confirmed-count="{{ router_confirmed_count if router_confirmed_count is defined else '' }}" data-trusted-count="{{ trusted_count if trusted_count is defined else '' }}" data-unknown-count="{{ unknown_count if unknown_count is defined else '' }}" data-recent-count="{{ recent_seen_count if recent_seen_count is defined else '' }}">
+<body data-native-desktop="{{ 'yes' if native_desktop else 'no' }}" data-page="{{ active_page or 'login' }}" data-scan-id="{{ last_scan.id if last_scan else '' }}" data-profile-id="{{ active_router.id if active_router else '' }}" data-alert-count="{{ alert_count if alert_count is defined else '' }}" data-unknown-alert-count="{{ unknown_alert_count if unknown_alert_count is defined else '' }}" data-wifi-event-id="{{ latest_wifi_event_id if latest_wifi_event_id is defined else '' }}" data-confirmed-count="{{ router_confirmed_count if router_confirmed_count is defined else '' }}" data-trusted-count="{{ trusted_count if trusted_count is defined else '' }}" data-unknown-count="{{ unknown_count if unknown_count is defined else '' }}" data-recent-count="{{ recent_seen_count if recent_seen_count is defined else '' }}" data-presence-revision="{{ presence_revision or '' }}" data-event-revision="{{ event_revision or '' }}">
 {% from 'macros.html' import icon %}
 {% if g.user %}
 <a class="ng-skip-link" href="#main-content">Skip to content</a>
@@ -27,7 +27,7 @@
     <div class="nav-label">WORKSPACE</div>
     <nav class="nav-list" aria-label="Primary navigation">
       <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}is-current{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}>{{ icon('dashboard') }}<span>Overview</span></a>
-      <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page in ('devices','unknown','trusted') %}is-current{% endif %}" {% if active_page == 'devices' %}aria-current="page"{% endif %}>{{ icon('devices') }}<span>Devices</span></a>
+      <a href="{{ url_for('devices_page') }}" class="nav-link {% if active_page in ('devices','unknown','trusted') %}is-current{% endif %}" {% if active_page in ('devices','unknown','trusted') %}aria-current="page"{% endif %}>{{ icon('devices') }}<span>Devices</span></a>
       <a href="{{ url_for('alerts_page') }}" class="nav-link {% if active_page == 'alerts' %}is-current{% endif %}" {% if active_page == 'alerts' %}aria-current="page"{% endif %}>{{ icon('bell') }}<span>Alerts</span></a>
 {% if active_router and active_router.mode == 'openwrt_ssh' %}
       <a href="{{ url_for('wifi_page') }}" class="nav-link {% if active_page == 'wifi' %}is-current{% endif %}" {% if active_page == 'wifi' %}aria-current="page"{% endif %}>{{ icon('router') }}<span>Live Wi-Fi</span></a>
@@ -72,7 +72,7 @@
           {{ icon('router') }}<span>{{ active_router.name if active_router else "Choose network" }}</span>{{ icon('chevron-down') }}
         </a>
         {% endif %}
-        <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every second; ARP network sweeps run separately">
+        <span class="live-badge" id="live-badge" role="status" aria-live="off" title="Interface refreshes every three seconds; discovery runs separately">
           <i class="live-badge__dot" aria-hidden="true"></i><span id="live-badge-text">Connecting</span>
         </span>
       </div>
