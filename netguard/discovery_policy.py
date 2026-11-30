@@ -20,7 +20,9 @@ class DiscoveryPlan:
     def for_cycle(cls, *, rapid: bool, passes: int, timeout: float) -> DiscoveryPlan:
         # Two independent sweeps mitigate intermittent wireless responses.
         # The worker lock prevents overlapping cycles.
-        return cls(2, min(1.5, timeout)) if rapid else cls(passes, timeout)
+        # Automatic cycles must not sacrifice discovery quality simply because
+        # the browser is closed. The scheduler skips overlapping cycles.
+        return cls(passes, timeout)
 
 
 @dataclass(frozen=True)
