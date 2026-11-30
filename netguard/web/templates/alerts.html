@@ -33,18 +33,16 @@
     <button type="button" data-event-filter="all" class="is-active" aria-pressed="true">All events</button>
     <button type="button" data-event-filter="NEW_UNKNOWN_DEVICE" aria-pressed="false">New devices</button>
     <button type="button" data-event-filter="UNKNOWN_DEVICE_REMINDER" aria-pressed="false">Reminders</button>
-    {% for kind in ('IP_CONFLICT','DEVICE_IP_CHANGED','IP_OWNER_CHANGED','GATEWAY_MAC_CHANGED','MONITORING_FAILURE','NETWORK_UNREACHABLE','MONITORING_RESTORED') %}
-    <button type="button" data-event-filter="{{ kind }}" aria-pressed="false">{{ event_labels[kind] }}</button>
-    {% endfor %}
+    <button type="button" data-event-filter="network" aria-pressed="false">Network incidents</button>
     <button type="button" data-event-filter="MANUALLY_UNTRUSTED" aria-pressed="false">Trust revoked</button>
   </div>
   <div class="ng-event-rows ng-dynamic">
     {% for alert in alerts %}
-    <article class="ng-event-row" data-event-type="{{ alert.event_type }}">
-      <span class="ng-event-icon {{ 'ng-event-icon--approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'ng-event-icon--unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ng-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'device-unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'trust-revoked') }}</span>
+    <article class="ng-event-row" data-event-type="{{ alert.event_type }}" data-network-event="{{ 'yes' if alert.network_event else 'no' }}">
+      <span class="ng-event-icon {{ 'ng-event-icon--approved' if alert.event_type == 'MONITORING_RESTORED' else 'ng-event-icon--unknown' if alert.network_event else 'ng-event-icon--approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'ng-event-icon--unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'ng-event-icon--revoked' }}" aria-hidden="true">{{ icon('device-approved' if alert.event_type == 'MONITORING_RESTORED' else 'shield' if alert.network_event else 'device-approved' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'device-unknown' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'trust-revoked') }}</span>
       <div class="ng-event-info">
         <strong>{{ event_labels.get(alert.event_type, alert.event_type) }}
-          <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'REMINDER' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'FIRST SEEN' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'NETWORK EVENT' if alert.network_event else 'ADMIN ACTION' }}</span>
+          <span class="ng-event-source-chip">{{ 'NOW TRUSTED' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') and alert.current_trust == 'TRUSTED' else 'REMINDER' if alert.event_type == 'UNKNOWN_DEVICE_REMINDER' else 'FIRST SEEN' if alert.event_type in ('NEW_UNKNOWN_DEVICE','UNKNOWN_DEVICE_REMINDER') else 'WARNING' if alert.event_type in ('IP_CONFLICT','GATEWAY_MAC_CHANGED','MONITORING_FAILURE','NETWORK_UNREACHABLE') else 'INFO' if alert.network_event else 'ADMIN ACTION' }}</span>
         </strong>
         <span>{{ alert.name }}</span>
         <small><span>Network</span>: {{ alert.network }}</small>
@@ -59,7 +57,7 @@
       </div>
     </article>
     {% else %}
-    <div class="ng-empty ng-empty--alerts">{{ icon('empty-alerts') }}<strong>No alerts yet</strong><p>Previously unseen MACs will be recorded here after genuine scans.</p></div>
+    <div class="ng-empty ng-empty--alerts">{{ icon('empty-alerts') }}<strong>No alerts yet</strong><p>Device discoveries and network incidents will appear here.</p></div>
     {% endfor %}
   </div>
   <p class="ng-no-results" data-no-events hidden>No events match this filter.</p>
