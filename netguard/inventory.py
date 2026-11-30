@@ -341,7 +341,7 @@ def ingest_scan(
         if hotspot_complete:
             reconcile_hotspot(con, windows or [], stamp)
         inspect_scan(con, network, stamp, scan_id, records, desktop=desktop_enabled,
-                     email=email_enabled, cooldown=reminder_seconds, gateway=gateway_observation,
+                     email=email_enabled, cooldown=1800, gateway=gateway_observation,
                      arp_pairs=arp, telegram=telegram_enabled)
         for item in records:
             mac = item["mac"]

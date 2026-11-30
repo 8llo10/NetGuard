@@ -154,7 +154,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.make_profile()
         dashboard = self.client.get("/dashboard")
         self.assertIn(b"NETWORK OPERATIONS", dashboard.data)
-        self.assertIn(b"Recent devices", dashboard.data)
+        self.assertIn(b"Saved devices", dashboard.data)
         self.assertIn(b"Recent alerts", dashboard.data)
         for marker in (b"ng-live-scene", b"ng-live-track",
                        b"ng-live-scene__state", b"ng-scan-bars",
@@ -457,7 +457,9 @@ class WebIntegrationTests(unittest.TestCase):
                 )
         rendered = self.client.get("/api/device-rows?view=preview").data
         self.assertIn(b"Newer Phone", rendered)
-        self.assertNotIn(b"Older Trusted", rendered)
+        self.assertIn(b"Older Trusted", rendered)
+        self.assertLess(rendered.index(b"Newer Phone"), rendered.index(b"Older Trusted"))
+        self.assertIn(b"Not detected recently", rendered)
         self.assertIn(b"id=\"ng-scan-bars\"", self.client.get("/dashboard").data)
 
 
@@ -853,7 +855,7 @@ class WebIntegrationTests(unittest.TestCase):
             ingest_scan(con, "192.168.68.0/24", [
                 {"ip": "192.168.68.44", "mac": "02:00:00:00:00:44", "device_name": "NewPhone"},
             ])
-        recent = self.client.get("/devices")
+        recent = self.client.get("/devices?scope=recent")
         saved = self.client.get("/devices?scope=all")
         self.assertIn(b"NewPhone", recent.data)
         self.assertIn(b"OldPhone", recent.data)
@@ -868,7 +870,7 @@ class WebIntegrationTests(unittest.TestCase):
                     "UPDATE devices SET last_seen_utc=? WHERE mac=?",
                     ("2020-01-01T00:00:00+00:00", "02:00:00:00:00:33"),
                 )
-        self.assertNotIn(b"OldPhone", self.client.get("/devices").data)
+        self.assertIn(b"OldPhone", self.client.get("/devices").data)
         self.assertNotIn(b"OldPhone", self.client.get("/devices?scope=recent").data)
         self.assertIn(b"OldPhone", self.client.get("/devices?scope=all").data)
         self.assertEqual(self.client.get("/api/status").json["observed_count"], 1)
