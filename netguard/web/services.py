@@ -51,6 +51,7 @@ class ScanManager:
         self.app = app
         self._state_lock = threading.Lock()
         self._scan_lock = threading.Lock()
+        self._notification_lock = threading.Lock()
         self._maintenance = False
         self._configuration_generation = 0
         self._last_attempt: str | None = None
@@ -363,7 +364,7 @@ class ScanManager:
             self._maintenance = True
             self._configuration_generation += 1
         try:
-            with self._scan_lock:
+            with self._scan_lock, self._notification_lock:
                 yield
                 with self._state_lock:
                     self._last_scan_id = None
@@ -412,8 +413,8 @@ class ScanManager:
                 if not email_config() and not native_desktop_enabled():
                     continue
                 try:
-                    # Serialize delivery with reset so an old claim cannot update a reused ID.
-                    if not self._scan_lock.acquire(blocking=False):
+                    # Delivery must not block device discovery. Maintenance takes both locks.
+                    if not self._notification_lock.acquire(blocking=False):
                         continue
                     try:
                         router = active_router(self.app)
@@ -426,7 +427,7 @@ class ScanManager:
                                     if not dispatch_one(con, profile_name=router['name'], network_event=True):
                                         dispatch_one(con, profile_name=router['name'])
                     finally:
-                        self._scan_lock.release()
+                        self._notification_lock.release()
                 except Exception:
                     self.app.logger.exception('Notification worker failed')
         threading.Thread(target=deliver_notifications, name='netguard-notifications', daemon=True).start()
