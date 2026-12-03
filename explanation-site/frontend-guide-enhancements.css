@@ -1,1 +1,38 @@
 .guide .p9-figure{background:#f4f6ef;border-color:#ccd9c4;text-align:initial}.guide .p9-figure h4{margin-top:0;color:#385033}.guide .p9-lab{background:#f3f6ee;border:1px solid #bdceb4}.p9-lab [data-p9-out],.p9-lab [data-extra-out]{padding:12px;background:#fff;border:1px solid #d6e1d0;border-radius:8px;margin-top:12px}.p9-lab [data-extra-out]{white-space:pre-wrap}.p9-filetree{background:#f7faf4!important;color:#263d28!important}.p9-filetree code{color:#263d28!important}.p9-shell .table-scroll{margin:10px 0}.p9-shell table{min-width:0!important;font-size:11px}.p9-shell th,.p9-shell td{padding:7px!important}.p9-lab .p9-actions button:focus-visible{outline:2px solid #385033;outline-offset:2px}.guide section[id^=part9-] .table-scroll table{width:100%;border-collapse:collapse}.guide section[id^=part9-] .table-scroll th{background:#385033;color:white}.guide section[id^=part9-] .table-scroll tr:nth-child(even){background:#f3f6ee}.guide section[id^=part9-] .table-scroll td,.guide section[id^=part9-] .table-scroll th{padding:12px;vertical-align:top}.guide section[id^=part9-] .table-scroll td code{overflow-wrap:anywhere}.p9-figure img{display:block;max-width:100%;height:auto;margin:auto}.p9-figure img[hidden]{display:none}.p9-lab .p9-actions button{min-height:38px}.p9-lab [data-extra-out] svg{display:block;max-width:100%;height:auto}.p9-lab [data-extra-out] pre{white-space:pre-wrap;overflow-wrap:anywhere}.p9-lab [data-extra-out] .p9-card h3{margin:4px 0}@media(max-width:600px){.guide section[id^=part9-] .table-scroll td,.guide section[id^=part9-] .table-scroll th{padding:8px;font-size:12px}.p9-shell>aside{width:75px}.p9-shell .p9-grid{grid-template-columns:1fr}}
+
+/* Guide-wide reading layout: preserve diagram geometry and interactive controls. */
+.guide article{min-width:0;line-height:1.95;overflow-wrap:break-word}
+.guide article section[id^="part"]{min-width:0;scroll-margin-top:90px}
+.guide article section[id^="part"]>h2{margin-block:0 24px}
+.guide article section[id^="part"]>h3{margin-block:36px 12px}
+.guide article section[id^="part"]>h4{margin-block:26px 10px}
+.guide article p{word-break:normal;overflow-wrap:break-word}
+.guide article .table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.guide article section[id^="part"]>.table-scroll>table{min-width: min(100%, 360px);width:100%;table-layout:auto}
+.guide article section[id^="part"]>.table-scroll th{white-space:normal;vertical-align:top;background:#e8eee2;color:#324d34}
+.guide article section[id^="part"]>.table-scroll td{vertical-align:top;word-break:normal;overflow-wrap:break-word}
+.guide article figure{min-width:0;max-width:100%;margin-block:24px;padding:clamp(12px,3vw,24px)}
+.guide article figure>svg,.guide article figure>img{display:block;max-width:100%;height:auto;max-height:none;margin-inline:auto}
+.guide article figcaption{line-height:1.7;margin-top:14px}
+.guide article .reference-image img{max-height:none;height:auto}
+.guide article .learning-lab{min-width:0;max-width:100%;margin-block:26px;padding:clamp(14px,3vw,24px)}
+.guide article .learning-lab .lab-head h3{margin-block:6px 12px}
+.guide article .learning-lab .lab-actions,.guide article .learning-lab .lab-fields{flex-wrap:wrap;align-items:center}
+.guide article .learning-lab button{max-width:100%;white-space:normal;min-height:40px}
+.guide article .learning-lab button:focus-visible{outline:2px solid #385033;outline-offset:3px}
+.guide article .learning-lab output{max-width:100%;overflow-wrap:anywhere}
+.guide article .compare-cards>div,.guide article .packet-grid>div,.guide article .lab-results>div{min-width:0}
+.guide article .compare-cards dl{direction:ltr;text-align:left}
+.guide article .code-frame{max-width:100%;min-width:0}
+.guide article pre.code-block{direction:ltr;text-align:left;unicode-bidi:isolate;overflow-x:auto;white-space:pre;word-break:normal}
+.guide article .bytes,.guide article .mask,.guide article .url-diagram{direction:ltr;unicode-bidi:isolate}
+.guide article fieldset{min-width:0;max-width:100%}
+.guide article fieldset legend{max-width:100%;white-space:normal}
+@media(max-width:600px){
+.guide article section[id^="part"]>.table-scroll>table{min-width:340px}
+.guide article .compare-cards,.guide article .packet-grid,.guide article .lab-results{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.guide article .branches{flex-wrap:wrap}
+.guide article .branches>div{min-width:120px}
+.guide article .mask{grid-template-columns:minmax(50px,1.3fr) repeat(4,minmax(0,1fr));gap:3px}
+.guide article .mask b{padding:4px 2px;font-size:11px}
+}
