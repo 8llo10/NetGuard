@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - run: git fetch --depth=1 origin main && git checkout FETCH_HEAD -- explanation-site
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
