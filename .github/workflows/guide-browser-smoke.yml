@@ -1,0 +1,34 @@
+name: Guide browser smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'explanation-site/**'
+      - 'scripts/guide-browser-smoke.cjs'
+      - '.github/workflows/guide-browser-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Start static server and test guide
+        run: |
+          python3 -m http.server 8769 --bind 127.0.0.1 --directory explanation-site > /tmp/guide-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8769/; then break; fi
+            sleep 1
+          done
+          node scripts/guide-browser-smoke.cjs
