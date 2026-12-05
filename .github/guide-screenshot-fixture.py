@@ -14,7 +14,7 @@ client = app.test_client()
 client.get("/login")
 with client.session_transaction() as s:
     csrf = s["_csrf"]
-assert client.post("/login", data={"username":"guide-demo","password":password,"_csrf":csrf}).status_code in (200,302,303)
+assert client.post("/login", data={"username":"guide-demo","password":password,"_csrf":csrf},follow_redirects=True).status_code == 200
 with client.session_transaction() as s:
     csrf = s["_csrf"]
 response = client.post("/settings/router",data={"_csrf":csrf,"action":"add","name":"Demo Network","vendor":"Example","model":"Training","gateway":"192.168.10.1","network":"192.168.10.0/24","mode":"arp","authorized":"yes"},follow_redirects=True)
