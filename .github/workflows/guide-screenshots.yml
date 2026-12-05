@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: pip install -r requirements.txt
+      - run: python --version
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: |
           PYTHONPATH=. python .github/guide-screenshot-fixture.py > /tmp/netguard.log 2>&1 &
