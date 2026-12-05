@@ -46,5 +46,4 @@ figure(105,'Isolated workspaces',grid([['Normal workspace — 8765','results/'],
 figure(108,'Precision and recall',grid([['Recall','TP / (TP + FN)'],['Precision','TP / (TP + FP)']]));
 flow(116,'record_check() validation',['Validate check ID and status','Validate evidence note','Validate linked scan if required','Store operator result']);
 flow(124,'Acceptance evidence export',['Read selected network records','Prepare CSV columns','Export report','Review and retain evidence']);
-const qa=section(134);if(qa){let d=document.createElement('div');d.className='p13mount';d.innerHTML='<h4>مرجع الأسئلة والإجابات</h4>'+cards.map((x,i)=>'<details><summary>'+(i+1)+'. '+e(x[0])+'</summary><p class="answer"><strong>الإجابة النموذجية</strong><br>'+e(x[1])+'</p></details>').join('');qa.append(d)}
 })();
