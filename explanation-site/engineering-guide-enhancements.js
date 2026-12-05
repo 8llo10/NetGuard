@@ -55,3 +55,35 @@ cases.forEach((c,i)=>{let y=64+i*60;uc+=arrow('M112 253L242 '+y,{id:'ng70',no:tr
 uc+=text(494,503,'Protected functions require an authenticated administrator session.',12);
 draw(70,'Use Case Diagram — Administrator',835,530,uc);
 })();
+
+;(()=>{
+const s=document.getElementById('part11-88');if(!s)return;const E=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt=(x,y,t,size=12,weight=400,anchor='start')=>'<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'" fill="#29472c">'+E(t)+'</text>';
+const panel=(x,y,w,h,t)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="#f4f8f1" stroke="#78936d"/>'+txt(x+12,y+21,t,15,700);
+const table=(x,y,w,title,rows)=>{let h=28+rows.length*17+7;return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="#fff" stroke="#78936d"/><rect x="'+x+'" y="'+y+'" width="'+w+'" height="28" rx="5" fill="#dce9d4"/>'+txt(x+9,y+19,title,13,700)+rows.map((row,i)=>txt(x+9,y+42+i*17,row,11)).join('')};
+const edge=(d,kind='fk')=>'<path d="'+d+'" fill="none" stroke="#51684a" stroke-width="1.6" '+(kind==='logical'?'stroke-dasharray="2 4"':kind==='declared'?'stroke-dasharray="7 4"':'')+'/>';
+let body=panel(6,6,610,248,'Authentication database · web_auth.sqlite3')+panel(626,6,468,248,'Configuration · router_profiles.sqlite3');
+body+=table(19,39,260,'users',['PK  id','UQ  username','password_hash','created_at_utc'])+table(329,39,271,'admin_sessions',['PK  token_hash','FK  user_id → users.id','expires_at'])+table(329,133,271,'admin_audit',['PK  id','actor · action','network_id · target','created_at_utc']);
+body+=edge('M279 77H329','declared')+txt(288,69,'1',10)+txt(310,69,'0..*',10)+edge('M148 142V189H329','logical');
+body+=table(646,39,427,'router_profiles',['PK  id · UQ  name','vendor · model · gateway · network','mode · snapshot_path · interface','ssid · trust_policy · ssh_user · ssh_port','active (unique active profile via partial index)']);
+body+=edge('M865 159V269H548V283','logical')+txt(680,263,'profile ID → monitoring database file',11);
+body+=panel(6,283,1088,751,'Monitoring database · router_<id>.sqlite3 (one inventory per network profile)');
+body+=table(19,317,304,'devices',['PK  mac','last_ip · detected_name · detected_name_source','custom_name · manufacturer · estimated_type','owner · verified_at_utc · verification_mode','verified_by · trust_status','first_seen_utc · last_seen_utc','last_seen_scan_id (logical reference)','last_evidence · last_arp_passes_seen','detection_episodes (migration)']);
+body+=table(397,317,295,'scans',['PK  id','scanned_at_utc · network','arp_sweeps · arp_count','windows_count · router_snapshot_count','observed_count']);
+body+=table(397,488,295,'observations',['PK  id','FK  scan_id → scans.id','FK  mac → devices.mac','ip · evidence · observed_at_utc','UQ  (scan_id, mac)']);
+body+=table(19,555,304,'alerts',['PK  id','FK  scan_id → scans.id','FK  mac → devices.mac','event_type · created_at_utc · details','notification status / attempts / retry / sent','desktop, email, Telegram schema fields']);
+body+=table(768,317,306,'network_events',['PK  id','event_type · event_key · created_at_utc','network · details · mac · observed_ip','observed_evidence','FK  scan_id → scans.id (nullable)','notification status / attempts / retry / sent']);
+body+=table(397,680,295,'lab_checks',['PK  check_id','status · note · verified_by','FK  scan_id → scans.id (nullable)','updated_at_utc']);
+body+=table(19,755,304,'hotspot_presence',['PK  mac','associated · missed','last_report_utc · last_positive_utc','rejoins (migration)']);
+body+=table(768,517,306,'security_state',['PK  key','value']);
+body+=table(768,620,306,'wifi_stations',['PK  mac','last_ip · ap_interface','authenticated · associated','first_seen_utc · last_seen_utc','last_change_utc · last_source']);
+body+=table(768,790,306,'wifi_events',['PK  id','mac · event_type · source','occurred_at_utc · ap_interface · details']);
+body+=edge('M323 408H360V535H397')+txt(333,400,'1',11)+txt(367,528,'0..*',11)+edge('M544 437V488')+txt(551,451,'1',11)+txt(551,480,'0..*',11);
+body+=edge('M170 505V555')+txt(177,519,'1',11)+txt(177,549,'0..*',11);
+body+=edge('M397 390H375V620H323')+txt(378,382,'1',11)+txt(330,611,'0..*',11);
+body+=edge('M692 385H768')+txt(698,376,'0..1',11)+txt(739,376,'0..*',11);
+body+=edge('M692 408H722V732H692')+txt(698,425,'0..1',11)+txt(697,724,'0..*',11);
+body+=edge('M170 686V755','logical')+edge('M921 740V790','logical');
+body+=txt(24,958,'Solid: declared monitoring foreign key · Dashed: authentication FK (enforcement not explicit) · Dotted: logical reference',11)+txt(24,979,'PK = primary key  ·  FK = foreign key  ·  UQ = unique constraint  ·  Notification columns grouped for readability.',11)+txt(24,1000,'No cross-database foreign keys. Optional tables may be created on demand; trust and presence are separate.',11);
+const fig=document.createElement('figure');fig.className='engineering-detail';fig.innerHTML='<div class="engineering-scroll" tabindex="0" aria-label="Entity Relationship Diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1040" role="img" aria-label="NetGuard database entities and relationships">'+body+'</svg></div><figcaption>Entity Relationship Diagram — NetGuard</figcaption>';const old=s.querySelector('.p11diagram');if(old)old.replaceWith(fig);else s.querySelector('h2').after(fig)
+})();
